@@ -29,7 +29,18 @@ export async function uploadListingPhotos(images: string[]): Promise<string[]> {
   const urls: string[] = [];
   for (const source of images) {
     if (!source.startsWith('data:image/')) throw new Error('Upload photos from your device.');
-    const blob = await (await fetch(source)).blob();
+    // Decode local photo data without fetch(): production CSP blocks data: connections.
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(source);
+    if (!match) throw new Error('Choose a valid JPEG, PNG, or WebP photo.');
+    if (match[2].length > 2000000) throw new Error('Choose photos below 1.5 MB.');
+    let bytes: Uint8Array;
+    try {
+      const decoded = atob(match[2]);
+      bytes = Uint8Array.from(decoded, char => char.charCodeAt(0));
+    } catch {
+      throw new Error('This photo could not be decoded. Please select it again.');
+    }
+    const blob = new Blob([bytes], { type: match[1] });
     if (!['image/jpeg','image/png','image/webp'].includes(blob.type) || blob.size > 1500000) throw new Error('Choose JPEG, PNG, or WebP photos below 1.5 MB.');
     const uploadUrl = await backend().mutation(api.uploads.generateUploadUrl, {});
     const response = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
