@@ -218,6 +218,9 @@ export default defineSchema({
     isVerified: v.boolean(),
     role: v.optional(v.string()), // 'student' | 'departing_tenant' | 'landlord'
     university: v.optional(v.string()),
+    accountStatus: v.optional(v.union(v.literal('active'), v.literal('deleted'))),
+    identityUpdatedAt: v.optional(v.number()),
+    deletedAt: v.optional(v.number()),
     emailUnreadMessages: v.optional(v.boolean()),
     emailListingReminders: v.optional(v.boolean()),
     emailWeeklyDigest: v.optional(v.boolean()),
@@ -231,6 +234,18 @@ export default defineSchema({
     digestMaxMonthlyRent: v.optional(v.number()),
     createdAt: v.optional(v.number()),
   }).index("by_userId", ["userId"]),
+
+  // Signed Clerk lifecycle events. Raw webhook payloads are never retained.
+  identityWebhookEvents: defineTable({
+    eventId: v.string(),
+    eventType: v.union(v.literal('user.created'), v.literal('user.updated'), v.literal('user.deleted')),
+    subject: v.string(),
+    eventTimestamp: v.number(),
+    outcome: v.union(v.literal('processed'), v.literal('ignored_stale'), v.literal('ignored_deleted')),
+    receivedAt: v.number(),
+  })
+    .index('by_event', ['eventId'])
+    .index('by_subject', ['subject']),
 
 // Convex is the only data backend.
   inquiries: defineTable({

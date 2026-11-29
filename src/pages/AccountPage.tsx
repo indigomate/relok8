@@ -122,7 +122,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     }
   };
 
-  // Handle direct account deletion
+  // Clerk deletion is finalized in Convex only after a signed Clerk lifecycle webhook.
   const handleDeleteAccount = async () => {
     setIsDeletingAccount(true);
     setDeleteError(null);
@@ -522,8 +522,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             </h2>
             <p className="text-xs text-slate-500">
               {locale === 'pl'
-                ? 'Trwałe usunięcie konta z platformy. Wszystkie Twoje dane sesji zostaną bezpowrotnie skasowane.'
-                : 'Permanently remove your account and stored profile information from Relok8.'}
+                ? 'Usuń konto logowania i dane edytowalnego profilu. Niektóre zapisy dotyczące najmu, bezpieczeństwa lub innych uczestników mogą zostać zachowane albo zanonimizowane zgodnie z zasadami przechowywania danych.'
+                : 'Delete your sign-in account and editable profile information. Housing, safety, or shared records may be retained or anonymized when other participants or retention rules require it.'}
             </p>
           </div>
 
@@ -548,7 +548,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                 >
                   {isDeletingAccount
                     ? (locale === 'pl' ? 'Usuwanie konta...' : 'Deleting account...')
-                    : (locale === 'pl' ? 'Tak, usuń bezpowrotnie' : 'Yes, delete permanently')}
+                    : (locale === 'pl' ? 'Tak, usuń konto' : 'Yes, delete account')}
                 </button>
                 <button
                   type="button"
@@ -567,8 +567,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             <div className="flex items-center justify-between pt-1">
               <span className="text-xs text-slate-500">
                 {locale === 'pl'
-                  ? 'RODO / GDPR: Masz prawo do usunięcia wszystkich powiązanych danych.'
-                  : 'GDPR compliance: You have the right to permanent deletion of all stored data.'}
+                  ? 'Po potwierdzonym zdarzeniu od dostawcy logowania Relok8 usuwa dane edytowalnego profilu i wyłącza konto.'
+                  : 'After a verified identity-provider event, Relok8 removes editable profile data and disables the account.'}
               </span>
               <button
                 type="button"

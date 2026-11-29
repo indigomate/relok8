@@ -27,6 +27,7 @@ export async function rememberEmailContact(
     .withIndex('by_userId', (q) => q.eq('userId', identity.subject))
     .first();
   const suppliedName = typeof preferredName === 'string' ? preferredName.trim() : '';
+  if (existing?.accountStatus === 'deleted') return null;
   const name = existing?.fullName?.trim() && existing.fullName !== 'Relok8 member' ? existing.fullName.trim() : suppliedName || identity.name?.trim() || 'Relok8 member';
   if (existing) {
     await ctx.db.patch(existing._id, { email, fullName: name, locale });
@@ -38,6 +39,8 @@ export async function rememberEmailContact(
       locale,
       isVerified: false,
       role: 'member',
+      accountStatus: 'active',
+      identityUpdatedAt: Date.now(),
       createdAt: Date.now(),
     });
   }

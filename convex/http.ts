@@ -3,6 +3,8 @@ import { httpAction } from './_generated/server';
 import { internal } from './_generated/api';
 import { verifyEmailPreferenceToken } from './lib/emailPreferenceTokens';
 import { appOrigin } from './lib/appUrl';
+import { verifySvixSignature } from './lib/svixSignature';
+import { parseClerkLifecycleUser, type ClerkLifecycleEvent } from './lib/clerkWebhook';
 
 const http = httpRouter();
 
@@ -27,34 +29,13 @@ async function hmacHex(secret: string, payload: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(signature)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function base64Bytes(value: string): Uint8Array {
-  const normalized = value.replaceAll('-', '+').replaceAll('_', '/');
-  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
-  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
-}
-
 async function verifyResendSignature(request: Request, body: string): Promise<boolean> {
-  const configured = process.env.RESEND_WEBHOOK_SECRET;
-  if (!configured) return false;
-  const eventId = request.headers.get('svix-id') || '';
-  const timestamp = request.headers.get('svix-timestamp') || '';
-  const signatures = request.headers.get('svix-signature') || '';
-  const seconds = Number(timestamp);
-  if (!eventId || !Number.isFinite(seconds) || Math.abs(Date.now() / 1000 - seconds) > 5 * 60) return false;
-  let secret: Uint8Array;
-  try {
-    secret = base64Bytes(configured.startsWith('whsec_') ? configured.slice(6) : configured);
-  } catch {
-    return false;
-  }
-  const key = await crypto.subtle.importKey('raw', new Uint8Array(secret).buffer as ArrayBuffer, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const expected = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${eventId}.${timestamp}.${body}`)));
-  let expectedBinary = '';
-  for (const byte of expected) expectedBinary += String.fromCharCode(byte);
-  const expectedBase64 = btoa(expectedBinary);
-  return signatures.split(' ').some((entry) => {
-    const [version, signature] = entry.split(',');
-    return version === 'v1' && Boolean(signature) && safeEqual(signature, expectedBase64);
+  return verifySvixSignature({
+    secret: process.env.RESEND_WEBHOOK_SECRET,
+    eventId: request.headers.get('svix-id') || '',
+    timestamp: request.headers.get('svix-timestamp') || '',
+    signatures: request.headers.get('svix-signature') || '',
+    body,
   });
 }
 
@@ -177,5 +158,46 @@ const emailUnsubscribePost = httpAction(async (ctx, request) => {
 http.route({ path: '/resend/webhook', method: 'POST', handler: receiveResendWebhook });
 http.route({ path: '/email/unsubscribe', method: 'GET', handler: emailUnsubscribeGet });
 http.route({ path: '/email/unsubscribe', method: 'POST', handler: emailUnsubscribePost });
+
+const receiveClerkWebhook = httpAction(async (ctx, request) => {
+  const body = await request.text();
+  if (body.length > 1_000_000) return new Response('Payload too large', { status: 413 });
+  const eventId = request.headers.get('svix-id') || '';
+  const valid = await verifySvixSignature({
+    secret: process.env.CLERK_WEBHOOK_SECRET,
+    eventId,
+    timestamp: request.headers.get('svix-timestamp') || '',
+    signatures: request.headers.get('svix-signature') || '',
+    body,
+  });
+  if (!valid) return new Response('Invalid signature', { status: 401 });
+
+  let event: any;
+  try {
+    event = JSON.parse(body);
+  } catch {
+    return new Response('Invalid JSON', { status: 400 });
+  }
+  const supported: ClerkLifecycleEvent[] = ['user.created', 'user.updated', 'user.deleted'];
+  if (!supported.includes(event?.type)) return new Response('Ignored', { status: 200 });
+  const user = parseClerkLifecycleUser(event?.data);
+  if (!user) return new Response('Invalid user event', { status: 400 });
+  const rawTimestamp = typeof event?.created_at === 'number' && Number.isFinite(event.created_at)
+    ? event.created_at
+    : Date.now();
+  const eventTimestamp = rawTimestamp < 1_000_000_000_000 ? rawTimestamp * 1000 : rawTimestamp;
+  await ctx.runMutation((internal as any).clerkWebhooks.processLifecycleEvent, {
+    eventId,
+    eventType: event.type,
+    eventTimestamp,
+    subject: user.subject,
+    verifiedEmail: user.verifiedEmail,
+    fullName: user.fullName,
+    avatarUrl: user.avatarUrl,
+  });
+  return new Response('OK', { status: 200 });
+});
+
+http.route({ path: '/clerk/webhook', method: 'POST', handler: receiveClerkWebhook });
 
 export default http;

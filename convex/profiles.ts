@@ -71,6 +71,7 @@ export const upsertProfile = mutation({
       .first();
 
     if (existing) {
+      if (existing.accountStatus === 'deleted') throw new Error('Account is unavailable');
       await ctx.db.patch(existing._id, {
         ...(args.fullName !== undefined ? { fullName } : {}),
         ...(verifiedEmail ? { email: verifiedEmail } : {}),
@@ -92,6 +93,8 @@ export const upsertProfile = mutation({
         whatsappNumber,
         isVerified: false,
         role: "member",
+        accountStatus: 'active',
+        identityUpdatedAt: Date.now(),
         university: args.university === undefined ? undefined : university ?? '',
         createdAt: Date.now(),
       });
