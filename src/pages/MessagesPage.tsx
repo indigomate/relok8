@@ -1,6 +1,6 @@
 import { useConvexAuth } from 'convex/react';
 import { billsLabel } from '../utils/listingFlow';
-import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from 'react';
 import { ArrowLeft, Send, Clock, CheckCircle2, Lock, MessageSquare, Globe, Shield, ExternalLink, MapPin, Search, ChevronUp, ChevronDown, House, Pin } from 'lucide-react';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { Thread, Message, Place, Relok8User } from '../types/relok8';
@@ -15,11 +15,17 @@ import {
   updateUserAvailability,
   getPlaceRoomMessages,
   sendPlaceRoomMessage,
-  startPolling
+  startPolling,
+  hideThread,
+  restoreThread,
+  hideMessage,
+  restoreMessage,
 } from '../lib/api';
 import { OnloAvatar } from '../components/OnloAvatar';
 import { useLiveTranslations } from '../hooks/useLiveTranslations';
 import { StatusMessage } from '../components/ui/StatusMessage';
+import { SwipeToDelete } from '../components/SwipeToDelete';
+import { UndoAction, UndoToast } from '../components/UndoToast';
 
 interface MessagesPageProps {
   onBack: () => void;
@@ -77,6 +83,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const [threadSearch, setThreadSearch] = useState('');
   const [isThreadListExpanded, setIsThreadListExpanded] = useState(true);
   const [isComposerToolsExpanded, setIsComposerToolsExpanded] = useState(false);
+  const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
+  const clearUndo = useCallback(() => setUndoAction(null), []);
 
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
 
@@ -233,6 +241,50 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     if (thread.handledBy === 'onlo') return locale === 'pl' ? 'Onlo pomógł w rozmowie' : 'Onlo helped in this conversation';
     if (thread.status === 'reserved') return locale === 'pl' ? 'Następca wybrany' : 'Replacement selected';
     return locale === 'pl' ? 'Otwórz rozmowę' : 'Open conversation';
+  };
+
+  const hideConversationForMe = async (thread: Thread) => {
+    const snapshot = threads;
+    const remaining = threads.filter((item) => item.id !== thread.id);
+    setThreads(remaining);
+    if (activeThreadId === thread.id) {
+      setActiveThreadId(remaining[0]?.id || null);
+      setMessages([]);
+      setMobilePane('list');
+    }
+    try {
+      await hideThread(thread.id);
+      setUndoAction({
+        id: `thread:${thread.id}`,
+        message: locale === 'pl' ? 'Rozmowa została usunięta tylko z Twojej listy.' : 'Conversation removed from your list only.',
+        onUndo: async () => {
+          await restoreThread(thread.id);
+          setThreads((current) => [...current.filter((item) => item.id !== thread.id), thread].sort((a, b) => b.lastMessageAt - a.lastMessageAt));
+        },
+      });
+    } catch {
+      setThreads(snapshot);
+      setComposerStatus({ tone: 'error', message: locale === 'pl' ? 'Nie udało się usunąć rozmowy.' : 'Could not remove the conversation.' });
+    }
+  };
+
+  const hideMessageForMe = async (message: Message) => {
+    const snapshot = messages;
+    setMessages((current) => current.filter((item) => item.id !== message.id));
+    try {
+      await hideMessage(message.id);
+      setUndoAction({
+        id: `message:${message.id}`,
+        message: locale === 'pl' ? 'Wiadomość została usunięta tylko dla Ciebie.' : 'Message deleted for you only.',
+        onUndo: async () => {
+          await restoreMessage(message.id);
+          setMessages((current) => [...current.filter((item) => item.id !== message.id), message].sort((a, b) => a.createdAt - b.createdAt));
+        },
+      });
+    } catch {
+      setMessages(snapshot);
+      setComposerStatus({ tone: 'error', message: locale === 'pl' ? 'Nie udało się usunąć wiadomości.' : 'Could not delete the message.' });
+    }
   };
 
   // Filtered threads list
@@ -422,6 +474,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   <div className="text-[11px] leading-4 text-slate-500">
                     {threads.length} {locale === 'pl' ? (threads.length === 1 ? 'rozmowa' : 'rozmowy') : (threads.length === 1 ? 'conversation' : 'conversations')}
                   </div>
+                  <div className="text-[10px] leading-4 text-slate-400">
+                    {locale === 'pl' ? 'Przesuń w lewo, aby usunąć tylko dla siebie.' : 'Swipe left to remove for you only.'}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -499,8 +554,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   const isOnlo = t.handledBy === 'onlo';
 
                   return (
-                    <button
+                    <SwipeToDelete
                       key={t.id}
+                      deleteLabel={locale === 'pl' ? 'Usuń' : 'Delete'}
+                      onDelete={() => hideConversationForMe(t)}
+                    >
+                    <button
                       type="button"
                       disabled={isSending || isHelperLoading}
                       onClick={() => {
@@ -577,6 +636,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                         </div>}
                       </div>
                     </button>
+                    </SwipeToDelete>
                   );
                 })
               )}
@@ -702,8 +762,14 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                         </div>
                       )}
 
+                      <SwipeToDelete
+                        deleteLabel={locale === 'pl' ? 'Usuń' : 'Delete'}
+                        onDelete={() => hideMessageForMe(m)}
+                        className="rounded-xl"
+                        contentClassName="bg-slate-50/30"
+                      >
                       <div
-                        className={`flex flex-col ${
+                        className={`flex flex-col px-1 py-0.5 ${
                           isMe ? 'items-end' : 'items-start'
                         } max-w-xl ${isMe ? 'ml-auto' : 'mr-auto'}`}
                       >
@@ -765,6 +831,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           )}
                         </div>
                       </div>
+                      </SwipeToDelete>
                     </React.Fragment>
                   );
                 })
@@ -1005,6 +1072,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
         </div>
       </main>
+      <UndoToast
+        action={undoAction}
+        onClear={clearUndo}
+        undoLabel={locale === 'pl' ? 'Cofnij' : 'Undo'}
+        closeLabel={locale === 'pl' ? 'Zamknij' : 'Close'}
+      />
     </div>
   );
 };

@@ -10,12 +10,18 @@ export const createOrGetThread = (placeId: string): Promise<Thread> => write('cr
 export const getThreadMessages = async (threadId: string): Promise<Message[]> => { const messages = await read('messages', { threadId }); await write('markThreadRead', { threadId }).catch(() => {}); return messages; };
 export const sendThreadMessage = (threadId: string, body: string): Promise<{ message: Message; thread: Thread; onloReply?: Message }> => write('sendMessage', { threadId, body });
 export const takeOverThread = (threadId: string): Promise<Thread> => write('takeover', { threadId });
+export const hideThread = (threadId: string): Promise<Thread> => write('hideThread', { threadId });
+export const restoreThread = (threadId: string): Promise<Thread> => write('restoreThread', { threadId });
+export const hideMessage = (messageId: string): Promise<Message> => write('hideMessage', { messageId });
+export const restoreMessage = (messageId: string): Promise<Message> => write('restoreMessage', { messageId });
 export const askOnloNow = (threadId: string, locale: 'en' | 'pl' = 'en'): Promise<{ draft: { id: string; content: string }; thread: Thread }> => backend().action((api as any).services.threadAssistant, { threadId, locale });
 export const getPlaceRoomMessages = (placeId: string): Promise<Message[]> => read('roomMessages', { placeId });
 export const sendPlaceRoomMessage = (placeId: string, body: string): Promise<Message> => write('roomMessage', { placeId, body });
 export const onloTranslate = (text: string, targetLang: 'en' | 'pl'): Promise<string> => backend().action(api.services.helper, { action: 'translate', text, targetLang });
 export const getNotifications = (): Promise<Notification[]> => read('notifications');
 export const markNotificationRead = (id: string): Promise<void> => write('markRead', { id });
+export const hideNotification = (id: string): Promise<Notification> => write('hideNotification', { id });
+export const restoreNotification = (id: string): Promise<Notification> => write('restoreNotification', { id });
 export const getRewards = (userId?: string): Promise<any> => read('rewards', userId ? { userId } : {});
 export const getCurrentDevUser = (): Promise<Relok8User | null> => read('currentUser');
 export const updateUserAvailability = (isAvailable: boolean, quietHours?: { enabled: boolean; start: string; end: string }): Promise<Relok8User> => write('availability', { isAvailable, ...(quietHours ? { quietHours } : {}) });

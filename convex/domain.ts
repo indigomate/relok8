@@ -44,6 +44,19 @@ async function put(ctx: any, kind: string, key: string, ownerId: string, data: a
   else await ctx.db.insert('domainRecords', { kind, key, ownerId, data, ...(placeId ? { placeId } : {}) });
   return data;
 }
+function hiddenFor(data: any, userId: string): boolean {
+  return typeof data?.hiddenFor?.[userId] === 'number';
+}
+function withVisibility(data: any, userId: string, hidden: boolean, now: number) {
+  const next = { ...(data?.hiddenFor || {}) };
+  if (hidden) next[userId] = now;
+  else delete next[userId];
+  return { ...data, hiddenFor: next };
+}
+function withoutVisibility(data: any) {
+  const { hiddenFor: _hiddenFor, ...visible } = data || {};
+  return visible;
+}
 function toPlace(lease: any, identity: any) {
   const state = lease.placeState || {};
   const participant = owns(lease, identity) || landlord(lease, identity);
@@ -56,7 +69,8 @@ async function messagesWithAuthorNames(ctx: any, messages: any[], lease: any, pr
     ctx.db.query('profiles').withIndex('by_userId', (query: any) => query.eq('userId', authorId)).unique()
   )));
   const names = new Map(profiles.filter(Boolean).map((profile: any) => [profile.userId, profile.fullName?.trim()]));
-  return messages.map((message) => {
+  return messages.map((storedMessage) => {
+    const message = withoutVisibility(storedMessage);
     const profileName = names.get(message.authorId);
     const roleName = message.authorType === 'tenant'
       ? lease.currentTenant?.name
@@ -111,7 +125,9 @@ export const recordOnloReply = internalMutation({
     };
     await put(ctx, 'message', message.id, args.requestedBy, message, lease._id);
     const unreadFor = [...new Set(participants.filter((id) => id !== args.requestedBy))];
-    const thread = { ...row.data, handledBy: 'onlo', lastMessageAt: now, unreadFor };
+    const nextHiddenFor = { ...(row.data.hiddenFor || {}) };
+    for (const participant of [...unreadFor, args.requestedBy]) delete nextHiddenFor[participant];
+    const thread = { ...row.data, handledBy: 'onlo', lastMessageAt: now, unreadFor, hiddenFor: nextHiddenFor };
     await put(ctx, 'thread', row.key, row.ownerId, thread, lease._id);
     for (const recipient of unreadFor) {
       const notification = { id: `${message.id}:${recipient}`, userId: recipient, type: 'message', placeId: lease._id, body: 'Onlo added a reply to your conversation', createdAt: now };
@@ -154,8 +170,8 @@ export const read = query({
         for (const row of rows) {
           if (input.placeId && row.placeId !== input.placeId) continue;
           const lease = await leaseFor(ctx, row.placeId);
-          if (row.ownerId === identity.subject || owns(lease, identity) || landlord(lease, identity)) {
-            result.push({ ...row.data, prospectName: names.get(row.data.prospectId) || row.data.prospectName });
+          if ((row.ownerId === identity.subject || owns(lease, identity) || landlord(lease, identity)) && !hiddenFor(row.data, identity.subject)) {
+            result.push({ ...withoutVisibility(row.data), prospectName: names.get(row.data.prospectId) || row.data.prospectName });
           }
         }
         return result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
@@ -164,23 +180,23 @@ export const read = query({
         const { row } = await authorizedThread(ctx, text(input.id, 100), identity);
         const profiles = await ctx.db.query('profiles').collect();
         const profile = profiles.find((item) => item.userId === row.data.prospectId);
-        return { ...row.data, prospectName: profile?.fullName || row.data.prospectName };
+        return { ...withoutVisibility(row.data), prospectName: profile?.fullName || row.data.prospectName };
       }
       case 'messages': {
         const { row, lease } = await authorizedThread(ctx, text(input.threadId, 100), identity);
         const profile = await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', row.data.prospectId)).unique();
-        const messages = (await records(ctx, 'message')).filter(r => r.data.threadId === row.key).map(r => r.data).sort((a, b) => a.createdAt - b.createdAt);
+        const messages = (await records(ctx, 'message')).filter(r => r.data.threadId === row.key && !hiddenFor(r.data, identity.subject)).map(r => r.data).sort((a, b) => a.createdAt - b.createdAt);
         return messagesWithAuthorNames(ctx, messages, lease, profile?.fullName || row.data.prospectName);
       }
       case 'roomMessages': {
         const lease = await leaseFor(ctx, text(input.placeId, 100)); allow(lease, identity);
-        const messages = (await records(ctx, 'message')).filter(r => r.data.threadId === `place-room-${lease._id}`).map(r => r.data).sort((a, b) => a.createdAt - b.createdAt);
+        const messages = (await records(ctx, 'message')).filter(r => r.data.threadId === `place-room-${lease._id}` && !hiddenFor(r.data, identity.subject)).map(r => r.data).sort((a, b) => a.createdAt - b.createdAt);
         return messagesWithAuthorNames(ctx, messages, lease);
       }
       case 'notifications': {
         const mine = await ctx.db.query('domainRecords').withIndex('by_owner', q => q.eq('kind', 'notification').eq('ownerId', identity.subject)).collect();
         const emailed = identity.emailVerified === true && identity.email ? await ctx.db.query('domainRecords').withIndex('by_owner', q => q.eq('kind', 'notification').eq('ownerId', `email:${identity.email!.toLowerCase()}`)).collect() : [];
-        return [...mine, ...emailed].map(r => r.data);
+        return [...mine, ...emailed].filter(r => !hiddenFor(r.data, identity.subject)).map(r => withoutVisibility(r.data));
       }
       case 'saved': return (await ctx.db.query('favorites').withIndex('by_userId', q => q.eq('userId', identity.subject)).collect()).map(f => ({ userId: identity.subject, placeId: f.listingId, notifyWhenAvailable: true, savedAt: f.createdAt }));
       case 'rewards': {
@@ -234,7 +250,10 @@ export const write = mutation({
       const body = text(input.body);
       const message = { id: `${now}-${row.key}-${Math.random().toString(36).slice(2)}`, threadId: row.key, authorId: uid, authorType, ...(authorName ? { authorName } : {}), body, createdAt: now };
       await put(ctx, 'message', message.id, uid, message, lease._id);
-      const thread = { ...row.data, lastMessageAt: now, unreadFor: [lease.ownerId, lease.landlordUserId, row.ownerId].filter(id => id && id !== uid) };
+      const unreadFor = [lease.ownerId, lease.landlordUserId, row.ownerId].filter(id => id && id !== uid);
+      const nextHiddenFor = { ...(row.data.hiddenFor || {}) };
+      for (const participant of [...unreadFor, uid]) delete nextHiddenFor[participant];
+      const thread = { ...row.data, lastMessageAt: now, unreadFor, hiddenFor: nextHiddenFor };
       await put(ctx, 'thread', row.key, row.ownerId, thread, lease._id);
       for (const recipient of thread.unreadFor) {
         const notification = { id: `${message.id}:${recipient}`, userId: recipient, type: 'message', placeId: lease._id, body: 'You have a new message', createdAt: now };
@@ -248,6 +267,38 @@ export const write = mutation({
       const lease = await leaseFor(ctx, text(input.placeId, 100)); allow(lease, identity);
       const message = { id: `${now}-${uid}-${Math.random().toString(36).slice(2)}`, threadId: `place-room-${lease._id}`, authorId: uid, authorType: landlord(lease, identity) ? 'landlord' : 'tenant', body: text(input.body), createdAt: now };
       return put(ctx, 'message', message.id, uid, message, lease._id);
+    }
+    if (operation === 'hideThread' || operation === 'restoreThread') {
+      const { row, lease } = await authorizedThread(ctx, text(input.threadId, 200), identity);
+      const data = withVisibility(row.data, uid, operation === 'hideThread', now);
+      if (operation === 'hideThread') {
+        data.unreadFor = (data.unreadFor || []).filter((id: string) => id !== uid);
+        data.readAtByUser = { ...(data.readAtByUser || {}), [uid]: now };
+      }
+      await put(ctx, 'thread', row.key, row.ownerId, data, lease._id);
+      return withoutVisibility(data);
+    }
+    if (operation === 'hideMessage' || operation === 'restoreMessage') {
+      const row = await record(ctx, 'message', text(input.messageId, 400));
+      if (!row) throw new Error('Message not found');
+      const threadId = text(row.data.threadId, 400);
+      if (threadId.startsWith('place-room-')) {
+        const lease = await leaseFor(ctx, row.placeId || threadId.slice('place-room-'.length));
+        allow(lease, identity);
+      } else {
+        await authorizedThread(ctx, threadId, identity);
+      }
+      const data = withVisibility(row.data, uid, operation === 'hideMessage', now);
+      await put(ctx, 'message', row.key, row.ownerId, data, row.placeId);
+      return withoutVisibility(data);
+    }
+    if (operation === 'hideNotification' || operation === 'restoreNotification') {
+      const row = await record(ctx, 'notification', text(input.id, 400));
+      const ownsNotification = row && (row.ownerId === uid || (identity.emailVerified === true && identity.email && row.ownerId === `email:${identity.email.toLowerCase()}`));
+      if (!row || !ownsNotification) throw new Error('Forbidden');
+      const data = withVisibility(row.data, uid, operation === 'hideNotification', now);
+      await put(ctx, 'notification', row.key, row.ownerId, data, row.placeId);
+      return withoutVisibility(data);
     }
     if (operation === 'markRead') {
       const row = await record(ctx, 'notification', text(input.id, 400));

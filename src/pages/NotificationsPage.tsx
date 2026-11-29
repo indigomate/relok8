@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ArrowLeft, Bell, Share2, Heart, MessageSquare, FileText, Home, CheckCircle2, Clock3, Mail, Settings2, X } from 'lucide-react';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { ENABLED_CITIES } from '../data/cities';
 import { SupportedLocale } from '../utils/formatters';
 import { Notification } from '../types/relok8';
-import { getNotifications, markNotificationRead } from '../lib/api';
+import { getNotifications, markNotificationRead, hideNotification, restoreNotification } from '../lib/api';
+import { SwipeToDelete } from '../components/SwipeToDelete';
+import { UndoAction, UndoToast } from '../components/UndoToast';
 
 interface NotificationsPageProps {
   onBack: () => void;
@@ -26,6 +28,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   const preferencesDialog = React.useRef<HTMLDialogElement>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [activeFilter, setActiveFilter] = useState<NotificationCategory>('all');
+  const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
+  const clearUndo = useCallback(() => setUndoAction(null), []);
   
   const { isAuthenticated } = useConvexAuth();
   const whatsappPreferences = useQuery(api.whatsapp.getPreferences, isAuthenticated ? {} : 'skip');
@@ -180,6 +184,24 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     setNotifications(prev => prev.map(n => ({ ...n, readAt: Date.now() })));
   };
 
+  const handleDelete = async (notification: Notification) => {
+    const snapshot = notifications;
+    setNotifications((current) => current.filter((item) => item.id !== notification.id));
+    try {
+      await hideNotification(notification.id);
+      setUndoAction({
+        id: `notification:${notification.id}`,
+        message: locale === 'pl' ? 'Powiadomienie zostało usunięte.' : 'Notification deleted.',
+        onUndo: async () => {
+          await restoreNotification(notification.id);
+          setNotifications((current) => [...current.filter((item) => item.id !== notification.id), notification].sort((a, b) => b.createdAt - a.createdAt));
+        },
+      });
+    } catch {
+      setNotifications(snapshot);
+    }
+  };
+
   // Filtered notifications
   const filteredNotifications = useMemo(() => {
     return notifications.filter(n => {
@@ -220,7 +242,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
           <button type="button" onClick={() => preferencesDialog.current?.showModal()} className="shrink-0 min-h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Ustawienia' : 'Manage'}</button>
         </div>
         <section aria-label={locale === 'pl' ? 'Aktywność' : 'Activity'} className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{locale === 'pl' ? 'Aktywność' : 'Activity'}</h2>{unreadCount > 0 && <button type="button" onClick={handleMarkAllAsRead} className="min-h-11 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read'}</button>}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">{locale === 'pl' ? 'Aktywność' : 'Activity'}</h2><p className="mt-1 text-xs text-slate-500">{locale === 'pl' ? 'Przesuń powiadomienie w lewo, aby je usunąć. Możesz cofnąć tę zmianę.' : 'Swipe a notification left to delete it. You can undo the change.'}</p></div>{unreadCount > 0 && <button type="button" onClick={handleMarkAllAsRead} className="min-h-11 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read'}</button>}</div>
             {/* Filter Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
@@ -309,8 +331,13 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                 filteredNotifications.map((n) => {
                   const isUnread = !n.readAt;
                   return (
-                    <div
+                    <SwipeToDelete
                       key={n.id}
+                      deleteLabel={locale === 'pl' ? 'Usuń' : 'Delete'}
+                      onDelete={() => handleDelete(n)}
+                      contentClassName={isUnread ? 'bg-indigo-50/30' : 'bg-white'}
+                    >
+                    <div
                       className={`p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 transition-colors ${
                         isUnread ? 'bg-indigo-50/30' : 'bg-white hover:bg-slate-50/50'
                       }`}
@@ -373,6 +400,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                         )}
                       </div>
                     </div>
+                    </SwipeToDelete>
                   );
                 })
               )}
@@ -540,6 +568,12 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
 
           </div>
         </dialog>
+        <UndoToast
+          action={undoAction}
+          onClear={clearUndo}
+          undoLabel={locale === 'pl' ? 'Cofnij' : 'Undo'}
+          closeLabel={locale === 'pl' ? 'Zamknij' : 'Close'}
+        />
       </div>
     </main>
   );

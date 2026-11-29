@@ -105,6 +105,27 @@ describe('private messaging and invitations', () => {
     await expect(read(b, 'messages', { threadId: thread.id })).rejects.toThrow('Forbidden');
     await expect(write(b, 'sendMessage', { threadId: thread.id, body: 'Spoof' })).rejects.toThrow('Forbidden');
   });
+  test('conversation and message deletion is private, reversible, and a new reply restores the contact', async () => {
+    const { owner, a } = setup(); const placeId = await owner.mutation(api.leases.create, listing);
+    const thread = await write(a, 'createThread', { placeId });
+    const { message } = await write(a, 'sendMessage', { threadId: thread.id, body: 'Can I view the room?' });
+
+    await write(owner, 'hideMessage', { messageId: message.id });
+    expect(await read(owner, 'messages', { threadId: thread.id })).toEqual([]);
+    expect(await read(a, 'messages', { threadId: thread.id })).toEqual([expect.objectContaining({ id: message.id })]);
+    await write(owner, 'restoreMessage', { messageId: message.id });
+    expect(await read(owner, 'messages', { threadId: thread.id })).toEqual([expect.objectContaining({ id: message.id })]);
+
+    await write(a, 'hideThread', { threadId: thread.id });
+    expect(await read(a, 'threads')).toEqual([]);
+    expect(await read(owner, 'threads')).toEqual([expect.objectContaining({ id: thread.id })]);
+    await write(owner, 'sendMessage', { threadId: thread.id, body: 'Yes, tomorrow works.' });
+    expect(await read(a, 'threads')).toEqual([expect.objectContaining({ id: thread.id })]);
+
+    await write(a, 'hideThread', { threadId: thread.id });
+    await write(a, 'restoreThread', { threadId: thread.id });
+    expect(await read(a, 'threads')).toEqual([expect.objectContaining({ id: thread.id })]);
+  });
   test('private room uses the actual place ID and excludes prospects', async () => {
     const { owner, landlord, a } = setup(); const placeId = await owner.mutation(api.leases.create, listing);
     await write(owner, 'roomMessage', { placeId, body: 'Private contract question' });
@@ -131,6 +152,17 @@ describe('private messaging and invitations', () => {
     await expect(write(b, 'markRead', { id: notification.id })).rejects.toThrow('Forbidden');
     await write(owner, 'markRead', { id: notification.id });
     expect((await read(owner, 'notifications'))[0].readAt).toBeTypeOf('number');
+  });
+  test('only the notification recipient can delete and undo it', async () => {
+    const { owner, a, b } = setup(); const placeId = await owner.mutation(api.leases.create, listing);
+    const thread = await write(a, 'createThread', { placeId });
+    await write(a, 'sendMessage', { threadId: thread.id, body: 'Hello' });
+    const [notification] = await read(owner, 'notifications');
+    await expect(write(b, 'hideNotification', { id: notification.id })).rejects.toThrow('Forbidden');
+    await write(owner, 'hideNotification', { id: notification.id });
+    expect(await read(owner, 'notifications')).toEqual([]);
+    await write(owner, 'restoreNotification', { id: notification.id });
+    expect(await read(owner, 'notifications')).toEqual([expect.objectContaining({ id: notification.id })]);
   });
 });
 
