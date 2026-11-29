@@ -542,10 +542,10 @@ export const translatePublicListings = action({
     if (!args.listingIds.length || args.listingIds.length > 20) throw new Error('Choose between 1 and 20 listings');
     const uniqueIds = [...new Set(args.listingIds)];
     const listings = (await Promise.all(uniqueIds.map((id) => ctx.runQuery(api.leases.getById, { id })))).filter(Boolean) as any[];
-    const fields: Array<{ listingId: string; field: 'title' | 'description' | 'distanceToCampus' | 'transitNearby'; text: string }> = [];
+    const fields: Array<{ listingId: string; field: 'title' | 'description' | 'transitNearby'; text: string }> = [];
     for (const listing of listings) {
       fields.push({ listingId: String(listing._id), field: 'title', text: listing.title });
-      for (const field of ['description', 'distanceToCampus', 'transitNearby'] as const) {
+      for (const field of ['description', 'transitNearby'] as const) {
         if (typeof listing[field] === 'string' && listing[field].trim()) fields.push({ listingId: String(listing._id), field, text: listing[field] });
       }
     }

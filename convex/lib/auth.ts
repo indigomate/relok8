@@ -1,4 +1,5 @@
 import { validLeaseDates } from '../../src/utils/leaseTiming';
+import { normalizeSchoolDistance } from '../../src/utils/schoolDistance';
 import type { QueryCtx, MutationCtx, ActionCtx } from "../_generated/server";
 
 type AuthCtx = Pick<QueryCtx | MutationCtx | ActionCtx, "auth">;
@@ -66,6 +67,10 @@ export async function requireLandlord(ctx: AuthCtx, record: { landlordUserId?: s
 }
 export function publicListing<T extends Record<string, any>>(record: T): T {
   const { landlordContactPhone, landlordContactEmail, ownerId, landlordUserId, placeState, lockedByUserId, reservedByName, ...safe } = record;
+  if ('distanceToCampus' in safe) {
+    const publicSafe = safe as Record<string, any>;
+    publicSafe.distanceToCampus = normalizeSchoolDistance(publicSafe.distanceToCampus) || undefined;
+  }
   return { ...safe, advertisingPermission: placeState?.advertisingPermission === true } as unknown as T;
 }
 export function validateMoney(value: unknown, positive = false, maximum = 1000000) {

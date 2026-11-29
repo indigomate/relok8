@@ -3,6 +3,7 @@ import React, { createContext, useContext, useMemo } from 'react';
 import { useConvex as useRemoteConvex, useQuery as useRemoteQuery, useConvexAuth } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import { Listing } from '../../types';
+import { normalizeSchoolDistance } from '../../utils/schoolDistance';
 export interface ConvexListingDoc {
   _id: string;
   _creationTime: number;
@@ -91,7 +92,7 @@ export function mapConvexListingToAppListing(doc: ConvexListingDoc, translation?
     squareMeters: doc.areaM2,
     isFurnished: !!doc.isFurnished,
     flatmatesCount: doc.flatmatesCount || 0,
-    distanceToCampus: translation?.distanceToCampus || doc.distanceToCampus || '',
+    distanceToCampus: normalizeSchoolDistance(doc.distanceToCampus),
     meldunekAllowed: !!doc.meldunekAllowed,
     landlordApproved: (doc as any).advertisingPermission === true,
     images: doc.images || [],

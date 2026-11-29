@@ -6,6 +6,7 @@ import { queueEmailDelivery } from './emails';
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { appOrigin } from './lib/appUrl';
+import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
 
 /**
  * Fetch all lease takeover listings, with optional city & roomType filtering.
@@ -115,15 +116,18 @@ export const create = mutation({
     if (leaseHasEnded(args.leaseEndDate)) throw new Error("Current lease has ended. Update the dates before publishing.");
     if (args.landlordContactPhone !== undefined && !/^\+[1-9]\d{7,14}$/.test(args.landlordContactPhone)) throw new Error("Invalid landlord phone number");
     if (args.billsMode === "fixed" ? !Number.isFinite(args.fixedBillsPLN) || !(args.fixedBillsPLN! > 0) : args.fixedBillsPLN !== undefined) throw new Error("Invalid fixed monthly bills");
+    const normalizedDistanceToCampus = normalizeSchoolDistance(args.distanceToCampus);
+    if (args.distanceToCampus?.trim() && !normalizedDistanceToCampus) throw new Error("Enter the travel time to school in minutes");
     for (const url of args.images || []) {
       const upload = await ctx.db.query('uploads').withIndex('by_url', q => q.eq('url', url)).unique();
       if (!upload || upload.ownerId !== identity.subject) throw new Error('Use your own uploaded photos');
     }
     const contact = await rememberEmailContact(ctx, identity, args.locale);
-    const { locale: _locale, ...listingArgs } = args;
+    const { locale: _locale, distanceToCampus: _distanceToCampus, ...listingArgs } = args;
     const listingEmailKey = crypto.randomUUID();
     const leaseId = await ctx.db.insert("leases", {
       ...listingArgs,
+      ...(normalizedDistanceToCampus ? { distanceToCampus: normalizedDistanceToCampus } : {}),
       ownerId: identity.subject,
       isLocked: false,
       status: "AVAILABLE",

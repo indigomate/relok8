@@ -7,6 +7,7 @@ import { Listing, isExampleListing } from '../types';
 import { formatPLN, formatDate, SupportedLocale } from '../utils/formatters';
 import { useConvex } from '../lib/convex/client';
 import { OnloAvatar } from './OnloAvatar';
+import { formatSchoolDistance } from '../utils/schoolDistance';
 
 interface ListingCardProps {
   listing: Listing;
@@ -300,9 +301,9 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           </p>
 
           {/* Commute Note plain text (§10) */}
-          {(listing.commuteNote || listing.distanceToCampus) && (
+          {(listing.commuteNote || formatSchoolDistance(listing.distanceToCampus, locale)) && (
             <p className="text-[11px] text-slate-500 font-normal leading-snug">
-              {listing.commuteNote || listing.distanceToCampus}
+              {listing.commuteNote || formatSchoolDistance(listing.distanceToCampus, locale)}
             </p>
           )}
 

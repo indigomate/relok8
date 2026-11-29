@@ -15,6 +15,7 @@ import { AIProxyChatModal } from '../components/AIProxyChatModal';
 import { OnloAvatar } from '../components/OnloAvatar';
 import { useConvex } from '../lib/convex/client';
 import { StatusMessage } from '../components/ui/StatusMessage';
+import { formatSchoolDistance } from '../utils/schoolDistance';
 
 interface ListingDetailPageProps {
   openComposer?: boolean;
@@ -271,9 +272,9 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
             <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
             <span>{listing.district}, {listing.city}</span>
           </div>
-          {listing.distanceToCampus && (
+          {formatSchoolDistance(listing.distanceToCampus, locale) && (
             <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-medium">
-              {listing.distanceToCampus}
+              {formatSchoolDistance(listing.distanceToCampus, locale)}
             </div>
           )}
         </div>

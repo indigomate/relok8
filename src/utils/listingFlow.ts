@@ -1,4 +1,5 @@
 import { validLeaseDates, leaseHasEnded } from './leaseTiming';
+import { schoolDistanceMinutes } from './schoolDistance';
 export function knownMonthlyCost(l: {
   monthlyRentPLN: number;
   czynszAdminPLN?: number;
@@ -21,7 +22,11 @@ export function billsLabel(mode: string | undefined, fixed: number | undefined, 
   return pl ? "Media do ustalenia" : "Bills to confirm";
 }
 export function invalidListingStep(d: any): number | null {
-  if (!d.district?.trim() || !d.address?.trim()) return 1;
+  if (
+    !d.district?.trim() ||
+    !d.address?.trim() ||
+    (d.distanceToCampus?.trim() && schoolDistanceMinutes(d.distanceToCampus) === null)
+  ) return 1;
   if (
     !d.squareMeters ||
     !Number.isFinite(Number(d.squareMeters)) ||

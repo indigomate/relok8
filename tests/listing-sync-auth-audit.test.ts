@@ -6,6 +6,7 @@ import { knownMonthlyCost } from '../src/utils/listingFlow';
 import { formatPLN } from '../src/utils/formatters';
 import { mapConvexListingToAppListing } from '../src/lib/convex/client';
 import { authReturnPath, safeReturnPath } from '../src/utils/authFlow';
+import { formatSchoolDistance, normalizeSchoolDistance, schoolDistanceMinutes } from '../src/utils/schoolDistance';
 const modules = import.meta.glob('../convex/**/*.{ts,js}');
 const identity = (subject: string, email = subject + '@example.test', emailVerified = true) => ({ subject, name: `${subject} Person`, email, emailVerified, issuer: 'https://clerk.example.test' });
 const listing = {title: 'Room', address: 'Test Street', city: 'Warsaw', monthlyRent: 2000.10, czynszAdmin: 300.20, fixedBillsPLN: 100.30, billsMode: 'fixed' as const, deposit: 2200, roomType: 'Studio', areaM2: 25, moveInDate: '2027-01-01', leaseEndDate: '2027-06-30', amenities: [], images: [], landlordContactEmail: 'old@example.test'};
@@ -15,6 +16,22 @@ async function setup() {
 }
 const update = (client: any, id: string, updates: any) => client.mutation(api.domain.write, {operation: 'updatePlace', input: {placeId: id, updates}});
 describe('My Place updates and public listing consistency', () => {
+  test('stores one clean school travel time and repairs legacy translated text on read', async () => {
+    const t = convexTest(schema, modules);
+    const owner = t.withIdentity(identity('distance-owner'));
+    const id = await owner.mutation(api.leases.create, {
+      ...listing,
+      distanceToCampus: '30 minutes 30 minutes to school repeated translation text',
+    });
+    expect((await t.run(async ctx => ctx.db.get(id)))?.distanceToCampus).toBe('30 minutes from school');
+
+    await t.run(async ctx => {
+      await ctx.db.patch(id, { distanceToCampus: '30 minutes to school 30 min corrupted legacy text' });
+    });
+    const detail = await t.query(api.leases.getById, { id });
+    expect(detail?.distanceToCampus).toBe('30 minutes from school');
+    expect(mapConvexListingToAppListing(detail as any, { distanceToCampus: 'broken translation' }).distanceToCampus).toBe('30 minutes from school');
+  });
   test('a committed edit is reflected in owner view, catalog and direct detail without double-counting bills', async () => {
     const {t, owner, id} = await setup();
     await update(owner, id, {rentPLN: 1800.11, czynszPLN: 250.22, depositPLN: 1500.33, rules: 'Updated house rules'});
@@ -65,6 +82,13 @@ describe('bound landlord authorization',()=>{
   });
 });
 describe('exact currency and auth return destinations',()=>{
+  test('validates and formats school travel time consistently', () => {
+    expect(schoolDistanceMinutes('30')).toBe(30);
+    expect(normalizeSchoolDistance('30 min by bus to UMCS')).toBe('30 minutes from school');
+    expect(formatSchoolDistance('30 minutes from school', 'pl')).toBe('30 min do szkoły');
+    expect(schoolDistanceMinutes('school is nearby')).toBeNull();
+    expect(schoolDistanceMinutes('241 minutes')).toBeNull();
+  });
   test('adds grosze and excludes unknown usage bills and the deposit',()=>{
     expect(knownMonthlyCost({monthlyRentPLN:0.1,czynszAdminPLN:0.2})).toBe(0.3);
     expect(knownMonthlyCost({monthlyRentPLN:2000.1,czynszAdminPLN:300.2,billsMode:'usage',fixedBillsPLN:500})).toBe(2300.3);

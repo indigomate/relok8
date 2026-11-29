@@ -6,6 +6,7 @@ import { Listing } from '../types';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import { PhotoUploader } from '../components/PhotoUploader';
+import { normalizeSchoolDistance, schoolDistanceMinutes } from '../utils/schoolDistance';
 
 interface ListPageProps {
   onBack: () => void;
@@ -88,7 +89,10 @@ if(typeof saved.landlordPhone === typeof landlordPhone) setLandlordPhone(saved.l
 if(typeof saved.tenantName === typeof tenantName) setTenantName(saved.tenantName);
 if(typeof saved.tenantEmail === typeof tenantEmail) setTenantEmail(saved.tenantEmail);
 if(typeof saved.reasonForLeaving === typeof reasonForLeaving) setReasonForLeaving(saved.reasonForLeaving);
-if(typeof saved.distanceToCampus === typeof distanceToCampus) setDistanceToCampus(saved.distanceToCampus);
+if(typeof saved.distanceToCampus === typeof distanceToCampus) {
+  const minutes = schoolDistanceMinutes(saved.distanceToCampus);
+  setDistanceToCampus(minutes === null ? '' : String(minutes));
+}
 if(typeof saved.flatmatesCount === typeof flatmatesCount) setFlatmatesCount(saved.flatmatesCount);
 if(typeof saved.isFurnished === typeof isFurnished) setIsFurnished(saved.isFurnished);
 if(typeof saved.meldunekAllowed === typeof meldunekAllowed) setMeldunekAllowed(saved.meldunekAllowed);
@@ -142,7 +146,7 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
       squareMeters: Number(squareMeters),
       isFurnished,
       flatmatesCount: roomType === 'Private room' ? Number(flatmatesCount) || 0 : 0,
-      distanceToCampus,
+      distanceToCampus: normalizeSchoolDistance(distanceToCampus),
       meldunekAllowed,
       landlordApproved: false,
       landlordName,
@@ -357,15 +361,22 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
 
                   <div className="sm:col-span-2">
                     <label htmlFor="listing-distanceToCampus" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      {locale === 'pl' ? 'Odległość do uczelni / kampusu' : 'Distance to nearest universities'}
+                      {locale === 'pl' ? 'Czas dojazdu do szkoły (minuty)' : 'Travel time to school (minutes)'}
                     </label>
                     <input id="listing-distanceToCampus"
-                      type="text"
+                      type="number"
+                      min="1"
+                      max="240"
+                      step="1"
+                      inputMode="numeric"
                       value={distanceToCampus}
-                      onChange={(e) => setDistanceToCampus(e.target.value)}
-                      placeholder="e.g. 5 min walk to SGH / WUT, 10 min metro to UW"
+                      onChange={handleNumericInput(setDistanceToCampus)}
+                      placeholder="e.g. 30"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
+                    <p className="mt-1.5 text-[11px] leading-4 text-slate-500">
+                      {locale === 'pl' ? 'Podaj typowy czas podróży w jedną stronę.' : 'Enter the typical one-way travel time.'}
+                    </p>
                   </div>
                 </div>
 
