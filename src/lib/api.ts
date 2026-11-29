@@ -1,5 +1,6 @@
 import { backend } from './backend';
 import { api } from '../../convex/_generated/api';
+import type { Id } from '../../convex/_generated/dataModel';
 import type { Place, Thread, Message, Notification, Relok8User } from '../types/relok8';
 const read = (operation: string, input: any = {}): Promise<any> => backend().query(api.domain.read, { operation, input });
 const write = (operation: string, input: any = {}): Promise<any> => backend().mutation(api.domain.write, { operation, input });
@@ -24,18 +25,66 @@ export function startPolling(callback: () => void | Promise<void>, intervalMs = 
   return () => clearInterval(timer);
 }
 
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+/** Convert a local data URL without issuing a fetch request blocked by connect-src CSP. */
+export function dataImageToBlob(source: string): Blob {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\r\n]+)$/.exec(source);
+  if (!match || !IMAGE_TYPES.has(match[1])) throw new Error('Upload JPEG, PNG, or WebP photos from your device.');
+  try {
+    const binary = atob(match[2].replace(/[\r\n]/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new Blob([bytes], { type: match[1] });
+  } catch {
+    throw new Error('One photo could not be read. Remove it and upload it again.');
+  }
+}
+
 export async function uploadListingPhotos(images: string[]): Promise<string[]> {
   if (images.length > 12) throw new Error('Choose at most 12 photos.');
   const urls: string[] = [];
-  for (const source of images) {
-    if (!source.startsWith('data:image/')) throw new Error('Upload photos from your device.');
-    const blob = await (await fetch(source)).blob();
-    if (!['image/jpeg','image/png','image/webp'].includes(blob.type) || blob.size > 1500000) throw new Error('Choose JPEG, PNG, or WebP photos below 1.5 MB.');
-    const uploadUrl = await backend().mutation(api.uploads.generateUploadUrl, {});
-    const response = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
-    if (!response.ok) throw new Error('Photo upload failed. Please try again.');
-    const { storageId } = await response.json();
-    urls.push(await backend().mutation(api.uploads.claim, { storageId }));
+  for (let index = 0; index < images.length; index += 1) {
+    const blob = dataImageToBlob(images[index]);
+    if (blob.size === 0 || blob.size > 1_500_000) throw new Error(`Photo ${index + 1} must be below 1.5 MB.`);
+
+    let uploadUrl: string;
+    try {
+      uploadUrl = await backend().mutation(api.uploads.generateUploadUrl, {});
+    } catch (error: any) {
+      throw new Error(error?.message || 'Could not prepare the photo upload. Please sign in again and retry.');
+    }
+
+    const controller = new AbortController();
+    const timeout = globalThis.setTimeout(() => controller.abort(), 30_000);
+    let response: Response;
+    try {
+      response = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': blob.type },
+        body: blob,
+        signal: controller.signal,
+      });
+    } catch {
+      throw new Error(`Photo ${index + 1} could not reach secure storage. Check your connection and try publishing again.`);
+    } finally {
+      globalThis.clearTimeout(timeout);
+    }
+    if (!response.ok) throw new Error(`Photo ${index + 1} upload failed. Please try publishing again.`);
+
+    let storageId: string;
+    try {
+      const payload = await response.json();
+      storageId = payload.storageId;
+      if (typeof storageId !== 'string' || !storageId) throw new Error();
+    } catch {
+      throw new Error(`Photo ${index + 1} upload returned an invalid response. Please try again.`);
+    }
+    try {
+      urls.push(await backend().mutation(api.uploads.claim, { storageId: storageId as Id<'_storage'> }));
+    } catch (error: any) {
+      throw new Error(error?.message || `Photo ${index + 1} could not be verified. Please upload it again.`);
+    }
   }
   return urls;
 }
