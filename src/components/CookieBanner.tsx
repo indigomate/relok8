@@ -8,19 +8,21 @@ export const CookieBanner: React.FC<{ locale: SupportedLocale }> = ({ locale }) 
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
 
   useEffect(() => {
-    const consent = localStorage.getItem('r8_cookie_consent');
-    if (!consent) {
+    try {
+      const consent = localStorage.getItem('r8_cookie_consent');
+      setIsVisible(consent !== 'accepted' && consent !== 'essential_only');
+    } catch {
       setIsVisible(true);
     }
   }, []);
 
   const handleAccept = () => {
-    localStorage.setItem('r8_cookie_consent', 'accepted');
+    try { localStorage.setItem('r8_cookie_consent', 'accepted'); } catch { /* Storage is optional; dismiss for this session. */ }
     setIsVisible(false);
   };
 
   const handleDecline = () => {
-    localStorage.setItem('r8_cookie_consent', 'essential_only');
+    try { localStorage.setItem('r8_cookie_consent', 'essential_only'); } catch { /* Storage is optional; dismiss for this session. */ }
     setIsVisible(false);
   };
 

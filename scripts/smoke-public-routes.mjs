@@ -25,6 +25,24 @@ const routes = [
   { id: 'help-mobile', path: '/help', viewport: { width: 390, height: 844 } },
   { id: 'help-polish-mobile', path: '/pl/help', viewport: { width: 390, height: 844 } },
   { id: 'help-desktop', path: '/help', viewport: { width: 1440, height: 1000 } },
+  {"id":"services-mobile","path":"/services","viewport":{"width":390,"height":844}},
+  {"id":"saved-mobile","path":"/saved","viewport":{"width":390,"height":844}},
+  {"id":"account-mobile","path":"/account","viewport":{"width":390,"height":844}},
+  {"id":"place-mobile","path":"/place","viewport":{"width":390,"height":844}},
+  {"id":"landlord-mobile","path":"/landlord-dashboard","viewport":{"width":390,"height":844}},
+  {"id":"approvals-mobile","path":"/approvals","viewport":{"width":390,"height":844}},
+  {"id":"notifications-mobile","path":"/notifications","viewport":{"width":390,"height":844}},
+  {"id":"rewards-mobile","path":"/rewards","viewport":{"width":390,"height":844}},
+  {"id":"calculator-mobile","path":"/savings-calculator","viewport":{"width":390,"height":844}},
+  {"id":"meldunek-mobile","path":"/meldunek-guide","viewport":{"width":390,"height":844}},
+  {"id":"safety-mobile","path":"/safety-guide","viewport":{"width":390,"height":844}},
+  {"id":"documents-mobile","path":"/cesja-template","viewport":{"width":390,"height":844}},
+  {"id":"terms-mobile","path":"/legal/terms","viewport":{"width":390,"height":844},"heading":"Terms of Service"},
+  {"id":"privacy-mobile","path":"/legal/privacy","viewport":{"width":390,"height":844},"heading":"Privacy Policy"},
+  {"id":"cookies-mobile","path":"/legal/cookies","viewport":{"width":390,"height":844},"heading":"Cookie Policy"},
+  {"id":"terms-polish","path":"/pl/legal/terms","viewport":{"width":390,"height":844},"heading":"Regulamin"},
+  {"id":"privacy-polish","path":"/pl/legal/privacy","viewport":{"width":390,"height":844},"heading":"Polityka prywatności"},
+  {"id":"cookies-polish","path":"/pl/legal/cookies","viewport":{"width":390,"height":844},"heading":"Polityka plików cookies"},
 ];
 
 if (outputDirectory) {
@@ -60,6 +78,16 @@ try {
 
     if (!response || response.status() >= 400) {
       routeFailures.push(`navigation: ${response?.status() ?? 'no response'}`);
+    }
+
+    if (await page.getByRole('heading', { name: 'Relok8 setup required' }).count()) {
+      routeFailures.push('Environment configuration missing: setup screen rendered');
+    }
+    if (route.heading && !(await page.getByRole('heading', { name: route.heading, exact: false }).first().isVisible())) {
+      routeFailures.push('Expected heading missing: ' + route.heading);
+    }
+    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)) {
+      routeFailures.push('Horizontal page overflow');
     }
 
     if (outputDirectory) {
