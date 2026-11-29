@@ -59,6 +59,7 @@ export interface Listing {
   statusBadge?: string;
   landlordName: string;
   landlordContactEmail?: string;
+  landlordEmailPending?: boolean;
   landlordContactPhone?: string;
   currentTenant: CurrentTenant;
   departingTenant?: CurrentTenant;

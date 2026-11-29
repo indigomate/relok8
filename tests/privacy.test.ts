@@ -78,7 +78,7 @@ describe('public listing identity and contact privacy', () => {
       moveInDate: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
       leaseEndDate: new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10),
       currentTenant: { name: 'Exact Private Name', status: 'Departing tenant', avatar: '' },
-      amenities: [], images: [], locale: 'en',
+      amenities: [], images: [], locale: 'en', landlordContactPhone: '+48123456789', landlordEmailPending: true,
     });
     await prospect.action((api as any).emailPreferences.syncAccountVerified, { locale: 'en', fullName: 'Interested Person' });
     const thread = await prospect.mutation((api as any).domain.write, { operation: 'createThread', input: { placeId: id } });
@@ -105,7 +105,7 @@ describe('public listing identity and contact privacy', () => {
       deposit: 2500, roomType: 'Private room', areaM2: 18,
       moveInDate: '2027-01-01', leaseEndDate: '2027-08-31',
       currentTenant: { name: 'Exact Private Name', status: 'Departing tenant', avatar: '' },
-      amenities: [], images: [], locale: 'en',
+      amenities: [], images: [], locale: 'en', landlordContactPhone: '+48123456789', landlordEmailPending: true,
     });
     await t.run((ctx) => ctx.db.patch(id, { landlordUserId: 'private-landlord-account' }));
     await prospect.mutation((api as any).domain.write, { operation: 'createThread', input: { placeId: id } });

@@ -14,6 +14,13 @@ export function normalizeLandlordPhone(value: string = "") {
   const digits = value.trim().replace(/[()\s-]/g, "").replace(/^00/, "+");
   return /^\d{9}$/.test(digits) ? "+48" + digits : digits;
 }
+export function normalizeLandlordEmail(value: string = "") {
+  return value.trim().toLowerCase();
+}
+export function validLandlordEmail(value: string = "") {
+  const email = normalizeLandlordEmail(value);
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
 export function billsLabel(mode: string | undefined, fixed: number | undefined, locale: string) {
   const pl = locale === "pl";
   if (mode === "included") return pl ? "Media w cenie" : "Bills included";
@@ -54,7 +61,12 @@ export function invalidListingStep(d: any): number | null {
     d.leaseEndDate < d.availableDate
   )
     return 3;
-  if (!d.photos?.length || !/^\+[1-9]\d{7,14}$/.test(normalizeLandlordPhone(d.landlordPhone)))
+  if (
+    !d.photos?.length ||
+    !/^\+[1-9]\d{7,14}$/.test(normalizeLandlordPhone(d.landlordPhone)) ||
+    (!d.landlordEmailPending && !validLandlordEmail(d.landlordEmail)) ||
+    (d.landlordEmail?.trim() && !validLandlordEmail(d.landlordEmail))
+  )
     return 4;
   return null;
 }

@@ -34,6 +34,8 @@ const listing = {
   leaseEndDate: '2027-06-30',
   amenities: [],
   images: [],
+  landlordContactPhone: '+48123456789',
+  landlordEmailPending: true,
 };
 
 describe('WhatsApp apartment alerts', () => {

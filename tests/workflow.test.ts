@@ -27,6 +27,7 @@ const listing = {
   amenities: [],
   images: [],
   landlordContactEmail: "landlord@example.test",
+  landlordContactPhone: "+48123456789",
 };
 async function setup() {
   const t = convexTest(schema, modules);
@@ -256,10 +257,22 @@ describe("listing form and links", () => {
     Object.assign(d, {
       photos: ["photo"],
       landlordPhone: "+48 123 456 789",
+      landlordEmail: "landlord@example.test",
     });
+    expect(invalidListingStep(d)).toBeNull();
+    d.landlordEmail = "bad-email";
+    expect(invalidListingStep(d)).toBe(4);
+    d.landlordEmail = "";
+    d.landlordEmailPending = true;
     expect(invalidListingStep(d)).toBeNull();
     d.leaseEndDate = "2026-01-01";
     expect(invalidListingStep(d)).toBe(3);
+  });
+  test("landlord approval inbox has a stable localized route", () => {
+    expect(parseRoute('/approvals', '', '').type).toBe('approvals');
+    const polish = parseRoute('/pl/approval-inbox', '', '');
+    expect(polish.type).toBe('approvals');
+    expect(polish.locale).toBe('pl');
   });
   test("known monthly cost includes administration exactly once", () => {
     expect(
@@ -300,11 +313,12 @@ describe("privacy and preservation", () => {
       await landlord.query((internal as any).workflow.invitationPreviewInternal, { token, subject: "landlord", email: "landlord@example.test" }),
     ).toMatchObject({ title: "Room", city: "Warsaw" });
 
+    const expectedKey = `landlord-invitation:${await invitationKey(token)}`;
     const deliveries = (await t.run((ctx) => ctx.db.query("emailDeliveries").collect()))
-      .filter((delivery) => delivery.template === "landlord_invitation");
+      .filter((delivery) => delivery.idempotencyKey === expectedKey);
     expect(deliveries).toHaveLength(1);
     expect(deliveries[0]).toMatchObject({
-      idempotencyKey: `landlord-invitation:${await invitationKey(token)}`,
+      idempotencyKey: expectedKey,
       recipient: "landlord@example.test",
       template: "landlord_invitation",
       locale: "pl",

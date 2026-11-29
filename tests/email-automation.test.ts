@@ -46,6 +46,8 @@ const listing = (leaseEndDate = isoDate(30)) => ({
   leaseEndDate,
   amenities: [],
   images: [],
+  landlordContactPhone: '+48123456789',
+  landlordEmailPending: true,
   locale: 'en' as const,
 });
 

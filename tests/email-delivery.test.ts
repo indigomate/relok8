@@ -71,6 +71,8 @@ async function invitationFixture() {
     leaseEndDate: '2027-06-30',
     images: [],
     amenities: [],
+    landlordContactPhone: '+48123456789',
+    landlordEmailPending: true,
   });
   const { token } = await owner.mutation(api.domain.write, {
     operation: 'invitation',

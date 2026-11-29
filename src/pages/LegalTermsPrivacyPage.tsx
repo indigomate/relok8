@@ -35,7 +35,7 @@ export const LegalTermsPrivacyPage: React.FC<LegalTermsPrivacyPageProps> = ({
             {isTerms ? 'Terms of Service & Lease Assignment Policy' : 'Privacy Policy & RODO / GDPR Compliance'}
           </h1>
           <p className="text-xs text-slate-500">
-            Last updated: 23 November 2026 · Polish law applies where specified below
+            Last updated: 29 November 2026 · Polish law applies where specified below
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export const LegalTermsPrivacyPage: React.FC<LegalTermsPrivacyPageProps> = ({
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-slate-900">2. Data Processed for Tenant & Landlord Matching</h2>
                 <p>
-                  Depending on the features you use, we process account identifiers, name, verified email, optional phone and profile details, listing descriptions and addresses, uploaded listing photos, messages, preferences, consent records and technical security logs. We use this information to operate, secure and improve the service and do not sell it to advertising brokers.
+                  Depending on the features you use, we process account identifiers, names, verified email, phone and profile details, listing descriptions and addresses, uploaded listing photos, messages, preferences, consent records and technical security logs. A listing author must provide the landlord’s private phone number and either provide the landlord’s email address or confirm that it is not yet available. These contact details are not displayed publicly. We use the email to invite the landlord into the property approval workflow and use the listing author’s email for limited reminders until the missing landlord email is added. We use this information to operate, secure and improve the service and do not sell it to advertising brokers.
                 </p>
               </section>
 

@@ -1,5 +1,5 @@
 import { timingLabels, isDateOnly } from '../utils/leaseTiming';
-import {invalidListingStep, draftStore, normalizeLandlordPhone, knownMonthlyCost, billsLabel} from '../utils/listingFlow';
+import {invalidListingStep, draftStore, normalizeLandlordPhone, normalizeLandlordEmail, knownMonthlyCost, billsLabel} from '../utils/listingFlow';
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, CheckCircle2, UploadCloud, MapPin, Home, DollarSign, Shield, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Listing } from '../types';
@@ -42,6 +42,8 @@ export const ListPage: React.FC<ListPageProps> = ({
   const [availableDate, setAvailableDate] = useState('');
   const [leaseEndDate, setLeaseEndDate] = useState('');
   const [landlordPhone, setLandlordPhone] = useState('');
+  const [landlordEmail, setLandlordEmail] = useState('');
+  const [landlordEmailPending, setLandlordEmailPending] = useState(false);
   const [billsMode, setBillsMode] = useState<NonNullable<Listing["billsMode"]> | "">("");
   const [fixedBillsPLN, setFixedBillsPLN] = useState("");
   const [reviewed, setReviewed] = useState(false);
@@ -71,7 +73,7 @@ export const ListPage: React.FC<ListPageProps> = ({
   const [draftStatus,setDraftStatus] = useState('');
   const formRef=useRef<HTMLFormElement>(null);
   const errorRef=useRef<HTMLParagraphElement>(null);
-  const draft = {occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,tenantName,tenantEmail,reasonForLeaving,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos};
+  const draft = {occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,landlordEmail,landlordEmailPending,tenantName,tenantEmail,reasonForLeaving,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos};
   useEffect(()=>{let active=true;(async()=>{try{const saved=await draftStore('read',draftKey)||(draftKey!=='anonymous'?await draftStore('read','anonymous'):undefined);if(active&&saved){if(typeof saved.title === typeof title) setTitle(saved.title);
 if(typeof saved.city === typeof city) setCity(saved.city);
 if(typeof saved.district === typeof district) setDistrict(saved.district);
@@ -86,6 +88,8 @@ if(typeof saved.availableDate === typeof availableDate) setAvailableDate(saved.a
 if(typeof saved.leaseEndDate === typeof leaseEndDate) setLeaseEndDate(saved.leaseEndDate);
 if(typeof saved.landlordName === typeof landlordName) setLandlordName(saved.landlordName);
 if(typeof saved.landlordPhone === typeof landlordPhone) setLandlordPhone(saved.landlordPhone);
+if(typeof saved.landlordEmail === typeof landlordEmail) setLandlordEmail(saved.landlordEmail);
+if(typeof saved.landlordEmailPending === typeof landlordEmailPending) setLandlordEmailPending(saved.landlordEmailPending);
 if(typeof saved.tenantName === typeof tenantName) setTenantName(saved.tenantName);
 if(typeof saved.tenantEmail === typeof tenantEmail) setTenantEmail(saved.tenantEmail);
 if(typeof saved.reasonForLeaving === typeof reasonForLeaving) setReasonForLeaving(saved.reasonForLeaving);
@@ -100,14 +104,14 @@ if(typeof saved.landlordApproved === typeof landlordApproved) setLandlordApprove
 if (["included", "fixed", "usage"].includes(saved.billsMode)) setBillsMode(saved.billsMode);
 if (typeof saved.fixedBillsPLN === "string") setFixedBillsPLN(saved.fixedBillsPLN);
 if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(active)setDraftStatus(locale==='pl'?'Zapis szkicu jest niedostępny. Nie zamykaj strony.':'Draft storage unavailable. Keep this page open.');}finally{if(active)setDraftReady(true);}})();return()=>{active=false;};},[]);
-  useEffect(()=>{if(!draftReady||isSuccess)return;draftStore('write',draftKey,draft).then(()=>setDraftStatus(locale==='pl'?'Szkic zapisany na tym urządzeniu.':'Draft saved on this device.')).catch(()=>setDraftStatus(locale==='pl'?'Nie zapisano szkicu. Nie zamykaj strony.':'Could not save draft. Keep this page open.'));},[draftReady,isSuccess,occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,tenantName,tenantEmail,reasonForLeaving,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos]);
+  useEffect(()=>{if(!draftReady||isSuccess)return;draftStore('write',draftKey,draft).then(()=>setDraftStatus(locale==='pl'?'Szkic zapisany na tym urządzeniu.':'Draft saved on this device.')).catch(()=>setDraftStatus(locale==='pl'?'Nie zapisano szkicu. Nie zamykaj strony.':'Could not save draft. Keep this page open.'));},[draftReady,isSuccess,occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,landlordEmail,landlordEmailPending,tenantName,tenantEmail,reasonForLeaving,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos]);
   const goToStep=(next:number)=>{setReviewed(false);const invalid=invalidListingStep(draft);if(next>step&&invalid!==null&&invalid<next){setPhotoError(locale==='pl'?'Uzupełnij wymagane pola przed przejściem dalej.':'Complete the required fields before continuing.');setStep(invalid);requestAnimationFrame(()=>{errorRef.current?.focus();formRef.current?.reportValidity();});return;}setPhotoError(null);setStep(next);};
   const stepComplete=(n:number)=>{const invalid=invalidListingStep(draft);return invalid===null||n<invalid;};
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
     const invalid=invalidListingStep(draft);
-    if(invalid){setStep(invalid);setPhotoError(locale==='pl'?'Sprawdź wymagane pola, kwoty, daty i numer telefonu właściciela.':'Check required fields, amounts, dates and the landlord phone number.');requestAnimationFrame(()=>errorRef.current?.focus());return;}
+    if(invalid){setStep(invalid);setPhotoError(locale==='pl'?'Sprawdź wymagane pola, kwoty, daty oraz dane kontaktowe właściciela.':'Check required fields, amounts, dates and the landlord contact details.');requestAnimationFrame(()=>errorRef.current?.focus());return;}
     if(!reviewed){setReviewed(true);return;}
     if(!currentUser){onRequireLogin?.();return;}
     if (photos.length === 0) {
@@ -150,6 +154,8 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
       meldunekAllowed,
       landlordApproved: false,
       landlordName,
+      landlordContactEmail: landlordEmailPending ? undefined : normalizeLandlordEmail(landlordEmail),
+      landlordEmailPending,
       landlordContactPhone: normalizeLandlordPhone(landlordPhone),
       likesCount: 0,
       currentTenant: {
@@ -633,8 +639,18 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   </p>
                 </div>
 
-                <label className="block text-xs font-bold text-slate-700 space-y-2">{locale==='pl'?'Prywatny numer telefonu właściciela *':'Private landlord phone number *'}<input type="tel" placeholder="+48 123 456 789" required value={landlordPhone} onChange={e=>{setLandlordPhone(e.target.value);setReviewed(false);}} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"/></label>
-                <p className="text-xs text-slate-500">{locale==='pl'?'Po publikacji wyślij właścicielowi zaproszenie z My Place. Publikacja nie oznacza zgody właściciela.':'After publishing, invite the landlord from My Place. Publication does not mean landlord approval.'}</p>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">{locale === 'pl' ? 'Prywatne dane kontaktowe wynajmującego' : 'Private landlord contact details'}</h4>
+                    <p className="mt-1 text-xs text-slate-500">{locale === 'pl' ? 'Te dane nie będą widoczne publicznie. E-mail służy do wysłania bezpiecznego zaproszenia do procesu zatwierdzania.' : 'These details are never shown publicly. The email is used to send a secure invitation into the approval workflow.'}</p>
+                  </div>
+                  <label className="block text-xs font-bold text-slate-700 space-y-2">{locale==='pl'?'Prywatny numer telefonu właściciela *':'Private landlord phone number *'}<input type="tel" placeholder="+48 123 456 789" required value={landlordPhone} onChange={e=>{setLandlordPhone(e.target.value);setReviewed(false);}} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600"/></label>
+                  <label className="block text-xs font-bold text-slate-700 space-y-2">{locale==='pl'?'E-mail właściciela *':'Landlord email *'}<input type="email" placeholder="landlord@example.com" required={!landlordEmailPending} disabled={landlordEmailPending} value={landlordEmail} onChange={e=>{setLandlordEmail(e.target.value);setReviewed(false);}} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 disabled:bg-slate-100 disabled:text-slate-500"/></label>
+                  <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                    <input type="checkbox" checked={landlordEmailPending} onChange={e=>{setLandlordEmailPending(e.target.checked);setReviewed(false);}} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                    <span><strong>{locale === 'pl' ? 'Nie mam jeszcze adresu e-mail.' : "I don't have the email yet."}</strong> {locale === 'pl' ? 'Mogę opublikować teraz, ale Relok8 będzie przypominać mi o dodaniu go. Wynajmujący nie może zatwierdzić kandydata, dopóki nie przyjmie zaproszenia.' : 'I can publish now, but Relok8 will keep reminding me to add it. The landlord cannot approve an applicant until they accept the invitation.'}</span>
+                  </label>
+                </div>
                 {/* Photo Upload & Camera Capture Component */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -702,7 +718,7 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   </div>
                 </div>
 
-                {reviewed && <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm space-y-2" role="status"><strong>{locale==='pl'?'Podsumowanie ogłoszenia':'Review your listing'}</strong><p>{roomType} · {district}, {city} · {squareMeters} m²</p><p>{address}</p><p>{timing.occupancy}</p><p>{timing.date}: {availableDate} · {timing.end}: {leaseEndDate}</p><p>{timing.notice}</p><p>{formatPLN(knownMonthlyCost({monthlyRentPLN:Number(monthlyRentPLN),czynszAdminPLN:Number(czynszAdminPLN),billsMode,fixedBillsPLN:Number(fixedBillsPLN)}),locale)} / {locale==='pl'?'miesiąc':'month'} · {billsLabel(billsMode, Number(fixedBillsPLN), locale)}</p><p>{locale==='pl'?'Kaucja: ':'Deposit: '}{formatPLN(Number(depositPLN),locale)}</p><p>{photos.length} {locale==='pl'?'zdjęć · numer telefonu właściciela:':'photos · landlord phone number:'} {landlordPhone}</p><p>{locale==='pl'?'Sprawdź dane. Relok8 nie pobiera płatności ani nie gwarantuje zwrotu kaucji.':'Check the details. Relok8 does not collect payments or guarantee deposit returns.'}</p></div>}
+                {reviewed && <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm space-y-2" role="status"><strong>{locale==='pl'?'Podsumowanie ogłoszenia':'Review your listing'}</strong><p>{roomType} · {district}, {city} · {squareMeters} m²</p><p>{address}</p><p>{timing.occupancy}</p><p>{timing.date}: {availableDate} · {timing.end}: {leaseEndDate}</p><p>{timing.notice}</p><p>{formatPLN(knownMonthlyCost({monthlyRentPLN:Number(monthlyRentPLN),czynszAdminPLN:Number(czynszAdminPLN),billsMode,fixedBillsPLN:Number(fixedBillsPLN)}),locale)} / {locale==='pl'?'miesiąc':'month'} · {billsLabel(billsMode, Number(fixedBillsPLN), locale)}</p><p>{locale==='pl'?'Kaucja: ':'Deposit: '}{formatPLN(Number(depositPLN),locale)}</p><p>{photos.length} {locale==='pl'?'zdjęć · numer telefonu właściciela:':'photos · landlord phone number:'} {landlordPhone}</p><p>{locale === 'pl' ? 'E-mail właściciela:' : 'Landlord email:'} {landlordEmailPending ? (locale === 'pl' ? 'do dodania później — przypomnienia aktywne' : 'add later — reminders active') : normalizeLandlordEmail(landlordEmail)}</p><p>{locale==='pl'?'Sprawdź dane. Relok8 nie pobiera płatności ani nie gwarantuje zwrotu kaucji.':'Check the details. Relok8 does not collect payments or guarantee deposit returns.'}</p></div>}
                 <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4">
                   <button
                     type="button"

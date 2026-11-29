@@ -11,6 +11,7 @@ type RouteType =
   | 'dashboard'
   | 'account'
   | 'place'
+  | 'approvals'
   | 'notifications'
   | 'email-preferences'
   | 'rewards'
@@ -161,6 +162,10 @@ export function parseRoute(pathname: string = window.location.pathname, hash: st
   // Tenant / Landlord Place Page
   if (first === 'place' || first === 'my-place') {
     return { type: 'place', locale, path: pathname, searchParams };
+  }
+
+  if (first === 'approvals' || first === 'landlord-approvals' || first === 'approval-inbox') {
+    return { type: 'approvals', locale, path: pathname, searchParams };
   }
 
   // Messages Inbox

@@ -4,6 +4,7 @@ export const EMAIL_TEMPLATE_KINDS = [
   'password_reset',
   'welcome',
   'listing_nudge',
+  'landlord_email_reminder',
   'landlord_invitation',
   'takeover_request',
   'takeover_approved',
@@ -234,6 +235,22 @@ function contentFor(kind: EmailTemplateKind, locale: EmailLocale, data: EmailTem
         notice: pick(locale, 'Only list a place you are entitled to advertise. Relok8 does not charge a listing fee, approve the transfer, or handle deposits. Confirm landlord permission and contract terms directly.', 'Dodaj tylko lokal, który możesz zgodnie z prawem ogłaszać. Relok8 nie pobiera opłaty za ogłoszenie, nie zatwierdza cesji ani nie obsługuje kaucji. Potwierdź zgodę wynajmującego i warunki umowy bezpośrednio.'),
       };
     }
+    case 'landlord_email_reminder':
+      return {
+        category: 'transactional',
+        eyebrow: pick(locale, 'Landlord connection required', 'Wymagane połączenie z wynajmującym'),
+        subject: pick(locale, `Add the landlord email for ${d.listingTitle}`, `Dodaj e-mail wynajmującego: ${d.listingTitle}`),
+        preheader: pick(locale, 'Your listing still needs a landlord contact email.', 'Twoje ogłoszenie nadal wymaga adresu e-mail wynajmującego.'),
+        title: pick(locale, 'Finish connecting your landlord', 'Dokończ łączenie z wynajmującym'),
+        intro: `${hello} ${pick(locale, `You published ${d.listingTitle} without the landlord’s email because it was not available yet.`, `Ogłoszenie ${d.listingTitle} zostało opublikowane bez adresu e-mail wynajmującego, ponieważ nie był jeszcze dostępny.`)}`,
+        paragraphs: [
+          pick(locale, 'Add the email in My Place as soon as you receive it. Relok8 will then send a secure invitation so the landlord can confirm advertising permission and review takeover requests.', 'Dodaj adres e-mail w Moim miejscu, gdy tylko go otrzymasz. Relok8 wyśle bezpieczne zaproszenie, aby wynajmujący mógł potwierdzić zgodę na ogłoszenie i rozpatrywać wnioski o cesję.'),
+        ],
+        ctaLabel: pick(locale, 'Add landlord email', 'Dodaj e-mail wynajmującego'),
+        ctaUrl: safeUrl(data.ctaUrl, APP_ORIGIN + (locale === 'pl' ? '/pl/place' : '/place')),
+        notice: pick(locale, 'The email stays private and is used only for the property workflow. Applicant approval remains unavailable until the invited landlord connects.', 'Adres e-mail pozostaje prywatny i jest używany wyłącznie w procesie dotyczącym lokalu. Zatwierdzenie kandydata pozostaje niedostępne, dopóki zaproszony wynajmujący nie dołączy.'),
+        noticeTone: 'warning',
+      };
     case 'landlord_invitation':
       return {
         category: 'transactional',

@@ -66,7 +66,7 @@ export async function requireLandlord(ctx: AuthCtx, record: { landlordUserId?: s
   return identity;
 }
 export function publicListing<T extends Record<string, any>>(record: T): T {
-  const { landlordContactPhone, landlordContactEmail, ownerId, landlordUserId, placeState, lockedByUserId, reservedByName, ...safe } = record;
+  const { landlordContactPhone, landlordContactEmail, landlordEmailPending, ownerId, landlordUserId, placeState, lockedByUserId, reservedByName, ...safe } = record;
   if ('distanceToCampus' in safe) {
     const publicSafe = safe as Record<string, any>;
     publicSafe.distanceToCampus = normalizeSchoolDistance(publicSafe.distanceToCampus) || undefined;

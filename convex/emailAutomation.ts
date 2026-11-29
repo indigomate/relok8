@@ -169,6 +169,50 @@ export const queueListingExpiryReminders = internalMutation({
   },
 });
 
+export const queueMissingLandlordEmailReminders = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const leases = await ctx.db.query('leases').collect();
+    const profiles = await ctx.db.query('profiles').collect();
+    const profilesByUser = new Map(profiles.map((profile) => [profile.userId, profile]));
+    const stages = [2, 5, 10] as const;
+    let queued = 0;
+
+    for (const lease of leases) {
+      if (
+        !lease.ownerId ||
+        lease.landlordUserId ||
+        lease.landlordContactEmail ||
+        ['PAUSED', 'TRANSFERRED', 'APPROVED', 'LEASED'].includes(lease.status)
+      ) continue;
+      const profile = profilesByUser.get(lease.ownerId);
+      if (!profile?.email || profile.emailListingReminders === false) continue;
+      const ageDays = Math.floor((now - (lease.createdAt || lease._creationTime)) / DAY_MS);
+      const stage = [...stages].reverse().find((day) => ageDays >= day);
+      if (!stage) continue;
+      const locale = emailLocale(profile.locale);
+      const result = await queueEmailDelivery(ctx, {
+        idempotencyKey: `landlord-email-missing:${keyPart(lease._id)}:${stage}d`,
+        userId: lease.ownerId,
+        recipient: profile.email,
+        template: 'landlord_email_reminder',
+        locale,
+        templateData: {
+          recipientName: profile.fullName,
+          listingTitle: lease.title,
+          city: lease.city,
+          ctaUrl: `${appOrigin()}${locale === 'pl' ? '/pl' : ''}/place?listing=${lease._id}`,
+        },
+        relatedId: String(lease._id),
+        scheduleDelivery: !profile.email.endsWith('.test'),
+      });
+      if (result.created) queued += 1;
+    }
+    return { queued };
+  },
+});
+
 export const queueWeeklyDigests = internalMutation({
   args: {},
   handler: async (ctx) => {

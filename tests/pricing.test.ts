@@ -35,6 +35,7 @@ describe('49 + 49 launch pricing', () => {
       deposit: 2000, roomType: 'Studio', areaM2: 25, floor: 0,
       moveInDate: '2027-01-01', leaseEndDate: '2027-06-30', amenities: [], images: [],
       landlordContactEmail: 'landlord@example.test',
+      landlordContactPhone: '+48123456789',
     });
     const applicationId = await applicant.mutation(api.workflow.request, {
       listingId, message: 'I would like to take over this tenancy.',

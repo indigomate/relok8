@@ -27,6 +27,13 @@ crons.daily(
 );
 
 crons.daily(
+  'remind owners to add landlord email',
+  { hourUTC: 7, minuteUTC: 5 },
+  (internal as any).emailAutomation.queueMissingLandlordEmailReminders,
+  {}
+);
+
+crons.daily(
   'invite consented members without a listing',
   { hourUTC: 9, minuteUTC: 40 },
   (internal as any).emailAutomation.queueListingNudges,

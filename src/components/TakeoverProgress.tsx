@@ -39,7 +39,7 @@ export function TakeoverProgress({
     [inviteUrl, setInviteUrl] = useState(""),
     [inviteEmail, setInviteEmail] = useState(""),
     [invitePlace, setInvitePlace] = useState("");
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("listing") || "");
   const selectedPlace = places?.find(p => p.id === selectedId) || places?.[0];
   const token = new URLSearchParams(window.location.search).get("invite");
   const previewInvitation = useAction(api.workflow.invitationPreviewVerified);
@@ -161,7 +161,7 @@ export function TakeoverProgress({
               run(async () => {
                 if (!token) return;
                 await acceptInvitation({ token, locale });
-                navigateTo(prefix + "/place");
+                navigateTo(prefix + "/approvals");
               })
             }
           >
@@ -258,6 +258,23 @@ export function TakeoverProgress({
           {(p.owner || p.landlord) && <details className="border-y border-slate-100 py-4">
           <summary className="cursor-pointer min-h-11 py-3 font-semibold text-slate-700">{say("Listing settings & landlord", "Ustawienia ogłoszenia i właściciel")}</summary>
           <div className="pt-3 space-y-4">
+          {p.owner && p.landlordEmailPending && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 space-y-2" role="status">
+              <p className="font-bold">{say("Landlord email still required", "Nadal wymagany jest e-mail wynajmującego")}</p>
+              <p className="text-xs">{say("Add it now to send the secure invitation. Relok8 will keep this reminder visible and email you again until the property workflow is connected.", "Dodaj go teraz, aby wysłać bezpieczne zaproszenie. Relok8 będzie wyświetlać to przypomnienie i ponownie wysyłać je e-mailem, dopóki proces dotyczący lokalu nie zostanie połączony.")}</p>
+            </div>
+          )}
+          {p.owner && p.landlordEmail && !p.landlordConnected && (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-indigo-950 space-y-1" role="status">
+              <p className="font-bold">{say("Invitation sent · awaiting landlord", "Zaproszenie wysłane · oczekiwanie na wynajmującego")}</p>
+              <p className="text-xs">{p.landlordEmail}</p>
+            </div>
+          )}
+          {p.owner && p.landlordConnected && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 font-semibold" role="status">
+              {say("Landlord connected securely", "Wynajmujący został bezpiecznie połączony")}
+            </div>
+          )}
           <p>
             {p.permission
               ? say(
@@ -293,7 +310,7 @@ export function TakeoverProgress({
           {p.owner && p.landlordPhone && <p className="text-xs text-slate-600">{say("Private landlord contact", "Prywatny kontakt do właściciela")} · <a href={`tel:${p.landlordPhone}`}>{p.landlordPhone}</a></p>}
           {p.owner && (
             <div className="flex flex-wrap gap-3">
-              <button
+              {!p.landlordConnected && <button
                 className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold disabled:opacity-50"
                 onClick={() => {
                   setInvitePlace(p.id);
@@ -301,8 +318,10 @@ export function TakeoverProgress({
                   setInviteUrl("");
                 }}
               >
-                {say("Invite landlord", "Zaproś właściciela")}
-              </button>
+                {p.landlordEmailPending
+                  ? say("Add landlord email", "Dodaj e-mail wynajmującego")
+                    : say("Resend or change invitation", "Wyślij ponownie lub zmień zaproszenie")}
+              </button>}
               {["AVAILABLE", "PAUSED"].includes(p.status) && (
                 <button
                   className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold disabled:opacity-50"

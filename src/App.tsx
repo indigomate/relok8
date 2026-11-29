@@ -40,6 +40,7 @@ const AccountPage = React.lazy(() => import('./pages/AccountPage').then(module =
 const MessagesPage = React.lazy(() => import('./pages/MessagesPage').then(module => ({ default: module.MessagesPage })));
 import { LandlordDashboard } from './components/LandlordDashboard';
 const PlacePage = React.lazy(() => import('./pages/PlacePage').then(module => ({ default: module.PlacePage })));
+const LandlordApprovalsPage = React.lazy(() => import('./pages/LandlordApprovalsPage').then(module => ({ default: module.LandlordApprovalsPage })));
 const NotificationsPage = React.lazy(() => import('./pages/NotificationsPage').then(module => ({ default: module.NotificationsPage })));
 const RewardsPage = React.lazy(() => import('./pages/RewardsPage').then(module => ({ default: module.RewardsPage })));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage').then(module => ({ default: module.ServicesPage })));
@@ -682,6 +683,7 @@ function Relok8App() {
 
   const handleAddListing = async (newListing: Listing) => {
     if (!isBackendAuthenticated) throw new Error('Sign in before publishing a listing.');
+    if (!newListing.landlordContactPhone) throw new Error('Add the landlord phone number before publishing.');
     const id = await createConvexLease({
           title: newListing.title,
           address: newListing.address,
@@ -713,6 +715,7 @@ function Relok8App() {
           meldunekAllowed: newListing.meldunekAllowed,
           landlordName: newListing.landlordName,
           landlordContactEmail: newListing.landlordContactEmail,
+          landlordEmailPending: newListing.landlordEmailPending,
           locale: locale === 'pl' ? 'pl' : 'en',
         });
     showToast('Listing published successfully.');
@@ -993,6 +996,11 @@ function Relok8App() {
           }}
           onOpenMessages={() => navigateTo(locale === 'pl' ? '/pl/messages' : '/messages')}
           onOpenIntake={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
+        />
+      ) : currentRoute.type === 'approvals' ? (
+        <LandlordApprovalsPage
+          locale={locale}
+          onRequireLogin={() => {setLoginReason(locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.');setIsLoginOpen(true);}}
         />
       ) : currentRoute.type === 'notifications' ? (
         <NotificationsPage

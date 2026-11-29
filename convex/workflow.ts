@@ -107,6 +107,7 @@ export const activity = query({
   handler: async (ctx) => {
     const u = await requireIdentity(ctx);
     const applications = await rows(ctx, "application");
+    const invitations = await rows(ctx, "invitation");
     const leases = await ctx.db.query("leases").collect();
     const profiles = await ctx.db.query('profiles').collect();
     const names = new Map(profiles.map((profile) => [profile.userId, profile.fullName]));
@@ -122,6 +123,9 @@ export const activity = query({
       .map((l) => {
         const owner = l.ownerId === u.subject,
           landlord = isLandlord(l, u);
+        const latestInvitation = invitations
+          .filter((invitation: any) => invitation.placeId === l._id && invitation.ownerId === l.ownerId)
+          .sort((left: any, right: any) => (right.data?.createdAt || 0) - (left.data?.createdAt || 0))[0];
         const apps = applications.filter(
           (r: any) =>
             r.placeId === l._id &&
@@ -140,6 +144,9 @@ export const activity = query({
           landlord,
           landlordPhone: owner ? l.landlordContactPhone : undefined,
           landlordEmail: owner ? l.landlordContactEmail : undefined,
+          landlordConnected: !!l.landlordUserId,
+          landlordEmailPending: owner && !l.landlordUserId && !l.landlordContactEmail,
+          landlordInvitationStatus: owner ? latestInvitation?.data?.status : undefined,
           applications: apps.map((r: any) => ({
             id: r._id,
             applicantId: r.ownerId,
@@ -238,7 +245,7 @@ export const request = mutation({
           listingTitle: l.title,
           city: l.city,
           expiryDate: emailDate(now + 7 * 86400000, contact.locale),
-          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}/place`,
+          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${role === 'landlord' ? '/approvals' : '/place'}`,
         },
         relatedId: String(id),
       });
@@ -374,7 +381,7 @@ export const decide = mutation({
           listingTitle: l.title,
           city: l.city,
           decisionNote: a.reason.trim(),
-          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}/place`,
+          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${role === 'landlord' ? '/approvals' : '/place'}`,
         },
         relatedId: String(r._id),
       });

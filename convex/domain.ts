@@ -3,12 +3,11 @@ import { query, mutation, internalMutation, action } from "./_generated/server";
 import { internal } from './_generated/api';
 import { v, ConvexError } from "convex/values";
 import { requireIdentity, isLandlord, validateMoney } from "./lib/auth";
-import { invitationKey, findInvitation } from './lib/invitations';
+import { findInvitation } from './lib/invitations';
 import { lookupClerkContact } from './lib/clerkIdentity';
 import { DEFAULT_REWARD_CONFIG, DEFAULT_INSURANCE_CONFIG } from "../src/types/relok8";
-import { queueEmailDelivery } from './emails';
 import { rememberEmailContact } from './lib/emailContacts';
-import { appOrigin } from './lib/appUrl';
+import { createLandlordInvitation } from './lib/landlordInvitations';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
 
 const text = (value: unknown, max = 10000): string => {
@@ -276,39 +275,18 @@ export const write = mutation({
     if (operation === 'invitation') {
       if (input.role !== 'landlord') throw new Error('Ownership transfers require the takeover workflow');
       allow(lease, identity, 'tenant');
-      if (lease.landlordUserId) throw new Error('Landlord reassignment requires review');
       if (!['tenant','landlord'].includes(input.role) || typeof input.email !== 'string' || input.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) throw new Error('Invalid invitation');
-      const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-      const key = await invitationKey(token);
-      const recipient = input.email.toLowerCase();
       const locale = input.locale === 'pl' ? 'pl' : 'en';
       await rememberEmailContact(ctx, identity, locale);
       // Automated tests use the reserved .test TLD to inspect the queued record without contacting Resend.
-      const skipTestDelivery = input.scheduleDelivery === false && recipient.endsWith('.test');
-      await put(ctx, 'invitation', key, uid, { id: key, placeId: lease._id, role: input.role, email: recipient, createdAt: now, status: 'pending' }, lease._id);
-      const expiresAt = now + 7 * 86400000;
-      const expiryDate = new Intl.DateTimeFormat(locale === 'pl' ? 'pl-PL' : 'en-GB', {
-        dateStyle: 'long',
-        timeZone: 'Europe/Warsaw',
-      }).format(new Date(expiresAt));
-      const localePrefix = locale === 'pl' ? '/pl' : '';
-      await queueEmailDelivery(ctx, {
-        idempotencyKey: `landlord-invitation:${key}`,
-        userId: uid,
-        recipient,
-        template: 'landlord_invitation',
+      return createLandlordInvitation(ctx, {
+        lease,
+        ownerId: uid,
+        ownerName: identity.name,
+        email: input.email,
         locale,
-        templateData: {
-          actorName: identity.name || (locale === 'pl' ? 'Użytkownik Relok8' : 'A Relok8 member'),
-          listingTitle: lease.title,
-          city: lease.city,
-          expiryDate,
-          ctaUrl: `${appOrigin()}${localePrefix}/place?invite=${token}`,
-        },
-        relatedId: String(lease._id),
-        scheduleDelivery: !skipTestDelivery,
+        scheduleDelivery: input.scheduleDelivery !== false,
       });
-      return { token, expiresAt };
     }
     if (operation === 'revokeInvitation') {
       allow(lease, identity, 'tenant');

@@ -7,6 +7,7 @@ import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { appOrigin } from './lib/appUrl';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
+import { createLandlordInvitation, normalizeLandlordEmail } from './lib/landlordInvitations';
 
 /**
  * Fetch all lease takeover listings, with optional city & roomType filtering.
@@ -104,6 +105,7 @@ export const create = mutation({
     meldunekAllowed: v.optional(v.boolean()),
     landlordName: v.optional(v.string()),
     landlordContactEmail: v.optional(v.string()),
+    landlordEmailPending: v.optional(v.boolean()),
     landlordContactPhone: v.optional(v.string()),
     universitiesNearby: v.optional(v.array(v.string())),
     transitNearby: v.optional(v.string()),
@@ -114,7 +116,13 @@ export const create = mutation({
     await consume(ctx, identity, "listing-create", 5);
     validateListing(args);
     if (leaseHasEnded(args.leaseEndDate)) throw new Error("Current lease has ended. Update the dates before publishing.");
-    if (args.landlordContactPhone !== undefined && !/^\+[1-9]\d{7,14}$/.test(args.landlordContactPhone)) throw new Error("Invalid landlord phone number");
+    if (!args.landlordContactPhone || !/^\+[1-9]\d{7,14}$/.test(args.landlordContactPhone)) throw new Error("Invalid landlord phone number");
+    const landlordContactEmail = args.landlordContactEmail?.trim()
+      ? normalizeLandlordEmail(args.landlordContactEmail)
+      : undefined;
+    if (!landlordContactEmail && args.landlordEmailPending !== true) {
+      throw new Error("Add the landlord email or confirm that you do not have it yet");
+    }
     if (args.billsMode === "fixed" ? !Number.isFinite(args.fixedBillsPLN) || !(args.fixedBillsPLN! > 0) : args.fixedBillsPLN !== undefined) throw new Error("Invalid fixed monthly bills");
     const normalizedDistanceToCampus = normalizeSchoolDistance(args.distanceToCampus);
     if (args.distanceToCampus?.trim() && !normalizedDistanceToCampus) throw new Error("Enter the travel time to school in minutes");
@@ -127,12 +135,41 @@ export const create = mutation({
     const listingEmailKey = crypto.randomUUID();
     const leaseId = await ctx.db.insert("leases", {
       ...listingArgs,
+      ...(landlordContactEmail ? { landlordContactEmail } : {}),
+      landlordEmailPending: !landlordContactEmail,
       ...(normalizedDistanceToCampus ? { distanceToCampus: normalizedDistanceToCampus } : {}),
       ownerId: identity.subject,
       isLocked: false,
       status: "AVAILABLE",
       createdAt: Date.now(),
     });
+    const lease = await ctx.db.get(leaseId);
+    if (!lease) throw new Error('Listing could not be created');
+    if (landlordContactEmail) {
+      await createLandlordInvitation(ctx, {
+        lease,
+        ownerId: identity.subject,
+        ownerName: identity.name,
+        email: landlordContactEmail,
+        locale: args.locale,
+      });
+    } else if (contact) {
+      await queueEmailDelivery(ctx, {
+        idempotencyKey: `landlord-email-missing:${String(leaseId).replace(/[^A-Za-z0-9_.-]/g, '_')}:0d`,
+        userId: identity.subject,
+        recipient: contact.email,
+        template: 'landlord_email_reminder',
+        locale: contact.locale,
+        templateData: {
+          recipientName: contact.name,
+          listingTitle: args.title,
+          city: args.city,
+          ctaUrl: `${appOrigin()}${contact.locale === 'pl' ? '/pl' : ''}/place?listing=${leaseId}`,
+        },
+        relatedId: String(leaseId),
+        scheduleDelivery: !contact.email.endsWith('.test'),
+      });
+    }
     if (contact) {
       const expiryDate = new Intl.DateTimeFormat(contact.locale === 'pl' ? 'pl-PL' : 'en-GB', {
         dateStyle: 'long',

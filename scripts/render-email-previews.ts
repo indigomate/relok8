@@ -10,6 +10,7 @@ const titles: Record<EmailTemplateKind, string> = {
   password_reset: 'Password reset',
   welcome: 'Welcome',
   listing_nudge: 'Invitation to list',
+  landlord_email_reminder: 'Missing landlord email reminder',
   landlord_invitation: 'Landlord invitation',
   takeover_request: 'New takeover request',
   takeover_approved: 'Takeover approved',

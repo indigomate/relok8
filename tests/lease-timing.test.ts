@@ -6,7 +6,7 @@ import { availabilityState, validLeaseDates, matchesMoveInDate, todayInPoland, c
 import { mapConvexListingToAppListing } from '../src/lib/convex/client';
 const modules=import.meta.glob('../convex/**/*.{ts,js}');
 const identity=(subject:string)=>({subject,email:subject+'@example.test',emailVerified:true,issuer:'https://clerk.example.test'});
-const listing={title:'Occupied room',address:'Test Street',city:'Warsaw',monthlyRent:2000,deposit:2000,roomType:'Studio',areaM2:25,moveInDate:'2027-01-01',leaseEndDate:'2027-06-30',occupancyStatus:'occupied' as const,amenities:[],images:[],landlordContactEmail:'landlord@example.test'};
+const listing={title:'Occupied room',address:'Test Street',city:'Warsaw',monthlyRent:2000,deposit:2000,roomType:'Studio',areaM2:25,moveInDate:'2027-01-01',leaseEndDate:'2027-06-30',occupancyStatus:'occupied' as const,amenities:[],images:[],landlordContactEmail:'landlord@example.test',landlordContactPhone:'+48123456789'};
 describe('occupancy and date language',()=>{
  test('only vacant homes with an arrived date can say available now',()=>{
   const dates={availableDate:'2026-11-01',leaseEndDate:'2027-06-30'};

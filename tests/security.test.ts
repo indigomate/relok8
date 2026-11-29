@@ -5,7 +5,7 @@ import { api, internal } from '../convex/_generated/api';
 import { invitationKey } from '../convex/lib/invitations';
 const modules = import.meta.glob('../convex/**/*.{ts,js}');
 const identity = (subject: string, email = `${subject}@example.test`, verified = true) => ({ subject, issuer: 'https://clerk.example.test', name: subject, email, emailVerified: verified });
-const listing = { title: 'Student room', address: 'Test Street 1', city: 'Warsaw', monthlyRent: 2000, deposit: 2000, roomType: 'Studio', areaM2: 25, floor: 2, moveInDate: '2027-01-01', leaseEndDate: '2027-06-30', amenities: [], images: [], landlordContactEmail: 'landlord@example.test' };
+const listing = { title: 'Student room', address: 'Test Street 1', city: 'Warsaw', monthlyRent: 2000, deposit: 2000, roomType: 'Studio', areaM2: 25, floor: 2, moveInDate: '2027-01-01', leaseEndDate: '2027-06-30', amenities: [], images: [], landlordContactEmail: 'landlord@example.test', landlordContactPhone: '+48123456789' };
 function setup() { const t = convexTest(schema, modules); return { t, owner: t.withIdentity(identity('owner')), a: t.withIdentity(identity('a')), b: t.withIdentity(identity('b')), landlord: t.withIdentity(identity('landlord')) }; }
 const read = (client: any, operation: string, input: any = {}) => client.query(api.domain.read, { operation, input });
 const write = (client: any, operation: string, input: any = {}) => client.mutation(api.domain.write, { operation, input });
@@ -293,10 +293,11 @@ describe('Property Connect invitation protection', () => {
     });
     expect(token).toMatch(/^[a-f0-9]{64}$/);
     expect(token).not.toBe('a'.repeat(64));
+    const tokenKey = await invitationKey(token);
     const rows = await t.run((ctx) => ctx.db.query('domainRecords').withIndex('by_kind', (query) => query.eq('kind', 'invitation')).collect());
-    expect(rows).toHaveLength(1);
-    expect(rows[0].key).toBe(await invitationKey(token));
-    expect(JSON.stringify(rows[0])).not.toContain(token);
+    const issued = rows.find((row) => row.key === tokenKey);
+    expect(issued).toBeTruthy();
+    expect(JSON.stringify(issued)).not.toContain(token);
   });
 
   test('revoked invitation cannot be accepted or previewed', async () => {
@@ -314,9 +315,9 @@ describe('Property Connect invitation protection', () => {
     const placeId = await owner.mutation(api.leases.create, listing);
     const first = await write(owner, 'invitation', { placeId, email: 'landlord@example.test', role: 'landlord', scheduleDelivery: false });
     const second = await write(owner, 'invitation', { placeId, email: 'a@example.test', role: 'landlord', scheduleDelivery: false });
-    await landlord.mutation((internal as any).domain.acceptInvitationInternal, { token: first.token, subject: 'landlord', email: 'landlord@example.test' });
-    await expect(a.mutation((internal as any).domain.acceptInvitationInternal, { token: second.token, subject: 'a', email: 'a@example.test' })).rejects.toThrow('reassignment');
-    expect((await t.run((ctx) => ctx.db.get(placeId)))?.landlordUserId).toBe('landlord');
+    await expect(landlord.mutation((internal as any).domain.acceptInvitationInternal, { token: first.token, subject: 'landlord', email: 'landlord@example.test' })).rejects.toThrow('Invalid or expired');
+    await a.mutation((internal as any).domain.acceptInvitationInternal, { token: second.token, subject: 'a', email: 'a@example.test' });
+    expect((await t.run((ctx) => ctx.db.get(placeId)))?.landlordUserId).toBe('a');
     await expect(write(owner, 'invitation', { placeId, email: 'a@example.test', role: 'landlord', scheduleDelivery: false })).rejects.toThrow('reassignment');
   });
 
