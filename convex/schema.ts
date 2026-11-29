@@ -247,6 +247,147 @@ export default defineSchema({
     .index('by_event', ['eventId'])
     .index('by_subject', ['subject']),
 
+  // Property V2 is additive while legacy leases remain the production source.
+  properties: defineTable({
+    publicRef: v.string(),
+    kind: v.union(v.literal('building'), v.literal('apartment'), v.literal('room'), v.literal('house'), v.literal('rental_unit')),
+    parentPropertyId: v.optional(v.id('properties')),
+    countryCode: v.string(),
+    city: v.string(),
+    addressLine1: v.string(),
+    postalCode: v.optional(v.string()),
+    addressFingerprint: v.string(),
+    status: v.union(v.literal('active'), v.literal('archived'), v.literal('conflict')),
+    verificationStatus: v.union(v.literal('unverified'), v.literal('pending'), v.literal('verified')),
+    legacyLeaseId: v.optional(v.id('leases')),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_public_ref', ['publicRef'])
+    .index('by_parent', ['parentPropertyId'])
+    .index('by_address_fingerprint', ['addressFingerprint'])
+    .index('by_legacy_lease', ['legacyLeaseId']),
+
+  propertyRelationships: defineTable({
+    propertyId: v.id('properties'),
+    userId: v.string(),
+    relationshipType: v.union(v.literal('tenant'), v.literal('landlord'), v.literal('representative'), v.literal('manager')),
+    status: v.union(v.literal('pending'), v.literal('active'), v.literal('revoked'), v.literal('needs_review')),
+    permissions: v.array(v.union(
+      v.literal('view_property'),
+      v.literal('edit_property'),
+      v.literal('manage_listing'),
+      v.literal('view_applications'),
+      v.literal('decide_applications'),
+      v.literal('view_tenancy'),
+      v.literal('manage_handover'),
+      v.literal('manage_relationships'),
+    )),
+    authorizationSource: v.union(v.literal('legacy'), v.literal('invitation'), v.literal('tenancy'), v.literal('admin'), v.literal('claim')),
+    legacyLeaseId: v.optional(v.id('leases')),
+    validFrom: v.number(),
+    validTo: v.optional(v.number()),
+    revokedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_property', ['propertyId'])
+    .index('by_user', ['userId'])
+    .index('by_property_user_type', ['propertyId', 'userId', 'relationshipType']),
+
+  tenancies: defineTable({
+    propertyId: v.id('properties'),
+    status: v.union(v.literal('pending'), v.literal('current'), v.literal('ended'), v.literal('transferred'), v.literal('cancelled')),
+    startDate: v.string(),
+    endDate: v.string(),
+    rentMinor: v.number(),
+    depositMinor: v.number(),
+    currency: v.string(),
+    legacyLeaseId: v.optional(v.id('leases')),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_property', ['propertyId'])
+    .index('by_legacy_lease', ['legacyLeaseId']),
+
+  tenancyParties: defineTable({
+    tenancyId: v.id('tenancies'),
+    userId: v.string(),
+    role: v.union(v.literal('tenant'), v.literal('landlord'), v.literal('sponsor')),
+    status: v.union(v.literal('active'), v.literal('ended')),
+    validFrom: v.number(),
+    validTo: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index('by_tenancy', ['tenancyId'])
+    .index('by_user', ['userId'])
+    .index('by_tenancy_user', ['tenancyId', 'userId']),
+
+  propertyListings: defineTable({
+    propertyId: v.id('properties'),
+    tenancyId: v.optional(v.id('tenancies')),
+    publisherUserId: v.string(),
+    status: v.union(v.literal('draft'), v.literal('published'), v.literal('paused'), v.literal('expired'), v.literal('closed')),
+    title: v.string(),
+    availableFrom: v.string(),
+    rentMinor: v.number(),
+    depositMinor: v.number(),
+    currency: v.string(),
+    photos: v.array(v.string()),
+    legacyLeaseId: v.optional(v.id('leases')),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_property', ['propertyId'])
+    .index('by_status', ['status'])
+    .index('by_legacy_lease', ['legacyLeaseId']),
+
+  legacyEntityMappings: defineTable({
+    legacyKind: v.string(),
+    legacyId: v.string(),
+    targetKind: v.string(),
+    targetId: v.string(),
+    migrationVersion: v.number(),
+    sourceHash: v.string(),
+    status: v.union(v.literal('mapped'), v.literal('needs_review'), v.literal('error')),
+    notes: v.optional(v.array(v.string())),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_legacy', ['legacyKind', 'legacyId'])
+    .index('by_target', ['targetKind', 'targetId']),
+
+  migrationRuns: defineTable({
+    migrationKey: v.string(),
+    version: v.number(),
+    mode: v.union(v.literal('dry_run'), v.literal('write')),
+    status: v.union(v.literal('running'), v.literal('paused'), v.literal('completed'), v.literal('failed'), v.literal('rolled_back')),
+    processed: v.number(),
+    needsReview: v.number(),
+    failed: v.number(),
+    checkpoint: v.optional(v.string()),
+    startedAt: v.number(),
+    updatedAt: v.number(),
+    completedAt: v.optional(v.number()),
+  })
+    .index('by_key_version', ['migrationKey', 'version'])
+    .index('by_status', ['status']),
+
+  auditEvents: defineTable({
+    eventId: v.string(),
+    actorId: v.optional(v.string()),
+    action: v.string(),
+    resourceType: v.string(),
+    resourceId: v.string(),
+    source: v.string(),
+    metadata: v.optional(v.any()),
+    createdAt: v.number(),
+  })
+    .index('by_event', ['eventId'])
+    .index('by_resource', ['resourceType', 'resourceId'])
+    .index('by_actor', ['actorId']),
+
 // Convex is the only data backend.
   inquiries: defineTable({
     listingId: v.string(),
