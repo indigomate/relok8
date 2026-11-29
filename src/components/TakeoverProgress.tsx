@@ -10,6 +10,7 @@ import { backend } from "../lib/backend";
 import { navigateTo, navigateToListing } from "../utils/router";
 import { SupportedLocale } from "../utils/formatters";
 import { DeleteListingControl } from './DeleteListingControl';
+import { ClipboardList, House, ShieldCheck } from 'lucide-react';
 export function TakeoverProgress({
   locale = "en",
   onRequireLogin,
@@ -41,6 +42,9 @@ export function TakeoverProgress({
     [invitePlace, setInvitePlace] = useState("");
   const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("listing") || "");
   const selectedPlace = places?.find(p => p.id === selectedId) || places?.[0];
+  const myListings = places?.filter((place) => place.owner) || [];
+  const myApplications = places?.filter((place) => !place.owner && !place.landlord) || [];
+  const landlordHomes = places?.filter((place) => place.landlord && !place.owner) || [];
   const token = new URLSearchParams(window.location.search).get("invite");
   const previewInvitation = useAction(api.workflow.invitationPreviewVerified);
   const acceptInvitation = useAction(api.domain.acceptInvitationVerified);
@@ -193,11 +197,70 @@ export function TakeoverProgress({
           </button>
         </section>
       )}
+      {!!places?.length && (
+        <section aria-labelledby="my-place-overview" className="space-y-3">
+          <div>
+            <h2 id="my-place-overview" className="text-lg font-bold text-slate-950">
+              {say("What are you managing?", "Czym zarządzasz?")}
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              {say(
+                "Choose a category first. Listings are homes you published; applications are homes you asked to take over.",
+                "Najpierw wybierz kategorię. Ogłoszenia to lokale opublikowane przez Ciebie, a wnioski dotyczą lokali, o które się ubiegasz.",
+              )}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <button
+              type="button"
+              disabled={!myListings.length}
+              aria-pressed={!!selectedPlace?.owner}
+              onClick={() => setSelectedId(myListings[0]?.id || "")}
+              className={`min-h-28 rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selectedPlace?.owner ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-100" : "border-slate-200 bg-white hover:border-indigo-300"}`}
+            >
+              <span className="flex items-center gap-2 text-sm font-bold text-slate-950"><House size={18} className="text-indigo-600" aria-hidden="true" />{say("My listings", "Moje ogłoszenia")}</span>
+              <span className="mt-2 block text-2xl font-bold text-indigo-700">{myListings.length}</span>
+              <span className="mt-1 block text-xs text-slate-600">{say("Homes you published and manage", "Lokale opublikowane i zarządzane przez Ciebie")}</span>
+            </button>
+            <button
+              type="button"
+              disabled={!myApplications.length}
+              aria-pressed={!!selectedPlace && !selectedPlace.owner && !selectedPlace.landlord}
+              onClick={() => setSelectedId(myApplications[0]?.id || "")}
+              className={`min-h-28 rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${selectedPlace && !selectedPlace.owner && !selectedPlace.landlord ? "border-violet-500 bg-violet-50 ring-2 ring-violet-100" : "border-slate-200 bg-white hover:border-violet-300"}`}
+            >
+              <span className="flex items-center gap-2 text-sm font-bold text-slate-950"><ClipboardList size={18} className="text-violet-600" aria-hidden="true" />{say("My applications", "Moje wnioski")}</span>
+              <span className="mt-2 block text-2xl font-bold text-violet-700">{myApplications.length}</span>
+              <span className="mt-1 block text-xs text-slate-600">{say("Homes you applied to take over", "Lokale, o których przejęcie wnioskujesz")}</span>
+            </button>
+            {!!landlordHomes.length && (
+              <button
+                type="button"
+                aria-pressed={!!selectedPlace?.landlord && !selectedPlace.owner}
+                onClick={() => setSelectedId(landlordHomes[0]?.id || "")}
+                className={`min-h-28 rounded-2xl border p-4 text-left transition ${selectedPlace?.landlord && !selectedPlace.owner ? "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-100" : "border-slate-200 bg-white hover:border-emerald-300"}`}
+              >
+                <span className="flex items-center gap-2 text-sm font-bold text-slate-950"><ShieldCheck size={18} className="text-emerald-600" aria-hidden="true" />{say("Landlord reviews", "Decyzje właściciela")}</span>
+                <span className="mt-2 block text-2xl font-bold text-emerald-700">{landlordHomes.length}</span>
+                <span className="mt-1 block text-xs text-slate-600">{say("Homes where you are the landlord", "Lokale, w których jesteś właścicielem")}</span>
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       {!!places?.length && <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <label className="grid gap-2 text-xs font-semibold text-slate-600 min-w-0 w-full sm:w-auto">
-          {say("Select a home", "Wybierz lokal")} · {places.length}
+          {say("Choose a listing or application to view", "Wybierz ogłoszenie lub wniosek")} · {places.length}
           <select value={selectedPlace?.id || ""} disabled={busy} onChange={e => {setSelectedId(e.target.value); setInvitePlace(""); setInviteUrl(""); setError(""); setNotice("");}} className="w-full sm:max-w-sm min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900">
-            {places.map(p => <option key={p.id} value={p.id}>{p.title} · {p.city}</option>)}
+            {!!myListings.length && <optgroup label={say("MY LISTINGS — homes I published", "MOJE OGŁOSZENIA — opublikowane przeze mnie")}>
+              {myListings.map(p => <option key={p.id} value={p.id}>{p.title} · {p.city}</option>)}
+            </optgroup>}
+            {!!myApplications.length && <optgroup label={say("MY APPLICATIONS — homes I applied for", "MOJE WNIOSKI — lokale, o które się ubiegam")}>
+              {myApplications.map(p => <option key={p.id} value={p.id}>{p.title} · {p.city} · {status(p.applications[0]?.status || "requested")}</option>)}
+            </optgroup>}
+            {!!landlordHomes.length && <optgroup label={say("LANDLORD REVIEWS", "DECYZJE WŁAŚCICIELA")}>
+              {landlordHomes.map(p => <option key={p.id} value={p.id}>{p.title} · {p.city}</option>)}
+            </optgroup>}
           </select>
         </label>
         <a className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700" href={prefix + '/messages'}>{say("Open Messages", "Otwórz Wiadomości")} →</a>
@@ -207,16 +270,25 @@ export function TakeoverProgress({
           key={p.id}
           className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-6 min-w-0"
         >
-          <div className="flex flex-wrap justify-between gap-3">
-            <div>
-              <p className="text-sm text-indigo-700">
+          <div className={`rounded-2xl border p-4 sm:p-5 ${p.owner ? "border-indigo-200 bg-indigo-50" : p.landlord ? "border-emerald-200 bg-emerald-50" : "border-violet-200 bg-violet-50"}`}>
+            <div className="flex flex-wrap justify-between gap-3">
+              <div className="min-w-0">
+              <p className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-extrabold tracking-wide ${p.owner ? "bg-indigo-700 text-white" : p.landlord ? "bg-emerald-700 text-white" : "bg-violet-700 text-white"}`}>
+                {p.owner ? <House size={14} aria-hidden="true" /> : p.landlord ? <ShieldCheck size={14} aria-hidden="true" /> : <ClipboardList size={14} aria-hidden="true" />}
                 {p.owner
-                  ? say("Your listing", "Twoje ogłoszenie")
+                  ? say("MY LISTING", "MOJE OGŁOSZENIE")
                   : p.landlord
-                    ? say("Landlord", "Właściciel")
-                    : say("Your application", "Twój wniosek")}
+                    ? say("LANDLORD REVIEW", "DECYZJA WŁAŚCICIELA")
+                    : say("MY APPLICATION", "MÓJ WNIOSEK")}
               </p>
               <h2 className="text-xl font-bold break-words">{p.title}</h2>
+              <p className="mt-1 max-w-2xl text-xs font-medium text-slate-700">
+                {p.owner
+                  ? say("You published this home. Manage its details, landlord connection and applications received below.", "To Ty opublikowałeś ten lokal. Poniżej zarządzasz danymi, połączeniem z właścicielem i otrzymanymi wnioskami.")
+                  : p.landlord
+                    ? say("You are reviewing this home as its landlord. Confirm advertising permission and decide on applications below.", "Sprawdzasz ten lokal jako właściciel. Poniżej potwierdź zgodę na ogłoszenie i podejmij decyzję w sprawie wniosków.")
+                    : say("You applied for this home. Track the landlord’s decision, messages and your next required step below.", "Złożyłeś wniosek o ten lokal. Poniżej śledź decyzję właściciela, wiadomości i swój następny krok.")}
+              </p>
               <p>
                 {p.city} ·{" "}
                 {p.leaseEndDate && leaseHasEnded(p.leaseEndDate) ? say("Current lease ended · update dates", "Obecna umowa zakończona · zaktualizuj daty") : p.status === "AVAILABLE"
@@ -228,8 +300,8 @@ export function TakeoverProgress({
                       : say("Handover in progress", "Przekazanie w toku")}
               </p>
               {p.moveInDate && p.leaseEndDate && <p className="text-xs text-slate-600 mt-2">{timingLabels(p.occupancyStatus, locale).date}: {formatDate(p.moveInDate, locale)} · {timingLabels(p.occupancyStatus, locale).end}: {formatDate(p.leaseEndDate, locale)}</p>}
-            </div>
-            <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto sm:justify-end">
+              </div>
+              <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto sm:justify-end">
               <button
                 className="inline-flex min-h-11 items-center px-3 text-indigo-600 hover:text-indigo-800 text-xs font-semibold cursor-pointer"
                 onClick={() => navigateToListing(p.id, p.title, locale)}
@@ -253,6 +325,31 @@ export function TakeoverProgress({
                   }}
                 />
               )}
+              </div>
+            </div>
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <div className="rounded-xl bg-white/80 p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{say("Your role", "Twoja rola")}</p>
+                <p className="mt-1 font-semibold text-slate-900">{p.owner ? say("Listing author", "Autor ogłoszenia") : p.landlord ? say("Landlord", "Właściciel") : say("Applicant", "Kandydat")}</p>
+              </div>
+              <div className="rounded-xl bg-white/80 p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{p.owner || p.landlord ? say("Applications received", "Otrzymane wnioski") : say("Application status", "Status wniosku")}</p>
+                <p className="mt-1 font-semibold text-slate-900">{p.owner || p.landlord ? p.applications.length : status(p.applications[0]?.status || "requested")}</p>
+              </div>
+              <div className="rounded-xl bg-white/80 p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{say("Next action", "Następny krok")}</p>
+                <p className="mt-1 font-semibold text-slate-900">
+                  {p.owner
+                    ? (p.landlordConnected ? say("Review incoming applications", "Sprawdź otrzymane wnioski") : say("Connect the landlord", "Połącz właściciela"))
+                    : p.landlord
+                      ? say("Review requests below", "Sprawdź wnioski poniżej")
+                      : p.applications[0]?.status === "requested"
+                        ? say("Wait for landlord review", "Poczekaj na decyzję właściciela")
+                        : p.applications[0]?.status === "approved"
+                          ? say("Arrange the handover", "Ustal przekazanie")
+                          : say("Review the update below", "Sprawdź aktualizację poniżej")}
+                </p>
+              </div>
             </div>
           </div>
           {(p.owner || p.landlord) && <details className="border-y border-slate-100 py-4">
@@ -403,7 +500,7 @@ export function TakeoverProgress({
           {(p.owner || p.landlord) && <PropertySettings key={p.id} listingId={p.id} owner={p.owner} landlord={p.landlord} locale={locale} />}
           </div>
           </details>}
-          <div className="space-y-2"><h3 className="text-base font-bold">{say("Takeover applications", "Wnioski o przejęcie najmu")} <span className="font-normal text-slate-500">({p.applications.length})</span></h3><p className="text-xs text-slate-500">{say("Open an application to review it, message the applicant or follow the handover.", "Otwórz wniosek, aby go rozpatrzyć, napisać do kandydata lub śledzić przekazanie.")}</p></div>
+          <div className="space-y-2"><h3 className="text-base font-bold">{p.owner || p.landlord ? say("Applications received", "Otrzymane wnioski") : say("Your application details", "Szczegóły Twojego wniosku")} <span className="font-normal text-slate-500">({p.applications.length})</span></h3><p className="text-xs text-slate-500">{p.owner || p.landlord ? say("These are requests other people sent for this listing. Open one to review, message the applicant or follow the handover.", "To wnioski wysłane przez inne osoby w sprawie tego ogłoszenia. Otwórz wniosek, aby go rozpatrzyć, napisać do kandydata lub śledzić przekazanie.") : say("This is the request you sent for this home. Open it to see the decision, conversation and next steps.", "To wniosek wysłany przez Ciebie w sprawie tego lokalu. Otwórz go, aby zobaczyć decyzję, rozmowę i kolejne kroki.")}</p></div>
           {p.applications.length === 0 && (
             <p className="text-slate-600">
               {say(
