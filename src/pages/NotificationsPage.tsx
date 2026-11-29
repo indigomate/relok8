@@ -242,7 +242,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
           <button type="button" onClick={() => preferencesDialog.current?.showModal()} className="shrink-0 min-h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Ustawienia' : 'Manage'}</button>
         </div>
         <section aria-label={locale === 'pl' ? 'Aktywność' : 'Activity'} className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">{locale === 'pl' ? 'Aktywność' : 'Activity'}</h2><p className="mt-1 text-xs text-slate-500">{locale === 'pl' ? 'Przesuń powiadomienie w lewo, aby je usunąć. Możesz cofnąć tę zmianę.' : 'Swipe a notification left to delete it. You can undo the change.'}</p></div>{unreadCount > 0 && <button type="button" onClick={handleMarkAllAsRead} className="min-h-11 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read'}</button>}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">{locale === 'pl' ? 'Aktywność' : 'Activity'}</h2><p className="mt-1 text-xs text-slate-500 sm:hidden">{locale === 'pl' ? 'Przesuń w lewo, aby wyświetlić opcje.' : 'Swipe left for actions.'}</p></div>{unreadCount > 0 && <button type="button" onClick={handleMarkAllAsRead} className="min-h-11 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read'}</button>}</div>
             {/* Filter Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
@@ -335,7 +335,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                       key={n.id}
                       deleteLabel={locale === 'pl' ? 'Usuń' : 'Delete'}
                       onDelete={() => handleDelete(n)}
-                      contentClassName={isUnread ? 'bg-indigo-50/30' : 'bg-white'}
+                      contentClassName={isUnread ? 'bg-indigo-50' : 'bg-white'}
                     >
                     <div
                       className={`p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 transition-colors ${

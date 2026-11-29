@@ -1,7 +1,7 @@
 import { useConvexAuth } from 'convex/react';
 import { billsLabel } from '../utils/listingFlow';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from 'react';
-import { ArrowLeft, Send, Clock, CheckCircle2, Lock, MessageSquare, Globe, Shield, ExternalLink, MapPin, Search, ChevronUp, ChevronDown, House, Pin } from 'lucide-react';
+import { ArrowLeft, Send, Clock, CheckCircle2, Lock, MessageSquare, Globe, Shield, ExternalLink, MapPin, Search, ChevronUp, ChevronDown, House, Pin, Trash2 } from 'lucide-react';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { Thread, Message, Place, Relok8User } from '../types/relok8';
 import {
@@ -474,8 +474,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   <div className="text-[11px] leading-4 text-slate-500">
                     {threads.length} {locale === 'pl' ? (threads.length === 1 ? 'rozmowa' : 'rozmowy') : (threads.length === 1 ? 'conversation' : 'conversations')}
                   </div>
-                  <div className="text-[10px] leading-4 text-slate-400">
-                    {locale === 'pl' ? 'Przesuń w lewo, aby usunąć tylko dla siebie.' : 'Swipe left to remove for you only.'}
+                  <div className="text-[10px] leading-4 text-slate-400 sm:hidden">
+                    {locale === 'pl' ? 'Przesuń w lewo, aby wyświetlić opcje.' : 'Swipe left for actions.'}
                   </div>
                 </div>
                 <button
@@ -766,10 +766,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                         deleteLabel={locale === 'pl' ? 'Usuń' : 'Delete'}
                         onDelete={() => hideMessageForMe(m)}
                         className="rounded-xl"
-                        contentClassName="bg-slate-50/30"
+                        contentClassName="bg-slate-50"
+                        showDesktopAction={false}
                       >
                       <div
-                        className={`flex flex-col px-1 py-0.5 ${
+                        className={`group/message flex flex-col px-1 py-0.5 ${
                           isMe ? 'items-end' : 'items-start'
                         } max-w-xl ${isMe ? 'ml-auto' : 'mr-auto'}`}
                       >
@@ -829,6 +830,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           {!hasTranslation && isTranslating && (
                             <span>{locale === 'pl' ? 'Tłumaczenie…' : 'Translating…'}</span>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => void hideMessageForMe(m)}
+                            aria-label={locale === 'pl' ? 'Usuń wiadomość tylko dla siebie' : 'Delete message for you only'}
+                            title={locale === 'pl' ? 'Usuń tylko dla siebie' : 'Delete for you only'}
+                            className="hidden h-7 w-7 place-items-center rounded-lg text-slate-400 opacity-0 transition duration-150 hover:bg-rose-50 hover:text-rose-700 focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 group-hover/message:grid group-hover/message:opacity-100 sm:grid"
+                          >
+                            <Trash2 size={13} aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
                       </SwipeToDelete>
