@@ -9,6 +9,7 @@ import { api } from "../../convex/_generated/api";
 import { backend } from "../lib/backend";
 import { navigateTo, navigateToListing } from "../utils/router";
 import { SupportedLocale } from "../utils/formatters";
+import { DeleteListingControl } from './DeleteListingControl';
 export function TakeoverProgress({
   locale = "en",
   onRequireLogin,
@@ -30,7 +31,8 @@ export function TakeoverProgress({
   const decide = useMutation(api.workflow.decide),
     confirm = useMutation(api.workflow.confirm),
     publish = useMutation(api.workflow.publication),
-    permission = useMutation(api.workflow.permission);
+    permission = useMutation(api.workflow.permission),
+    deleteLease = useMutation(api.leases.deleteLease);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
@@ -227,12 +229,31 @@ export function TakeoverProgress({
               </p>
               {p.moveInDate && p.leaseEndDate && <p className="text-xs text-slate-600 mt-2">{timingLabels(p.occupancyStatus, locale).date}: {formatDate(p.moveInDate, locale)} · {timingLabels(p.occupancyStatus, locale).end}: {formatDate(p.leaseEndDate, locale)}</p>}
             </div>
-            <button
-              className="text-indigo-600 hover:text-indigo-800 text-xs font-semibold cursor-pointer"
-              onClick={() => navigateToListing(p.id, p.title, locale)}
-            >
-              {say("View listing", "Zobacz ogłoszenie")}
-            </button>
+            <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto sm:justify-end">
+              <button
+                className="inline-flex min-h-11 items-center px-3 text-indigo-600 hover:text-indigo-800 text-xs font-semibold cursor-pointer"
+                onClick={() => navigateToListing(p.id, p.title, locale)}
+              >
+                {say("View listing", "Zobacz ogłoszenie")}
+              </button>
+              {p.owner && (
+                <DeleteListingControl
+                  listingId={p.id}
+                  listingTitle={p.title}
+                  locale={locale}
+                  onDelete={async () => {
+                    if (onDeleteListing) {
+                      const result = await onDeleteListing(p.id);
+                      if (result === false) throw new Error(say('Listing was not deleted.', 'Ogłoszenie nie zostało usunięte.'));
+                    } else {
+                      const result = await deleteLease({ id: p.id });
+                      if (!result.success) throw new Error(result.message || say('Listing was not deleted.', 'Ogłoszenie nie zostało usunięte.'));
+                    }
+                    window.dispatchEvent(new Event('relok8:workflow'));
+                  }}
+                />
+              )}
+            </div>
           </div>
           {(p.owner || p.landlord) && <details className="border-y border-slate-100 py-4">
           <summary className="cursor-pointer min-h-11 py-3 font-semibold text-slate-700">{say("Listing settings & landlord", "Ustawienia ogłoszenia i właściciel")}</summary>
@@ -360,7 +381,7 @@ export function TakeoverProgress({
               )}
             </form>
           )}
-          {(p.owner || p.landlord) && <PropertySettings key={p.id} listingId={p.id} owner={p.owner} landlord={p.landlord} locale={locale} onDeleteListing={onDeleteListing} />}
+          {(p.owner || p.landlord) && <PropertySettings key={p.id} listingId={p.id} owner={p.owner} landlord={p.landlord} locale={locale} />}
           </div>
           </details>}
           <div className="space-y-2"><h3 className="text-base font-bold">{say("Takeover applications", "Wnioski o przejęcie najmu")} <span className="font-normal text-slate-500">({p.applications.length})</span></h3><p className="text-xs text-slate-500">{say("Open an application to review it, message the applicant or follow the handover.", "Otwórz wniosek, aby go rozpatrzyć, napisać do kandydata lub śledzić przekazanie.")}</p></div>

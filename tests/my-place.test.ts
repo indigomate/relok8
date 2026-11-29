@@ -41,7 +41,9 @@ describe('My Place layout and role controls', () => {
     const html = render('ready', [p]);
     expect(html).toContain('Review application &amp; next steps');
     expect(html).not.toMatch(/<details[^>]*\sopen[\s=>]/);
-    expect(html).toContain('Delete listing…');
+    expect(html).toContain('Delete listing');
+    expect(html).toContain('aria-controls="delete-listing-one"');
+    expect(html).not.toContain('Permanently delete this listing?');
   });
   it('does not offer applicants property management or landlord decisions', () => {
     const html = render('ready', [listing('one', 'Applied home', false, false)]);

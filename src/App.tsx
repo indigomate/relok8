@@ -722,9 +722,11 @@ function Relok8App() {
   // Delete listing permanently
   const handleDeleteListing = async (id: string) => {
     try {
-      await deleteConvexLease({ id });
+      const result = await deleteConvexLease({ id });
+      if (!result.success) throw new Error(result.message || 'Listing was not deleted.');
       setSavedIds(previous => previous.filter(value => value !== id));
       showToast('Listing deleted successfully.');
+      return true;
     } catch (error: any) { showToast(error.message || 'Could not delete listing.'); throw error; }
   };
 

@@ -9,9 +9,8 @@ import type { Message, Place } from '../types/relok8';
 import { useLiveTranslations } from '../hooks/useLiveTranslations';
 import { LiveTranslatedText } from './LiveTranslatedText';
 
-export function PropertySettings({ listingId, owner, landlord, locale, onDeleteListing }: {
+export function PropertySettings({ listingId, owner, landlord, locale }: {
   listingId: string; owner: boolean; landlord: boolean; locale: SupportedLocale;
-  onDeleteListing?: (id: string) => Promise<boolean | void> | void;
 }) {
   const place = useQuery(api.domain.read, { operation: 'place', input: { id: listingId } }) as Place | null | undefined;
   const write = useMutation(api.domain.write);
@@ -26,7 +25,6 @@ export function PropertySettings({ listingId, owner, landlord, locale, onDeleteL
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [deleting, setDeleting] = useState(false);
   const say = (en: string, pl: string) => locale === 'pl' ? pl : en;
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true); setError(''); setNotice('');
@@ -81,11 +79,5 @@ export function PropertySettings({ listingId, owner, landlord, locale, onDeleteL
         <button disabled={busy || !message.trim()} className="min-h-11 rounded-lg border px-4 font-semibold disabled:opacity-50">{say('Send message', 'Wyślij wiadomość')}</button>
       </form>
     </details>
-    {owner && <div className="border-t border-slate-100 pt-3">
-      {!deleting ? <button type="button" className="min-h-11 text-sm font-semibold text-rose-700" onClick={() => setDeleting(true)}>{say('Delete listing…', 'Usuń ogłoszenie…')}</button> : <div className="space-y-3 rounded-lg border border-rose-200 bg-rose-50 p-4">
-        <p className="font-semibold">{say('Delete this listing?', 'Usunąć to ogłoszenie?')}</p><p className="text-sm">{say('The listing and its related conversations and activity will be removed. This cannot be undone.', 'Ogłoszenie oraz powiązane rozmowy i aktywność zostaną usunięte. Tej operacji nie można cofnąć.')}</p>
-        <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} className="min-h-11 rounded-lg bg-rose-700 text-white px-4 font-semibold disabled:opacity-50" onClick={() => void run(async () => {const result = onDeleteListing ? await onDeleteListing(listingId) : await mutate('deletePlace'); if (result === false) throw new Error(say('Listing was not deleted.', 'Ogłoszenie nie zostało usunięte.'));})}>{busy ? say('Deleting…', 'Usuwanie…') : say('Delete permanently', 'Usuń trwale')}</button><button type="button" disabled={busy} className="min-h-11 px-4 font-semibold" onClick={() => setDeleting(false)}>{say('Keep listing', 'Zachowaj ogłoszenie')}</button></div>
-      </div>}
-    </div>}
   </div>;
 }
