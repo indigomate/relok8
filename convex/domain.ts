@@ -387,7 +387,7 @@ export const write = mutation({
     else if (operation === 'shareAnnouncement') { allow(lease, identity); const announcement = { id: `announcement-${lease._id}`, placeId: lease._id, text: `${lease.title} in ${lease.city}. Contact the tenant for availability and terms.`, channel: 'whatsapp', status: 'drafted', createdAt: now }; return { channelUrl: `https://wa.me/?text=${encodeURIComponent(announcement.text)}`, announcement }; }
     else throw new Error('Unknown mutation');
     await ctx.db.patch(lease._id, { placeState: state });
-    if (operation === 'requestExit') await notify(ctx, lease.landlordUserId || (lease.landlordContactEmail ? `email:${lease.landlordContactEmail.toLowerCase()}` : undefined), lease._id, 'The tenant requested an early exit. Review the request in My Place.');
+    if (operation === 'requestExit') await notify(ctx, lease.landlordUserId, lease._id, 'The tenant requested an early exit. Review the request in My Place.');
     if (operation === 'decideExit') await notify(ctx, lease.ownerId, lease._id, 'Your landlord responded to your exit request. Review the decision in My Place.');
     if (operation === 'approveReplacement') await notify(ctx, state.replacementProspectId, lease._id, 'The landlord approved your replacement request. Confirm the agreement and deposit arrangements directly.');
     return toPlace(await ctx.db.get(lease._id), identity);
@@ -414,6 +414,7 @@ export const acceptInvitationVerified = action({
   args: { token: v.string(), locale: v.optional(v.string()) },
   handler: async (ctx, args): Promise<any> => {
     const identity = await requireIdentity(ctx);
+    await ctx.runMutation(internal.domain.quota, { operation: 'landlord-invitation-accept', limit: 10 });
     const result = await lookupClerkContact(identity.subject, process.env.CLERK_SECRET_KEY);
     if (!result.ok) throw new Error('Verified account email required');
     return ctx.runMutation((internal as any).domain.acceptInvitationInternal, {
@@ -439,7 +440,7 @@ export const acceptInvitationInternal = internalMutation({
       row.data.acceptedAt ||
       row.data.revokedAt ||
       typeof row.data.createdAt !== 'number' ||
-      now - row.data.createdAt > 7 * 86400000 ||
+      now - row.data.createdAt >= 7 * 86400000 ||
       typeof row.data.email !== 'string' ||
       recipient !== row.data.email.toLowerCase()
     ) throw new Error('Invalid or expired invitation');
@@ -450,7 +451,7 @@ export const acceptInvitationInternal = internalMutation({
 
     const contact = await rememberEmailContact(ctx, { ...identity, email: recipient, emailVerified: true }, args.locale);
     if (!contact) throw new Error('Verified active account required');
-    await ctx.db.patch(lease._id, { landlordUserId: args.subject, landlordContactEmail: recipient });
+    await ctx.db.patch(lease._id, { landlordUserId: args.subject, landlordContactEmail: recipient, landlordEmailPending: false });
     await ctx.db.patch(row._id, { data: { ...row.data, acceptedAt: now, acceptedBy: args.subject, status: 'authorized' } });
     return { success: true };
   },
