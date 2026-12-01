@@ -53,7 +53,7 @@ export async function getEmailContact(ctx: MutationCtx, userId?: string): Promis
     .query('profiles')
     .withIndex('by_userId', (q) => q.eq('userId', userId))
     .first();
-  if (!profile?.email) return null;
+  if (!profile?.email || profile.accountStatus === 'deleted') return null;
   return {
     userId,
     email: profile.email.trim().toLowerCase(),
