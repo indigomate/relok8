@@ -57,8 +57,8 @@ export async function requireOwner(ctx: AuthCtx, record: { ownerId?: string } | 
 }
 export function isLandlord(record: { landlordUserId?: string; landlordContactEmail?: string } | null | undefined, identity: { subject: string; email?: string; emailVerified?: boolean }) {
   if (!record) return false;
-  if (record.landlordUserId) return record.landlordUserId === identity.subject;
-  return identity.emailVerified === true && !!identity.email && record.landlordContactEmail?.trim().toLowerCase() === identity.email.trim().toLowerCase();
+  // A contact address is not a property permission. Only a bound account is authorized.
+  return !!record.landlordUserId && record.landlordUserId === identity.subject;
 }
 export async function requireLandlord(ctx: AuthCtx, record: { landlordUserId?: string; landlordContactEmail?: string } | null) {
   const identity = await requireIdentity(ctx);
