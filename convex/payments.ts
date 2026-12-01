@@ -16,6 +16,23 @@ export const getLaunchPricing = query({
   }),
 });
 
+/** Readiness only. No account data is collected until a licensed provider is integrated. */
+export const getLandlordPaymentReadiness = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    const property = await ctx.db.query('leases').withIndex('by_landlord_user', q => q.eq('landlordUserId', identity.subject)).first();
+    if (!property) throw new Error('No authorized landlord property');
+    return {
+      currency: RELOK8_LAUNCH_PRICING.currency,
+      checkoutEnabled: false,
+      bankAccountConnectionEnabled: false,
+      payoutsEnabled: false,
+      status: 'AWAITING_PAYMENT_PROVIDER' as const,
+    };
+  },
+});
+
 export const getReservationQuote = query({
   args: { applicationId: v.id('domainRecords') },
   handler: async (ctx, args) => {
