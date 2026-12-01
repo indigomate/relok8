@@ -7,7 +7,7 @@ async function canRead(ctx: any, identity: any, inquiry: any) {
   if (inquiry.userId === identity.subject) return true;
   const id = ctx.db.normalizeId("leases", inquiry.listingId);
   const lease = id ? await ctx.db.get(id) : null;
-  return lease?.ownerId === identity.subject || isLandlord(lease, identity);
+  return lease?.ownerId === identity.subject;
 }
 export const getInquiries = query({
   args: { listingId: v.optional(v.string()), userId: v.optional(v.string()) },
@@ -37,6 +37,7 @@ export const replyToInquiry = mutation({
   args: { inquiryId: v.id("inquiries"), sender: v.string(), text: v.string() },
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
+    await consume(ctx, identity, 'legacy-inquiry-reply', 20);
     const inquiry = await ctx.db.get(args.inquiryId);
     if (!inquiry || !await canRead(ctx, identity, inquiry)) throw new Error("Forbidden");
     if (!args.text.trim() || args.text.length > 10000) throw new Error("Invalid reply");
