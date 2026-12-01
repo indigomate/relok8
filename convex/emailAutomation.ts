@@ -63,7 +63,7 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
   let queued = 0;
 
   for (const userId of thread.unreadFor) {
-    if (typeof userId !== 'string' || ![threadRow.ownerId, lease?.ownerId, lease?.landlordUserId].includes(userId)) { console.info('Unread email skipped', { reason: 'not_participant' }); continue; }
+    if (typeof userId !== 'string' || ![threadRow.ownerId, lease?.ownerId].includes(userId)) { console.info('Unread email skipped', { reason: 'not_participant' }); continue; }
     const profile = await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', userId)).unique();
     if (!profile?.email || profile.emailUnreadMessages === false) { console.info('Unread email skipped', { reason: !profile ? 'missing_profile' : !profile.email ? 'missing_email' : 'opted_out' }); continue; }
     const readAt = typeof readAtByUser[userId] === 'number' ? readAtByUser[userId] : 0;
