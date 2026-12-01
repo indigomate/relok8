@@ -261,7 +261,7 @@ export const queueThreadMessageNotifications = internalMutation({
     let queued = 0;
 
     for (const userId of thread.unreadFor) {
-      if (typeof userId !== 'string') continue;
+      if (typeof userId !== 'string' || !lease || ![threadRow.ownerId, lease.ownerId].includes(userId)) continue;
       const subscription = await ctx.db.query('whatsappSubscriptions').withIndex('by_user', (q) => q.eq('userId', userId)).unique();
       if (!subscription?.active || subscription.messageNotificationsEnabled !== true) continue;
       const readAt = typeof readAtByUser[userId] === 'number' ? readAtByUser[userId] : 0;
