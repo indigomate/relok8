@@ -88,6 +88,17 @@ async function notify(ctx: any, recipient: string | undefined, placeId: string, 
   const id = `${Date.now()}-${placeId}-${recipient}-${Math.random().toString(36).slice(2)}`;
   await put(ctx, 'notification', id, recipient, { id, userId: recipient, type: 'system', placeId, body, createdAt: Date.now() }, placeId);
 }
+// Bind every direct conversation to the actual tenant and landlord account pair.
+function roomScopeMatches(data: any, lease: any): boolean {
+  return !!lease.ownerId && !!lease.landlordUserId &&
+    data?.roomTenantId === lease.ownerId && data?.roomLandlordId === lease.landlordUserId;
+}
+function requireConnectedRoom(lease: any, identity: any) {
+  allow(lease, identity);
+  if (!lease.ownerId || !lease.landlordUserId || lease.ownerId === lease.landlordUserId) {
+    throw new Error('Connect the landlord before starting a private conversation');
+  }
+}
 async function authorizedThread(ctx: any, id: string, identity: any) {
   const row = await record(ctx, 'thread', id);
   if (!row) throw new Error('Thread not found');
@@ -190,7 +201,10 @@ export const read = query({
       }
       case 'roomMessages': {
         const lease = await leaseFor(ctx, text(input.placeId, 100)); allow(lease, identity);
-        const messages = (await records(ctx, 'message')).filter(r => r.data.threadId === `place-room-${lease._id}` && !hiddenFor(r.data, identity.subject)).map(r => r.data).sort((a, b) => a.createdAt - b.createdAt);
+        if (!lease.ownerId || !lease.landlordUserId) return [];
+        const messages = (await ctx.db.query('domainRecords').withIndex('by_place', q => q.eq('kind', 'message').eq('placeId', lease._id)).collect())
+          .filter(r => r.data.threadId === `place-room-${lease._id}` && roomScopeMatches(r.data, lease) && !hiddenFor(r.data, identity.subject))
+          .map(r => withoutVisibility(r.data)).sort((a, b) => a.createdAt - b.createdAt);
         return messagesWithAuthorNames(ctx, messages, lease);
       }
       case 'notifications': {
@@ -263,10 +277,32 @@ export const write = mutation({
       await ctx.scheduler.runAfter(2 * 60_000, (internal as any).whatsapp.queueThreadMessageNotifications, { threadId: row.key });
       return { message, thread };
     }
-    if (operation === 'roomMessage') {
-      const lease = await leaseFor(ctx, text(input.placeId, 100)); allow(lease, identity);
-      const message = { id: `${now}-${uid}-${Math.random().toString(36).slice(2)}`, threadId: `place-room-${lease._id}`, authorId: uid, authorType: landlord(lease, identity) ? 'landlord' : 'tenant', body: text(input.body), createdAt: now };
-      return put(ctx, 'message', message.id, uid, message, lease._id);
+    if (operation === 'roomMessage' || operation === 'markRoomRead') {
+      const lease = await leaseFor(ctx, text(input.placeId, 100));
+      requireConnectedRoom(lease, identity);
+      const key = `place-room-${lease._id}`;
+      const prior = await record(ctx, 'room-thread', key);
+      const previous = roomScopeMatches(prior?.data, lease) ? prior.data : {};
+      if (operation === 'markRoomRead') {
+        if (!prior || !roomScopeMatches(prior.data, lease)) return null;
+        if (typeof input.readThrough !== 'number' || !Number.isFinite(input.readThrough) || input.readThrough < 0) throw new Error('Invalid read state');
+        const readThrough = Math.min(input.readThrough, previous.lastMessageAt || now);
+        const readAtByUser = { ...(previous.readAtByUser || {}), [uid]: Math.max(previous.readAtByUser?.[uid] || 0, readThrough) };
+        const unreadFor = (previous.unreadFor || []).filter((id: string) => id !== uid || readThrough < previous.lastMessageAt);
+        await put(ctx, 'room-thread', key, lease.ownerId, { ...previous, readAtByUser, unreadFor }, lease._id);
+        return null;
+      }
+      const recipient = uid === lease.ownerId ? lease.landlordUserId : lease.ownerId;
+      const scope = { roomTenantId: lease.ownerId, roomLandlordId: lease.landlordUserId };
+      const message = { id: crypto.randomUUID(), threadId: key, ...scope, authorId: uid, authorType: landlord(lease, identity) ? 'landlord' : 'tenant', body: text(input.body), createdAt: now };
+      await put(ctx, 'message', message.id, uid, message, lease._id);
+      await put(ctx, 'room-thread', key, lease.ownerId, {
+        ...scope, lastMessageAt: now, unreadFor: [recipient],
+        readAtByUser: { ...(previous.readAtByUser || {}), [uid]: now },
+      }, lease._id);
+      await notify(ctx, recipient, lease._id, 'You have a new private tenant–landlord message.');
+      await ctx.scheduler.runAfter(2 * 60_000, internal.emailAutomation.queueThreadMessageNotifications, { threadId: key });
+      return message;
     }
     if (operation === 'hideThread' || operation === 'restoreThread') {
       const { row, lease } = await authorizedThread(ctx, text(input.threadId, 200), identity);
@@ -284,7 +320,8 @@ export const write = mutation({
       const threadId = text(row.data.threadId, 400);
       if (threadId.startsWith('place-room-')) {
         const lease = await leaseFor(ctx, row.placeId || threadId.slice('place-room-'.length));
-        allow(lease, identity);
+        requireConnectedRoom(lease, identity);
+        if (!roomScopeMatches(row.data, lease)) throw new Error('Forbidden');
       } else {
         await authorizedThread(ctx, threadId, identity);
       }
