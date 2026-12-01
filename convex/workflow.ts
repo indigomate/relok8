@@ -39,17 +39,11 @@ async function queueWorkflowEmail(ctx: any, args: Parameters<typeof queueEmailDe
   });
 }
 
-async function workflowContacts(ctx: any, l: any, application: any, fallbackLocale: unknown) {
-  const locale = emailLocale(fallbackLocale);
+async function workflowContacts(ctx: any, l: any, application: any, _fallbackLocale: unknown) {
   const applicant = application ? await getEmailContact(ctx, application.ownerId) : null;
   const tenant = await getEmailContact(ctx, l.ownerId);
   const landlordProfile = await getEmailContact(ctx, l.landlordUserId);
-  const landlord: EmailContact | null = landlordProfile || (l.landlordUserId && l.landlordContactEmail ? {
-    userId: l.landlordUserId || `landlord:${l._id}`,
-    email: l.landlordContactEmail.trim().toLowerCase(),
-    name: l.landlordName?.trim() || (locale === 'pl' ? 'Wynajmujący' : 'Landlord'),
-    locale,
-  } : null);
+  const landlord: EmailContact | null = landlordProfile;
   return [
     { role: 'applicant', contact: applicant },
     { role: 'tenant', contact: tenant },
@@ -102,20 +96,31 @@ async function notify(
     },
   });
 }
-export const activity = query({
+export const workspaceAccess = query({
   args: {},
   handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    const connected = await ctx.db.query('leases').withIndex('by_landlord_user', q => q.eq('landlordUserId', identity.subject)).first();
+    return { landlord: !!connected };
+  },
+});
+
+export const activity = query({
+  args: { workspace: v.optional(v.union(v.literal('landlord'), v.literal('tenant'))) },
+  handler: async (ctx, args) => {
     const u = await requireIdentity(ctx);
     const applications = await rows(ctx, "application");
     const invitations = await rows(ctx, "invitation");
-    const leases = await ctx.db.query("leases").collect();
+    const leases = args.workspace === 'landlord'
+      ? await ctx.db.query('leases').withIndex('by_landlord_user', q => q.eq('landlordUserId', u.subject)).collect()
+      : await ctx.db.query("leases").collect();
     const profiles = await ctx.db.query('profiles').collect();
     const names = new Map(profiles.map((profile) => [profile.userId, profile.fullName]));
     return leases
       .filter(
-        (l) =>
+        (l) => args.workspace === 'landlord' ? isLandlord(l, u) :
           l.ownerId === u.subject ||
-          isLandlord(l, u) ||
+          (args.workspace !== 'tenant' && isLandlord(l, u)) ||
           applications.some(
             (r: any) => r.placeId === l._id && r.ownerId === u.subject,
           ),
@@ -138,6 +143,9 @@ export const activity = query({
           leaseEndDate: l.leaseEndDate,
           title: l.title,
           city: l.city,
+          address: landlord ? l.address : undefined,
+          tenantDisplayName: landlord ? names.get(l.ownerId || "") || l.currentTenant?.name : undefined,
+          rentPLN: landlord ? l.monthlyRent : undefined,
           status: l.status,
           permission: (l.placeState as any)?.advertisingPermission === true,
           owner,
@@ -497,7 +505,7 @@ export const confirm = mutation({
           listingTitle: l.title,
           city: l.city,
           stepLabel,
-          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}/place`,
+          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${recipientRole === 'landlord' ? '/landlord' : '/place'}`,
         },
         relatedId: String(r._id),
       });
@@ -610,6 +618,7 @@ export const invitationPreviewVerified = action({
   args: { token: v.string() },
   handler: async (ctx, args): Promise<any> => {
     const identity = await requireIdentity(ctx);
+    await ctx.runMutation(internal.domain.quota, { operation: 'landlord-invitation-preview', limit: 20 });
     const result = await lookupClerkContact(identity.subject, process.env.CLERK_SECRET_KEY);
     if (!result.ok) return { error: 'Sign in with the intended verified email.' };
     return ctx.runQuery((internal as any).workflow.invitationPreviewInternal, {
