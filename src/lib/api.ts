@@ -15,7 +15,7 @@ export const restoreThread = (threadId: string): Promise<Thread> => write('resto
 export const hideMessage = (messageId: string): Promise<Message> => write('hideMessage', { messageId });
 export const restoreMessage = (messageId: string): Promise<Message> => write('restoreMessage', { messageId });
 export const askOnloNow = (threadId: string, locale: 'en' | 'pl' = 'en'): Promise<{ draft: { id: string; content: string }; thread: Thread }> => backend().action((api as any).services.threadAssistant, { threadId, locale });
-export const getPlaceRoomMessages = (placeId: string): Promise<Message[]> => read('roomMessages', { placeId });
+export const getPlaceRoomMessages = async (placeId: string): Promise<Message[]> => { const messages: Message[] = await read('roomMessages', { placeId }); if (messages.length) await write('markRoomRead', { placeId, readThrough: messages[messages.length - 1].createdAt }).catch(() => {}); return messages; };
 export const sendPlaceRoomMessage = (placeId: string, body: string): Promise<Message> => write('roomMessage', { placeId, body });
 export const onloTranslate = (text: string, targetLang: 'en' | 'pl'): Promise<string> => backend().action(api.services.helper, { action: 'translate', text, targetLang });
 export const getNotifications = (): Promise<Notification[]> => read('notifications');

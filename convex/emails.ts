@@ -143,6 +143,25 @@ export const markSending = internalMutation({
   handler: async (ctx, args) => {
     const delivery = await ctx.db.get(args.deliveryId);
     if (!delivery || ['sent', 'delivered', 'bounced', 'complained', 'suppressed'].includes(delivery.status)) return null;
+    // Revalidate the conversation at send time, not only when the email is queued.
+    if (delivery.template === 'unread_message') {
+      const key = delivery.relatedId;
+      const thread = key ? await ctx.db.query('domainRecords').withIndex('by_key', q => q.eq('kind', 'thread').eq('key', key)).unique()
+        || await ctx.db.query('domainRecords').withIndex('by_key', q => q.eq('kind', 'room-thread').eq('key', key)).unique() : null;
+      const leaseId = thread?.placeId ? ctx.db.normalizeId('leases', thread.placeId) : null;
+      const lease = leaseId ? await ctx.db.get(leaseId) : null;
+      const direct = thread?.kind === 'room-thread';
+      const valid = !!thread && !!lease && !!delivery.userId &&
+        (direct
+          ? thread.data.roomTenantId === lease.ownerId && thread.data.roomLandlordId === lease.landlordUserId &&
+            !!lease.landlordUserId && [lease.ownerId, lease.landlordUserId].includes(delivery.userId)
+          : [thread.ownerId, lease.ownerId].includes(delivery.userId)) &&
+        Array.isArray(thread.data.unreadFor) && thread.data.unreadFor.includes(delivery.userId);
+      if (!valid) {
+        await ctx.db.patch(delivery._id, { status: 'suppressed', templateData: undefined, errorCode: 'conversation_unavailable', updatedAt: Date.now() });
+        return null;
+      }
+    }
     if (delivery.template === 'landlord_invitation') {
       const data = delivery.templateData as { ctaUrl?: string } | undefined;
       const token = data?.ctaUrl?.match(/[?&]invite=([a-f0-9]{64})(?:&|$)/)?.[1];

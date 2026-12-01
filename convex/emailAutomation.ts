@@ -55,19 +55,24 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
     return 0;
   }
 
-  const messages = (await ctx.db.query('domainRecords').withIndex('by_kind', (q: any) => q.eq('kind', 'message')).collect())
-    .filter((row: any) => row.data?.threadId === threadRow.key && typeof row.data?.createdAt === 'number');
   const leaseId = threadRow.placeId ? ctx.db.normalizeId('leases', threadRow.placeId) : null;
   const lease = leaseId ? await ctx.db.get(leaseId) : null;
+  if (!lease) return 0;
+  const direct = threadRow.kind === 'room-thread';
+  if (direct && (!lease.ownerId || !lease.landlordUserId || thread.roomTenantId !== lease.ownerId || thread.roomLandlordId !== lease.landlordUserId)) return 0;
+  const participants = direct ? [lease.ownerId, lease.landlordUserId] : [threadRow.ownerId, lease.ownerId];
+  const messages = (await ctx.db.query('domainRecords').withIndex('by_place', (q: any) => q.eq('kind', 'message').eq('placeId', lease._id)).collect())
+    .filter((row: any) => row.data?.threadId === threadRow.key && typeof row.data?.createdAt === 'number' &&
+      (!direct || (row.data.roomTenantId === lease.ownerId && row.data.roomLandlordId === lease.landlordUserId)));
   const readAtByUser = thread.readAtByUser && typeof thread.readAtByUser === 'object' ? thread.readAtByUser : {};
   let queued = 0;
 
   for (const userId of thread.unreadFor) {
-    if (typeof userId !== 'string' || ![threadRow.ownerId, lease?.ownerId, lease?.landlordUserId].includes(userId)) { console.info('Unread email skipped', { reason: 'not_participant' }); continue; }
+    if (typeof userId !== 'string' || !participants.includes(userId)) { console.info('Unread email skipped', { reason: 'not_participant' }); continue; }
     const profile = await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', userId)).unique();
-    if (!profile?.email || profile.emailUnreadMessages === false) { console.info('Unread email skipped', { reason: !profile ? 'missing_profile' : !profile.email ? 'missing_email' : 'opted_out' }); continue; }
+    if (!profile?.email || profile.accountStatus === 'deleted' || profile.emailUnreadMessages === false) { console.info('Unread email skipped', { reason: !profile ? 'missing_profile' : !profile.email ? 'missing_email' : 'opted_out' }); continue; }
     const readAt = typeof readAtByUser[userId] === 'number' ? readAtByUser[userId] : 0;
-    const unread = messages.filter((row: any) => row.data.authorId !== userId && row.data.authorId !== 'onlo' && row.data.createdAt > readAt);
+    const unread = messages.filter((row: any) => row.data.authorId !== userId && participants.includes(row.data.authorId) && row.data.createdAt > readAt && !row.data.hiddenFor?.[userId]);
     if (!unread.length) { console.info('Unread email skipped', { reason: 'no_eligible_unread_messages', messageCount: messages.length }); continue; }
     const latest = unread.sort((left: any, right: any) => right.data.createdAt - left.data.createdAt)[0]?.data;
     const senderProfile = latest?.authorId && latest.authorId !== 'onlo'
@@ -90,7 +95,7 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
         senderName: latest?.authorName || senderProfile?.fullName || (latest?.authorId === 'onlo' ? 'Onlo' : undefined),
         listingTitle: lease?.title || (locale === 'pl' ? 'ogłoszenia Relok8' : 'a Relok8 listing'),
         count: unread.length,
-        ctaUrl: `${appOrigin()}${locale === 'pl' ? '/pl' : ''}/messages?thread=${encodeURIComponent(threadRow.key)}`,
+        ctaUrl: `${appOrigin()}${locale === 'pl' ? '/pl' : ''}${direct ? (userId === lease.landlordUserId ? '/landlord?chat=' : '/messages?place=') + encodeURIComponent(lease._id) : '/messages?thread=' + encodeURIComponent(threadRow.key)}`,
       },
       relatedId: threadRow.key,
       scheduleDelivery: !profile.email.endsWith('.test'),
@@ -104,7 +109,7 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
 export const queueThreadMessageNotifications = internalMutation({
   args: { threadId: v.string() },
   handler: async (ctx, args) => {
-    const threadRow = await ctx.db.query('domainRecords').withIndex('by_key', (q) => q.eq('kind', 'thread').eq('key', args.threadId)).unique();
+    const threadRow = await ctx.db.query('domainRecords').withIndex('by_key', (q) => q.eq('kind', 'thread').eq('key', args.threadId)).unique() || await ctx.db.query('domainRecords').withIndex('by_key', (q) => q.eq('kind', 'room-thread').eq('key', args.threadId)).unique();
     if (!threadRow) { console.info('Unread email skipped', { reason: 'thread_not_found' }); return { queued: 0 }; }
     const now = Date.now();
     const minimumAge = 2 * 60_000;
@@ -125,7 +130,7 @@ export const queueUnreadMessageSummaries = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    const threads = await ctx.db.query('domainRecords').withIndex('by_kind', (q) => q.eq('kind', 'thread')).collect();
+    const threads = [...await ctx.db.query('domainRecords').withIndex('by_kind', (q) => q.eq('kind', 'thread')).collect(), ...await ctx.db.query('domainRecords').withIndex('by_kind', (q) => q.eq('kind', 'room-thread')).collect()];
     let queued = 0;
     for (const threadRow of threads) {
       queued += await queueUnreadForThread(ctx, threadRow, now, 30 * 60_000);

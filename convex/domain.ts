@@ -88,11 +88,22 @@ async function notify(ctx: any, recipient: string | undefined, placeId: string, 
   const id = `${Date.now()}-${placeId}-${recipient}-${Math.random().toString(36).slice(2)}`;
   await put(ctx, 'notification', id, recipient, { id, userId: recipient, type: 'system', placeId, body, createdAt: Date.now() }, placeId);
 }
+// Bind every direct conversation to the actual tenant and landlord account pair.
+function roomScopeMatches(data: any, lease: any): boolean {
+  return !!lease.ownerId && !!lease.landlordUserId &&
+    data?.roomTenantId === lease.ownerId && data?.roomLandlordId === lease.landlordUserId;
+}
+function requireConnectedRoom(lease: any, identity: any) {
+  allow(lease, identity);
+  if (!lease.ownerId || !lease.landlordUserId || lease.ownerId === lease.landlordUserId) {
+    throw new Error('Connect the landlord before starting a private conversation');
+  }
+}
 async function authorizedThread(ctx: any, id: string, identity: any) {
   const row = await record(ctx, 'thread', id);
   if (!row) throw new Error('Thread not found');
   const lease = await leaseFor(ctx, row.placeId);
-  if (row.ownerId !== identity.subject && !owns(lease, identity) && !landlord(lease, identity)) throw new Error('Forbidden');
+  if (row.ownerId !== identity.subject && !owns(lease, identity)) throw new Error('Forbidden');
   return { row, lease };
 }
 export async function consume(ctx: any, identity: any, operation: string, limit = 30) {
@@ -110,7 +121,7 @@ export const recordOnloReply = internalMutation({
     const row = await record(ctx, 'thread', text(args.threadId, 200));
     if (!row) throw new Error('Thread not found');
     const lease = await leaseFor(ctx, row.placeId);
-    const participants = [row.ownerId, lease.ownerId, lease.landlordUserId].filter(Boolean);
+    const participants = [row.ownerId, lease.ownerId].filter(Boolean);
     if (!participants.includes(args.requestedBy)) throw new Error('Forbidden');
     const now = Date.now();
     const message = {
@@ -170,7 +181,7 @@ export const read = query({
         for (const row of rows) {
           if (input.placeId && row.placeId !== input.placeId) continue;
           const lease = await leaseFor(ctx, row.placeId);
-          if ((row.ownerId === identity.subject || owns(lease, identity) || landlord(lease, identity)) && !hiddenFor(row.data, identity.subject)) {
+          if ((row.ownerId === identity.subject || owns(lease, identity)) && !hiddenFor(row.data, identity.subject)) {
             result.push({ ...withoutVisibility(row.data), prospectName: names.get(row.data.prospectId) || row.data.prospectName });
           }
         }
@@ -190,7 +201,10 @@ export const read = query({
       }
       case 'roomMessages': {
         const lease = await leaseFor(ctx, text(input.placeId, 100)); allow(lease, identity);
-        const messages = (await records(ctx, 'message')).filter(r => r.data.threadId === `place-room-${lease._id}` && !hiddenFor(r.data, identity.subject)).map(r => r.data).sort((a, b) => a.createdAt - b.createdAt);
+        if (!lease.ownerId || !lease.landlordUserId) return [];
+        const messages = (await ctx.db.query('domainRecords').withIndex('by_place', q => q.eq('kind', 'message').eq('placeId', lease._id)).collect())
+          .filter(r => r.data.threadId === `place-room-${lease._id}` && roomScopeMatches(r.data, lease) && !hiddenFor(r.data, identity.subject))
+          .map(r => withoutVisibility(r.data)).sort((a, b) => a.createdAt - b.createdAt);
         return messagesWithAuthorNames(ctx, messages, lease);
       }
       case 'notifications': {
@@ -239,7 +253,7 @@ export const write = mutation({
         return null;
       }
       if (operation === 'takeover') {
-        allow(lease, identity);
+        allow(lease, identity, 'tenant');
         const thread = { ...row.data, handledBy: landlord(lease, identity) ? 'landlord' : 'tenant' };
         return put(ctx, 'thread', row.key, row.ownerId, thread, lease._id);
       }
@@ -250,7 +264,7 @@ export const write = mutation({
       const body = text(input.body);
       const message = { id: `${now}-${row.key}-${Math.random().toString(36).slice(2)}`, threadId: row.key, authorId: uid, authorType, ...(authorName ? { authorName } : {}), body, createdAt: now };
       await put(ctx, 'message', message.id, uid, message, lease._id);
-      const unreadFor = [lease.ownerId, lease.landlordUserId, row.ownerId].filter(id => id && id !== uid);
+      const unreadFor = [lease.ownerId, row.ownerId].filter(id => id && id !== uid);
       const nextHiddenFor = { ...(row.data.hiddenFor || {}) };
       for (const participant of [...unreadFor, uid]) delete nextHiddenFor[participant];
       const thread = { ...row.data, lastMessageAt: now, unreadFor, hiddenFor: nextHiddenFor };
@@ -263,10 +277,32 @@ export const write = mutation({
       await ctx.scheduler.runAfter(2 * 60_000, (internal as any).whatsapp.queueThreadMessageNotifications, { threadId: row.key });
       return { message, thread };
     }
-    if (operation === 'roomMessage') {
-      const lease = await leaseFor(ctx, text(input.placeId, 100)); allow(lease, identity);
-      const message = { id: `${now}-${uid}-${Math.random().toString(36).slice(2)}`, threadId: `place-room-${lease._id}`, authorId: uid, authorType: landlord(lease, identity) ? 'landlord' : 'tenant', body: text(input.body), createdAt: now };
-      return put(ctx, 'message', message.id, uid, message, lease._id);
+    if (operation === 'roomMessage' || operation === 'markRoomRead') {
+      const lease = await leaseFor(ctx, text(input.placeId, 100));
+      requireConnectedRoom(lease, identity);
+      const key = `place-room-${lease._id}`;
+      const prior = await record(ctx, 'room-thread', key);
+      const previous = roomScopeMatches(prior?.data, lease) ? prior.data : {};
+      if (operation === 'markRoomRead') {
+        if (!prior || !roomScopeMatches(prior.data, lease)) return null;
+        if (typeof input.readThrough !== 'number' || !Number.isFinite(input.readThrough) || input.readThrough < 0) throw new Error('Invalid read state');
+        const readThrough = Math.min(input.readThrough, previous.lastMessageAt || now);
+        const readAtByUser = { ...(previous.readAtByUser || {}), [uid]: Math.max(previous.readAtByUser?.[uid] || 0, readThrough) };
+        const unreadFor = (previous.unreadFor || []).filter((id: string) => id !== uid || readThrough < previous.lastMessageAt);
+        await put(ctx, 'room-thread', key, lease.ownerId, { ...previous, readAtByUser, unreadFor }, lease._id);
+        return null;
+      }
+      const recipient = uid === lease.ownerId ? lease.landlordUserId : lease.ownerId;
+      const scope = { roomTenantId: lease.ownerId, roomLandlordId: lease.landlordUserId };
+      const message = { id: crypto.randomUUID(), threadId: key, ...scope, authorId: uid, authorType: landlord(lease, identity) ? 'landlord' : 'tenant', body: text(input.body), createdAt: now };
+      await put(ctx, 'message', message.id, uid, message, lease._id);
+      await put(ctx, 'room-thread', key, lease.ownerId, {
+        ...scope, lastMessageAt: now, unreadFor: [recipient],
+        readAtByUser: { ...(previous.readAtByUser || {}), [uid]: now },
+      }, lease._id);
+      await notify(ctx, recipient, lease._id, 'You have a new private tenant–landlord message.');
+      await ctx.scheduler.runAfter(2 * 60_000, internal.emailAutomation.queueThreadMessageNotifications, { threadId: key });
+      return message;
     }
     if (operation === 'hideThread' || operation === 'restoreThread') {
       const { row, lease } = await authorizedThread(ctx, text(input.threadId, 200), identity);
@@ -284,7 +320,8 @@ export const write = mutation({
       const threadId = text(row.data.threadId, 400);
       if (threadId.startsWith('place-room-')) {
         const lease = await leaseFor(ctx, row.placeId || threadId.slice('place-room-'.length));
-        allow(lease, identity);
+        requireConnectedRoom(lease, identity);
+        if (!roomScopeMatches(row.data, lease)) throw new Error('Forbidden');
       } else {
         await authorizedThread(ctx, threadId, identity);
       }
@@ -387,7 +424,7 @@ export const write = mutation({
     else if (operation === 'shareAnnouncement') { allow(lease, identity); const announcement = { id: `announcement-${lease._id}`, placeId: lease._id, text: `${lease.title} in ${lease.city}. Contact the tenant for availability and terms.`, channel: 'whatsapp', status: 'drafted', createdAt: now }; return { channelUrl: `https://wa.me/?text=${encodeURIComponent(announcement.text)}`, announcement }; }
     else throw new Error('Unknown mutation');
     await ctx.db.patch(lease._id, { placeState: state });
-    if (operation === 'requestExit') await notify(ctx, lease.landlordUserId || (lease.landlordContactEmail ? `email:${lease.landlordContactEmail.toLowerCase()}` : undefined), lease._id, 'The tenant requested an early exit. Review the request in My Place.');
+    if (operation === 'requestExit') await notify(ctx, lease.landlordUserId, lease._id, 'The tenant requested an early exit. Review the request in My Place.');
     if (operation === 'decideExit') await notify(ctx, lease.ownerId, lease._id, 'Your landlord responded to your exit request. Review the decision in My Place.');
     if (operation === 'approveReplacement') await notify(ctx, state.replacementProspectId, lease._id, 'The landlord approved your replacement request. Confirm the agreement and deposit arrangements directly.');
     return toPlace(await ctx.db.get(lease._id), identity);
@@ -414,6 +451,7 @@ export const acceptInvitationVerified = action({
   args: { token: v.string(), locale: v.optional(v.string()) },
   handler: async (ctx, args): Promise<any> => {
     const identity = await requireIdentity(ctx);
+    await ctx.runMutation(internal.domain.quota, { operation: 'landlord-invitation-accept', limit: 10 });
     const result = await lookupClerkContact(identity.subject, process.env.CLERK_SECRET_KEY);
     if (!result.ok) throw new Error('Verified account email required');
     return ctx.runMutation((internal as any).domain.acceptInvitationInternal, {
@@ -439,7 +477,7 @@ export const acceptInvitationInternal = internalMutation({
       row.data.acceptedAt ||
       row.data.revokedAt ||
       typeof row.data.createdAt !== 'number' ||
-      now - row.data.createdAt > 7 * 86400000 ||
+      now - row.data.createdAt >= 7 * 86400000 ||
       typeof row.data.email !== 'string' ||
       recipient !== row.data.email.toLowerCase()
     ) throw new Error('Invalid or expired invitation');
@@ -448,8 +486,9 @@ export const acceptInvitationInternal = internalMutation({
     if (row.ownerId !== lease.ownerId || args.subject === lease.ownerId) throw new Error('Invalid or expired invitation');
     if (lease.landlordUserId && lease.landlordUserId !== args.subject) throw new Error('Landlord reassignment requires review');
 
-    await rememberEmailContact(ctx, { ...identity, email: recipient, emailVerified: true }, args.locale);
-    await ctx.db.patch(lease._id, { landlordUserId: args.subject, landlordContactEmail: recipient });
+    const contact = await rememberEmailContact(ctx, { ...identity, email: recipient, emailVerified: true }, args.locale);
+    if (!contact) throw new Error('Verified active account required');
+    await ctx.db.patch(lease._id, { landlordUserId: args.subject, landlordContactEmail: recipient, landlordEmailPending: false });
     await ctx.db.patch(row._id, { data: { ...row.data, acceptedAt: now, acceptedBy: args.subject, status: 'authorized' } });
     return { success: true };
   },
