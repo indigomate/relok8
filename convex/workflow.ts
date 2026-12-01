@@ -44,7 +44,7 @@ async function workflowContacts(ctx: any, l: any, application: any, fallbackLoca
   const applicant = application ? await getEmailContact(ctx, application.ownerId) : null;
   const tenant = await getEmailContact(ctx, l.ownerId);
   const landlordProfile = await getEmailContact(ctx, l.landlordUserId);
-  const landlord: EmailContact | null = landlordProfile || (l.landlordContactEmail ? {
+  const landlord: EmailContact | null = landlordProfile || (l.landlordUserId && l.landlordContactEmail ? {
     userId: l.landlordUserId || `landlord:${l._id}`,
     email: l.landlordContactEmail.trim().toLowerCase(),
     name: l.landlordName?.trim() || (locale === 'pl' ? 'Wynajmujący' : 'Landlord'),
@@ -190,8 +190,8 @@ export const request = mutation({
     const threadId = l._id + ':' + u.subject;
     const thread = await ctx.db.query('domainRecords').withIndex('by_key', q => q.eq('kind','thread').eq('key',threadId)).unique();
     const now = Date.now();
-    if(!thread) await ctx.db.insert('domainRecords',{kind:'thread',key:threadId,ownerId:u.subject,placeId:l._id,data:{id:threadId,placeId:l._id,prospectId:u.subject,prospectName:u.name||'Name unavailable',status:'open',handledBy:'tenant',lastMessageAt:now,unreadFor:[l.ownerId,l.landlordUserId].filter(Boolean)}});
-    if(thread) await ctx.db.patch(thread._id, {data:{...thread.data,lastMessageAt:now,unreadFor:[l.ownerId,l.landlordUserId].filter(Boolean)}});
+    if(!thread) await ctx.db.insert('domainRecords',{kind:'thread',key:threadId,ownerId:u.subject,placeId:l._id,data:{id:threadId,placeId:l._id,prospectId:u.subject,prospectName:u.name||'Name unavailable',status:'open',handledBy:'tenant',lastMessageAt:now,unreadFor:[l.ownerId].filter(Boolean)}});
+    if(thread) await ctx.db.patch(thread._id, {data:{...thread.data,lastMessageAt:now,unreadFor:[l.ownerId].filter(Boolean)}});
     const messageId=crypto.randomUUID();
     await ctx.db.insert('domainRecords',{kind:'message',key:messageId,ownerId:u.subject,placeId:l._id,data:{id:messageId,threadId,authorId:u.subject,authorType:'prospect',body:a.message.trim(),createdAt:now}});
     const applicationKey = crypto.randomUUID();
@@ -220,10 +220,7 @@ export const request = mutation({
     );
     await notify(
       ctx,
-      l.landlordUserId ||
-        (l.landlordContactEmail
-          ? "email:" + l.landlordContactEmail.toLowerCase()
-          : undefined),
+      l.landlordUserId,
       l._id,
       "Review a takeover request in My Place.",
     );
