@@ -159,7 +159,7 @@ export default defineSchema({
     universitiesNearby: v.optional(v.array(v.string())),
     transitNearby: v.optional(v.string()),
     createdAt: v.optional(v.number()),
-  }).index("by_status", ["status"]),
+  }).index("by_status", ["status"]).index("by_landlord_user", ["landlordUserId"]).index("by_owner", ["ownerId"]),
 
   // Relok8 Listings table (atomic holds and real-time reactive sync)
   listings: defineTable({
