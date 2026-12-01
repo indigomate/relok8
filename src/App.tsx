@@ -39,6 +39,7 @@ const SavingsCalculatorPage = React.lazy(() => import('./pages/SavingsCalculator
 const AccountPage = React.lazy(() => import('./pages/AccountPage').then(module => ({ default: module.AccountPage })));
 const MessagesPage = React.lazy(() => import('./pages/MessagesPage').then(module => ({ default: module.MessagesPage })));
 const PlacePage = React.lazy(() => import('./pages/PlacePage').then(module => ({ default: module.PlacePage })));
+const LandlordWorkspacePage = React.lazy(() => import('./pages/LandlordWorkspacePage').then(module => ({ default: module.LandlordWorkspacePage })));
 const LandlordApprovalsPage = React.lazy(() => import('./pages/LandlordApprovalsPage').then(module => ({ default: module.LandlordApprovalsPage })));
 const NotificationsPage = React.lazy(() => import('./pages/NotificationsPage').then(module => ({ default: module.NotificationsPage })));
 const RewardsPage = React.lazy(() => import('./pages/RewardsPage').then(module => ({ default: module.RewardsPage })));
@@ -233,6 +234,17 @@ function Relok8App() {
 
   // Live Convex reactive subscriptions (chatty-seahorse-914)
   const { isAuthenticated: isBackendAuthenticated } = useConvexAuth();
+  const workspaceAccess = useQuery(api.workflow.workspaceAccess, isBackendAuthenticated ? {} : 'skip');
+  const landlordInvitation = currentRoute.searchParams.has('invite') && ['place','dashboard','approvals'].includes(currentRoute.type);
+  const landlordRoute = currentRoute.type === 'dashboard' || currentRoute.type === 'approvals' || landlordInvitation;
+  const landlordAccount = workspaceAccess?.landlord === true;
+  const legalRoute = ['terms','privacy','cookies'].includes(currentRoute.type);
+  const landlordShell = landlordRoute || (landlordAccount && !legalRoute);
+  const workspaceLoading = isBackendAuthenticated && workspaceAccess === undefined;
+  useEffect(() => {
+    if (!landlordAccount || landlordRoute || legalRoute) return;
+    navigateTo((locale === 'pl' ? '/pl' : '') + '/landlord');
+  }, [landlordAccount, landlordRoute, legalRoute, locale, currentRoute.type]);
   const savedProfile = useQuery(api.profiles.getProfile, isBackendAuthenticated && clerkUser?.id ? { userId: clerkUser.id } : "skip");
   useEffect(() => {
     if (!savedProfile || !isBackendAuthenticated || savedProfile.userId !== clerkUser?.id) return;
@@ -805,7 +817,7 @@ function Relok8App() {
   }, [listings, activeCityConfig, searchState.city, searchState.minRent, filterValues, listingToday]);
 
   return (
-    <div data-motion={['home', 'city', 'listing-detail', 'how-it-works', 'help', 'leave-your-lease', 'savings-calculator', 'meldunek-guide', 'safety-guide', 'cesja-template'].includes(currentRoute.type) ? 'public' : 'workspace'} className={`r8-motion-app ${currentRoute.type === 'messages' && isClerkSignedIn ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen overflow-x-hidden'} w-full bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900`}>
+    <div data-motion={['home', 'city', 'listing-detail', 'how-it-works', 'help', 'leave-your-lease', 'savings-calculator', 'meldunek-guide', 'safety-guide', 'cesja-template'].includes(currentRoute.type) ? 'public' : 'workspace'} className={`r8-motion-app ${currentRoute.type === 'messages' && isClerkSignedIn && !landlordShell ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen overflow-x-hidden'} w-full bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900`}>
       
       {(currentRoute.type === 'home' || currentRoute.type === 'city') && (
         <a className="r8-home-skip" href="#rooms-grid">
@@ -823,7 +835,7 @@ function Relok8App() {
       )}
 
       {/* Header (§4.1) */}
-      <Navbar
+      {!landlordShell && !workspaceLoading && <Navbar
         onOpenListPlace={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
         savedCount={savedIds.length}
         locale={locale}
@@ -857,11 +869,11 @@ function Relok8App() {
           }
         }}
         isCompactSearchVisible={currentRoute.type === 'home' || currentRoute.type === 'city'}
-      />
+      />}
 
       {/* Route Views */}
       <React.Suspense fallback={<main className="flex-1 min-h-[40vh] grid place-items-center" role="status">{locale === 'pl' ? 'Ładowanie…' : 'Loading…'}</main>}>
-      {currentRoute.type === 'listing-detail' && currentRoute.listingId ? (
+      {workspaceLoading ? <main role="status" className="p-8">{locale === 'pl' ? 'Ładowanie konta…' : 'Loading account…'}</main> : landlordShell ? (currentRoute.type === 'approvals' && !landlordInvitation ? <LandlordApprovalsPage locale={locale} onRequireLogin={() => handleOpenLogin('signin', 'Sign in with the invited email.')}/> : <LandlordWorkspacePage key={currentRoute.searchParams.get('invite') || currentRoute.searchParams.get('chat') || 'landlord'} locale={locale} onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.')}/>) : currentRoute.type === 'listing-detail' && currentRoute.listingId ? (
         (() => {
           const detailListing = selectedLease
             ? mapConvexListingToAppListing(selectedLease as any, listingTranslations[String((selectedLease as any)._id)])
@@ -967,12 +979,12 @@ function Relok8App() {
       ) : currentRoute.type === 'messages' && !isClerkSignedIn ? (
         <main className="max-w-lg mx-auto px-6 py-16 space-y-4"><h1 className="text-2xl font-bold">{locale === 'pl' ? 'Twoje Wiadomości' : 'Your Messages'}</h1><p>{locale === 'pl' ? 'Zaloguj się, aby rozmawiać o oglądaniu lokalu i przejęciu najmu.' : 'Sign in to discuss viewings and lease takeovers.'}</p><button type="button" onClick={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby otworzyć skrzynkę.' : 'Sign in to open your inbox.')} className="min-h-11 rounded-xl bg-indigo-600 text-white px-5 font-semibold">{locale === 'pl' ? 'Zaloguj się' : 'Sign in to Messages'}</button></main>
       ) : currentRoute.type === 'messages' ? (
-        <MessagesPage key={currentUser?.id || "guest"} initialThreadId={currentRoute.searchParams.get("thread") || undefined}
+        <MessagesPage key={currentUser?.id || "guest"} initialThreadId={currentRoute.searchParams.get("thread") || undefined} initialPlaceId={currentRoute.searchParams.get("place") || undefined}
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
           currentUser={currentUser}
         />
-      ) : currentRoute.type === 'dashboard' || currentRoute.type === 'place' ? (
+      ) : currentRoute.type === 'place' ? (
         <PlacePage onRequireLogin={()=>{setLoginReason(locale==="pl"?"Zaloguj się, aby kontynuować.":"Sign in to continue.");setIsLoginOpen(true);}}
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
@@ -985,11 +997,6 @@ function Relok8App() {
           }}
           onOpenMessages={() => navigateTo(locale === 'pl' ? '/pl/messages' : '/messages')}
           onOpenIntake={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
-        />
-      ) : currentRoute.type === 'approvals' ? (
-        <LandlordApprovalsPage
-          locale={locale}
-          onRequireLogin={() => {setLoginReason(locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.');setIsLoginOpen(true);}}
         />
       ) : currentRoute.type === 'notifications' ? (
         <NotificationsPage
@@ -1303,7 +1310,7 @@ function Relok8App() {
       </React.Suspense>
 
       {/* Public website footer; messaging uses a bounded workspace. */}
-      {currentRoute.type !== 'messages' && <Footer
+      {!landlordShell && !workspaceLoading && currentRoute.type !== 'messages' && <Footer
         onOpenReportListing={() => {
           showToast(locale === 'pl' ? 'Zgłoszenie oferty: info@relok8.online' : 'Open a listing and choose Report a problem, or email info@relok8.online.');
         }}
@@ -1312,7 +1319,7 @@ function Relok8App() {
       />}
 
       {/* Mobile Bottom Navigation (active on browse/saved/account/list, hidden on listing-detail & messages to prevent covering sticky CTA and chat composer) */}
-      {currentRoute.type !== 'listing-detail' && currentRoute.type !== 'messages' && currentRoute.type !== 'cesja-template' && (
+      {!landlordShell && !workspaceLoading && currentRoute.type !== 'listing-detail' && currentRoute.type !== 'messages' && currentRoute.type !== 'cesja-template' && (
         <MobileBottomNav
           currentPath={currentRoute.type}
           savedCount={savedIds.length}
@@ -1367,7 +1374,7 @@ function Relok8App() {
       )}
 
       {/* Quick Action Modals from Listing Cards */}
-      {activeCardAIChat && (
+      {!landlordShell && !workspaceLoading && activeCardAIChat && (
         <AIProxyChatModal
           isOpen={!!activeCardAIChat}
           onClose={() => setActiveCardAIChat(null)}
@@ -1390,7 +1397,7 @@ function Relok8App() {
         />
       )}
 
-      {shouldShowGlobalOnlo(currentRoute.type) && !activeCardAIChat && (
+      {!landlordShell && !workspaceLoading && shouldShowGlobalOnlo(currentRoute.type) && !activeCardAIChat && (
         <OnloGlobalWidget
           compactMobile={currentRoute.type === 'saved'}
           locale={locale}
