@@ -2,6 +2,7 @@ import { timingLabels, leaseHasEnded } from '../utils/leaseTiming';
 import { formatDate } from '../utils/formatters';
 import { useEffect, useState } from "react";
 import { ApplicationDecision } from "./ApplicationDecision";
+import { LandlordTenantChat } from "./LandlordTenantChat";
 import { PropertySettings } from "./PropertySettings";
 import { handoverProgress } from "../utils/handover";
 import { useQuery, useMutation, useAction, useConvexAuth } from "convex/react";
@@ -15,7 +16,9 @@ export function TakeoverProgress({
   locale = "en",
   onRequireLogin,
   onDeleteListing,
+  workspace,
 }: {
+  workspace?: "landlord" | "tenant";
   locale?: SupportedLocale;
   onRequireLogin: () => void;
   onDeleteListing?: (id: string) => Promise<boolean | void> | void;
@@ -24,10 +27,12 @@ export function TakeoverProgress({
     say = (en: string, po: string) => (pl ? po : en),
     prefix = pl ? "/pl" : "";
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const places = useQuery(api.workflow.activity, isAuthenticated ? {} : "skip");
+  const landlordOnly = workspace === "landlord";
+  const token = new URLSearchParams(window.location.search).get("invite");
+  const places = useQuery(api.workflow.activity, isAuthenticated && !token ? (workspace ? { workspace } : {}) : "skip");
   const reports = useQuery(
     api.workflow.myReports,
-    isAuthenticated ? {} : "skip",
+    isAuthenticated && !landlordOnly && !token ? {} : "skip",
   );
   const decide = useMutation(api.workflow.decide),
     confirm = useMutation(api.workflow.confirm),
@@ -40,12 +45,11 @@ export function TakeoverProgress({
     [inviteUrl, setInviteUrl] = useState(""),
     [inviteEmail, setInviteEmail] = useState(""),
     [invitePlace, setInvitePlace] = useState("");
-  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("listing") || "");
+  const [selectedId, setSelectedId] = useState(() => new URLSearchParams(window.location.search).get("listing") || new URLSearchParams(window.location.search).get("chat") || "");
   const selectedPlace = places?.find(p => p.id === selectedId) || places?.[0];
   const myListings = places?.filter((place) => place.owner) || [];
   const myApplications = places?.filter((place) => !place.owner && !place.landlord) || [];
   const landlordHomes = places?.filter((place) => place.landlord && !place.owner) || [];
-  const token = new URLSearchParams(window.location.search).get("invite");
   const previewInvitation = useAction(api.workflow.invitationPreviewVerified);
   const acceptInvitation = useAction(api.domain.acceptInvitationVerified);
   const [invitation, setInvitation] = useState<{ error?: string; title?: string; address?: string; city?: string } | null>(null);
@@ -165,7 +169,8 @@ export function TakeoverProgress({
               run(async () => {
                 if (!token) return;
                 await acceptInvitation({ token, locale });
-                navigateTo(prefix + "/approvals");
+                window.history.replaceState({}, "", prefix + "/landlord");
+                window.dispatchEvent(new PopStateEvent("popstate"));
               })
             }
           >
@@ -173,7 +178,7 @@ export function TakeoverProgress({
           </button>
         </section>
       )}
-      {!places && (
+      {!token && !places && (
         <p role="status">
           {say("Loading your activity…", "Wczytywanie aktywności…")}
         </p>
@@ -181,23 +186,23 @@ export function TakeoverProgress({
       {places?.length === 0 && (
         <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
           <h2 className="text-base font-bold">
-            {say("Your next move starts here", "Zacznij tutaj")}
+            {landlordOnly ? say("No connected properties", "Brak połączonych lokali") : say("Your next move starts here", "Zacznij tutaj")}
           </h2>
           <p className="my-3">
             {say(
-              "Find a room to message the tenant or request a takeover. Landlords can join through an invitation from the listing author.",
-              "Znajdź pokój, aby napisać do najemcy lub poprosić o przejęcie najmu. Właściciele dołączają przez zaproszenie autora ogłoszenia.",
+              landlordOnly ? "Open the invitation sent to your verified email to connect a property." : "Find a room to message the tenant or request a takeover. Landlords can join through an invitation from the listing author.",
+              landlordOnly ? "Otwórz zaproszenie wysłane na zweryfikowany adres e-mail." : "Znajdź pokój, aby napisać do najemcy lub poprosić o przejęcie najmu. Właściciele dołączają przez zaproszenie autora ogłoszenia.",
             )}
           </p>
-          <button
+          {!landlordOnly && <button
             className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold disabled:opacity-50"
             onClick={() => navigateTo(prefix || "/")}
           >
             {say("Find a room", "Znajdź pokój")}
-          </button>
+          </button>}
         </section>
       )}
-      {!!places?.length && (
+      {!landlordOnly && !!places?.length && (
         <section aria-labelledby="my-place-overview" className="space-y-3">
           <div>
             <h2 id="my-place-overview" className="text-lg font-bold text-slate-950">
@@ -263,7 +268,7 @@ export function TakeoverProgress({
             </optgroup>}
           </select>
         </label>
-        <a className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700" href={prefix + '/messages'}>{say("Open Messages", "Otwórz Wiadomości")} →</a>
+        <a className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700" href={landlordOnly ? '#tenant-chat' : prefix + '/messages'}>{landlordOnly ? say("Message tenant", "Napisz do najemcy") : say("Open Messages", "Otwórz Wiadomości")} →</a>
       </div>}
       {(selectedPlace ? [selectedPlace] : []).map((p: any) => (
         <section
@@ -282,6 +287,7 @@ export function TakeoverProgress({
                     : say("MY APPLICATION", "MÓJ WNIOSEK")}
               </p>
               <h2 className="text-xl font-bold break-words">{p.title}</h2>
+              {landlordOnly && <div className="mt-2 text-sm text-slate-700 space-y-1"><p>{p.address}</p><p>{say("Connected tenant", "Połączony najemca")}: {p.tenantDisplayName || say("Not available", "Brak danych")}</p>{typeof p.rentPLN === "number" && <p>{say("Listed monthly rent", "Czynsz miesięczny")}: {p.rentPLN} PLN</p>}{p.status === "TRANSFERRED" && <p>{say("Handover reported complete; next tenancy activation is pending.", "Przekazanie zgłoszone; aktywacja kolejnego najmu oczekuje.")}</p>}</div>}
               <p className="mt-1 max-w-2xl text-xs font-medium text-slate-700">
                 {p.owner
                   ? say("You published this home. Manage its details, landlord connection and applications received below.", "To Ty opublikowałeś ten lokal. Poniżej zarządzasz danymi, połączeniem z właścicielem i otrzymanymi wnioskami.")
@@ -302,12 +308,12 @@ export function TakeoverProgress({
               {p.moveInDate && p.leaseEndDate && <p className="text-xs text-slate-600 mt-2">{timingLabels(p.occupancyStatus, locale).date}: {formatDate(p.moveInDate, locale)} · {timingLabels(p.occupancyStatus, locale).end}: {formatDate(p.leaseEndDate, locale)}</p>}
               </div>
               <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto sm:justify-end">
-              <button
+              {!landlordOnly && <button
                 className="inline-flex min-h-11 items-center px-3 text-indigo-600 hover:text-indigo-800 text-xs font-semibold cursor-pointer"
                 onClick={() => navigateToListing(p.id, p.title, locale)}
               >
                 {say("View listing", "Zobacz ogłoszenie")}
-              </button>
+              </button>}
               {p.owner && (
                 <DeleteListingControl
                   listingId={p.id}
@@ -352,6 +358,8 @@ export function TakeoverProgress({
               </div>
             </div>
           </div>
+          {landlordOnly && p.landlord && p.landlordConnected && <LandlordTenantChat key={p.id} placeId={p.id} locale={locale}/>}
+          {!landlordOnly && p.owner && p.landlordConnected && <button type="button" className="min-h-11 rounded-xl bg-indigo-600 px-4 font-semibold text-white" onClick={()=>navigateTo(prefix+"/messages",{place:p.id})}>{say("Message landlord", "Napisz do wynajmującego")}</button>}
           {(p.owner || p.landlord) && <details className="border-y border-slate-100 py-4">
           <summary className="cursor-pointer min-h-11 py-3 font-semibold text-slate-700">{say("Listing settings & landlord", "Ustawienia ogłoszenia i właściciel")}</summary>
           <div className="pt-3 space-y-4">
@@ -455,7 +463,7 @@ export function TakeoverProgress({
                     },
                   }) as { token: string };
                   setInviteUrl(
-                    window.location.origin + prefix + "/place?invite=" + result.token,
+                    window.location.origin + prefix + "/landlord?invite=" + result.token,
                   );
                 });
               }}
@@ -524,7 +532,7 @@ export function TakeoverProgress({
                   <span className="block mt-2 text-xs font-semibold text-indigo-700">{say("Review application & next steps", "Zobacz wniosek i kolejne kroki")}</span>
                 </summary>
                 <div className="border-t border-slate-100 p-4 sm:p-5 space-y-4">
-                <p className="whitespace-pre-wrap">{a.message}</p><button type="button" className="text-xs font-semibold text-indigo-600" onClick={()=>navigateTo(prefix+'/messages',{thread:a.threadId || p.id+':'+a.applicantId})}>{say('Open conversation','Otwórz rozmowę')}</button>
+                <p className="whitespace-pre-wrap">{a.message}</p>{!p.landlord && <button type="button" className="text-xs font-semibold text-indigo-600" onClick={()=>navigateTo(prefix+'/messages',{thread:a.threadId || p.id+':'+a.applicantId})}>{say('Open conversation','Otwórz rozmowę')}</button>}
                 <p className="text-sm">
                   {say("Updated: ", "Aktualizacja: ")}
                   {new Date(a.updatedAt).toLocaleString(pl ? "pl-PL" : "en-GB")}
