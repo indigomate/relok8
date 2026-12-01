@@ -32,7 +32,7 @@ export async function createLandlordInvitation(ctx: any, args: {
   // This prevents an outdated address from accepting after the owner corrects a typo.
   const invitations = await ctx.db
     .query('domainRecords')
-    .withIndex('by_kind', (query: any) => query.eq('kind', 'invitation'))
+    .withIndex('by_place', (query: any) => query.eq('kind', 'invitation').eq('placeId', args.lease._id))
     .collect();
   for (const invitation of invitations) {
     if (
@@ -89,7 +89,7 @@ export async function createLandlordInvitation(ctx: any, args: {
       listingTitle: args.lease.title,
       city: args.lease.city,
       expiryDate,
-      ctaUrl: `${appOrigin()}${localePrefix}/place?invite=${token}`,
+      ctaUrl: `${appOrigin()}${localePrefix}/landlord?invite=${token}`,
     },
     relatedId: String(args.lease._id),
     scheduleDelivery: args.scheduleDelivery !== false && !recipient.endsWith('.test'),
