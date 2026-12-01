@@ -17,7 +17,7 @@ export function LandlordApprovalsPage({
   const say = (en: string, po: string) => pl ? po : en;
   const prefix = pl ? '/pl' : '';
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const places = useQuery(api.workflow.activity, isAuthenticated ? {} : 'skip');
+  const places = useQuery(api.workflow.activity, isAuthenticated ? { workspace: 'landlord' } : 'skip');
   const decide = useMutation(api.workflow.decide);
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
@@ -59,7 +59,7 @@ export function LandlordApprovalsPage({
           setNotice('');
           try {
             await decide({ applicationId: application.id, decision, reason, locale: pl ? 'pl' : 'en' });
-            setNotice(say('Decision saved. All participants were notified.', 'Decyzja zapisana. Wszyscy uczestnicy zostali powiadomieni.'));
+            setNotice(say('Decision saved. Notifications queued.', 'Decyzja zapisana. Powiadomienia oczekują na wysłanie.'));
           } catch (caught: any) {
             setError(caught?.message || say('Could not save the decision.', 'Nie udało się zapisać decyzji.'));
             throw caught;
@@ -86,7 +86,7 @@ export function LandlordApprovalsPage({
   return (
     <main className="min-h-screen bg-slate-50 pb-28 text-slate-900">
       <div className="mx-auto max-w-5xl px-4 py-7 sm:px-6 sm:py-10 space-y-7">
-        <button onClick={() => navigateTo(prefix + '/place')} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-indigo-700"><ArrowLeft size={16} aria-hidden="true" />{say('Back to My Place', 'Wróć do Mojego miejsca')}</button>
+        <button onClick={() => navigateTo(prefix + '/landlord')} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600 hover:text-indigo-700"><ArrowLeft size={16} aria-hidden="true" />{say('Back to properties', 'Wróć do lokali')}</button>
         <header className="rounded-3xl bg-slate-950 p-6 text-white sm:p-8">
           <div className="flex items-start gap-4">
             <span className="rounded-2xl bg-indigo-500/20 p-3"><ShieldCheck className="h-7 w-7 text-indigo-300" aria-hidden="true" /></span>
