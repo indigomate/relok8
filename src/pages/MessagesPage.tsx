@@ -76,9 +76,9 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const [places, setPlaces] = useState<Place[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(initialThreadId || null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [activeTab, setActiveTab] = useState<'prospects' | 'place_room'>('prospects');
+  const [activeTab, setActiveTab] = useState<'prospects' | 'place_room'>(initialPlaceId ? 'place_room' : 'prospects');
   const [filter, setFilter] = useState<'all' | 'unread' | 'needs_human' | 'onlo'>('all');
-  const [roomPlaceId, setRoomPlaceId] = useState<string | null>(null);
+  const [roomPlaceId, setRoomPlaceId] = useState<string | null>(initialPlaceId || null);
   const [showDetails, setShowDetails] = useState(false);
   const [threadSearch, setThreadSearch] = useState('');
   const [isThreadListExpanded, setIsThreadListExpanded] = useState(true);
@@ -95,7 +95,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const [composerStatus, setComposerStatus] = useState<{ tone: 'error' | 'success'; message: string; source?: 'onlo' | 'send' } | null>(null);
 
   // Mobile responsive pane state ('list' vs 'chat')
-  const [mobilePane, setMobilePane] = useState<'list' | 'chat'>(initialThreadId ? 'chat' : 'list');
+  const [mobilePane, setMobilePane] = useState<'list' | 'chat'>(initialThreadId || initialPlaceId ? 'chat' : 'list');
 
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
@@ -140,23 +140,27 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   };
 
   useEffect(() => {
-    if (initialThreadId) {
+    if (initialPlaceId) {
+      setRoomPlaceId(initialPlaceId);
+      setActiveTab('place_room');
+      setMobilePane('chat');
+    } else if (initialThreadId) {
       setActiveThreadId(initialThreadId);
       setActiveTab('prospects');
       setMobilePane('chat');
     }
-  }, [initialThreadId]);
+  }, [initialThreadId, initialPlaceId]);
 
   const activeThread = threads.find(t => t.id === activeThreadId);
   const activePlace = places.find(p => p.id === (activeTab === 'place_room' ? roomPlaceId : activeThread?.placeId));
-  const privatePlaces = places.filter(p => devUser && (p.tenantId === devUser.id || p.landlordId === devUser.id));
-  const translationItems = useMemo(() => [
+  const privatePlaces = places.filter(p => devUser && p.tenantId && p.landlordId && p.tenantId !== p.landlordId && (p.tenantId === devUser.id || p.landlordId === devUser.id));
+  const translationItems = useMemo(() => activeTab === 'place_room' ? [] : [
     ...messages.map((message) => ({ key: `message:${message.id}`, text: message.body })),
     ...(activePlace?.title ? [{ key: `place:${activePlace.id}:title`, text: activePlace.title }] : []),
     ...(activePlace?.rules ? [{ key: `place:${activePlace.id}:rules`, text: activePlace.rules }] : []),
     ...(activePlace?.commuteNote ? [{ key: `place:${activePlace.id}:commute`, text: activePlace.commuteNote }] : []),
-  ], [messages, activePlace?.id, activePlace?.title, activePlace?.rules, activePlace?.commuteNote]);
-  const { translations: liveTranslations, isTranslating } = useLiveTranslations(translationItems, locale, isAuthenticated);
+  ], [activeTab, messages, activePlace?.id, activePlace?.title, activePlace?.rules, activePlace?.commuteNote]);
+  const { translations: liveTranslations, isTranslating } = useLiveTranslations(translationItems, locale, isAuthenticated && activeTab !== 'place_room');
   const activePlaceTitle = activePlace
     ? liveTranslations[`place:${activePlace.id}:title`] || activePlace.title
     : '';
