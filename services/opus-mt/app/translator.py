@@ -44,21 +44,24 @@ MODEL_SPECS: dict[tuple[str, str], ModelSpec] = {
 
 def decoding_limit(source_token_count: int) -> int:
     """Keep short messages from running to the model's 512-token ceiling."""
-    return max(16, min(256, source_token_count * 3 + 12))
+    return max(8, min(256, source_token_count * 3 + 8))
 
 
 def pathological_translation(source: str, translated: str) -> bool:
     """Reject runaway repetition while preserving ordinary longer translations."""
     if not translated.strip() or len(translated) > max(240, len(source) * 8):
         return True
+    source_words = re.findall(r"[\wąćęłńóśźż]+", source.lower(), flags=re.UNICODE)
     words = re.findall(r"[\wąćęłńóśźż]+", translated.lower(), flags=re.UNICODE)
-    if len(words) < 12:
-        return False
+    if len(source_words) <= 4 and len(words) > max(6, len(source_words) * 3):
+        return True
     counts = Counter(words)
-    if counts.most_common(1)[0][1] / len(words) > 0.35:
+    if len(words) >= 6 and counts.most_common(1)[0][1] >= 3 and counts.most_common(1)[0][1] / len(words) > 0.5:
+        return True
+    if len(words) >= 6 and len(counts) <= 2:
         return True
     trigrams = list(zip(words, words[1:], words[2:]))
-    return bool(trigrams) and Counter(trigrams).most_common(1)[0][1] >= 4
+    return len(words) >= 9 and bool(trigrams) and Counter(trigrams).most_common(1)[0][1] >= 3
 
 
 class OpusTranslator:

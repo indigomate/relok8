@@ -1,0 +1,237 @@
+<div id="relok8-build-day-map">
+  <style>
+    #relok8-build-day-map {
+      color: var(--foreground);
+      display: grid;
+      gap: calc(var(--font-size-base) * 1.25);
+    }
+    #relok8-build-day-map .title-block {
+      display: grid;
+      gap: calc(var(--font-size-base) * .35);
+      padding-right: calc(var(--font-size-base) * 6.5);
+    }
+    #relok8-build-day-map .stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    #relok8-build-day-map .stat-note {
+      color: var(--muted-foreground);
+    }
+    #relok8-build-day-map .timeline {
+      display: grid;
+      gap: calc(var(--font-size-base) * .7);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    #relok8-build-day-map .phase {
+      display: grid;
+      grid-template-columns: minmax(120px, .85fr) minmax(0, 3fr) auto;
+      align-items: center;
+      gap: calc(var(--font-size-base) * .75);
+      padding-bottom: calc(var(--font-size-base) * .7);
+      border-bottom: 1px solid var(--border);
+    }
+    #relok8-build-day-map .phase:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    #relok8-build-day-map .phase-name {
+      display: flex;
+      align-items: center;
+      gap: calc(var(--font-size-base) * .5);
+      font-weight: 500;
+    }
+    #relok8-build-day-map .phase-number {
+      align-items: center;
+      background: color-mix(in srgb, var(--viz-series-1) 16%, transparent);
+      color: var(--foreground);
+      display: inline-flex;
+      justify-content: center;
+      min-height: 28px;
+      min-width: 28px;
+      border-radius: 999px;
+    }
+    #relok8-build-day-map .task-flow {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--font-size-base) * .4);
+    }
+    #relok8-build-day-map .arrow {
+      color: var(--muted-foreground);
+    }
+    #relok8-build-day-map .system-label {
+      color: var(--muted-foreground);
+      text-align: end;
+      white-space: nowrap;
+    }
+    #relok8-build-day-map .architecture {
+      display: grid;
+      gap: calc(var(--font-size-base) * .8);
+    }
+    #relok8-build-day-map .architecture-flow {
+      align-items: stretch;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      gap: calc(var(--font-size-base) * .5);
+    }
+    #relok8-build-day-map .arch-group {
+      display: grid;
+      align-content: center;
+      gap: calc(var(--font-size-base) * .35);
+      min-width: 0;
+    }
+    #relok8-build-day-map .arch-heading {
+      font-weight: 500;
+    }
+    #relok8-build-day-map .arch-arrow {
+      align-items: center;
+      color: var(--muted-foreground);
+      display: flex;
+      justify-content: center;
+    }
+    #relok8-build-day-map .safety-row {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--font-size-base) * .5);
+      padding-top: calc(var(--font-size-base) * .5);
+      border-top: 1px solid var(--border);
+    }
+    #relok8-build-day-map .legend {
+      color: var(--muted-foreground);
+    }
+    @media (max-width: 760px) {
+      #relok8-build-day-map .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #relok8-build-day-map .phase {
+        grid-template-columns: 1fr;
+      }
+      #relok8-build-day-map .system-label {
+        text-align: start;
+      }
+      #relok8-build-day-map .architecture-flow {
+        grid-template-columns: 1fr;
+      }
+      #relok8-build-day-map .arch-arrow {
+        transform: rotate(90deg);
+        min-height: 24px;
+      }
+    }
+  </style>
+
+  <div class="title-block">
+    <h1>Relok8 build day: from messaging bugs to a bilingual AI copilot</h1>
+    <p class="text-muted">28 November 2026 · production work across identity, translation, AI, UX, testing, and deployment</p>
+  </div>
+
+  <div class="viz-grid stats" aria-label="Build day totals">
+    <div class="card viz-stat">
+      <span class="text-muted">Production commits</span>
+      <span class="viz-stat-value tabular-nums">14</span>
+      <span class="text-small stat-note">main branch</span>
+    </div>
+    <div class="card viz-stat">
+      <span class="text-muted">Files changed</span>
+      <span class="viz-stat-value tabular-nums">37</span>
+      <span class="text-small stat-note">frontend to infrastructure</span>
+    </div>
+    <div class="card viz-stat">
+      <span class="text-muted">Code added</span>
+      <span class="viz-stat-value tabular-nums">1,953</span>
+      <span class="text-small stat-note">148 lines removed</span>
+    </div>
+    <div class="card viz-stat">
+      <span class="text-muted">Tests passing</span>
+      <span class="viz-stat-value tabular-nums">240</span>
+      <span class="text-small stat-note">plus live health checks</span>
+    </div>
+  </div>
+
+  <div class="nav nav-pills nav-justified" role="tablist" aria-label="Diagram view">
+    <button class="nav-link active" id="timeline-tab" role="tab" aria-controls="timeline-panel" aria-selected="true" type="button">Build timeline</button>
+    <button class="nav-link" id="architecture-tab" role="tab" aria-controls="architecture-panel" aria-selected="false" type="button">Live architecture</button>
+  </div>
+
+  <section id="timeline-panel" role="tabpanel" aria-labelledby="timeline-tab">
+    <ol class="timeline" aria-label="Seven phases completed during the build day">
+      <li class="phase">
+        <div class="phase-name"><span class="phase-number">1</span><span>Trust the identity</span></div>
+        <div class="task-flow"><span class="viz-badge">Account A/B test</span><span class="arrow">→</span><span class="viz-badge">Sender mapping</span><span class="arrow">→</span><span class="viz-badge">Clerk update</span><span class="arrow">→</span><span class="viz-badge">Protect CSP</span></div>
+        <span class="text-small system-label">Clerk · Convex</span>
+      </li>
+      <li class="phase">
+        <div class="phase-name"><span class="phase-number">2</span><span>Build translation</span></div>
+        <div class="task-flow"><span class="viz-badge">FastAPI</span><span class="arrow">→</span><span class="viz-badge">Opus-MT pl-en</span><span class="arrow">+</span><span class="viz-badge">Opus-MT en-pl</span><span class="arrow">→</span><span class="viz-badge">Bearer auth</span></div>
+        <span class="text-small system-label">Python · Helsinki-NLP</span>
+      </li>
+      <li class="phase">
+        <div class="phase-name"><span class="phase-number">3</span><span>Fit the free host</span></div>
+        <div class="task-flow"><span class="viz-badge">Root build context</span><span class="arrow">→</span><span class="viz-badge">Multi-stage Docker</span><span class="arrow">→</span><span class="viz-badge">CTranslate2 int8</span><span class="arrow">→</span><span class="viz-badge">512 MB runtime</span></div>
+        <span class="text-small system-label">GitHub · Northflank</span>
+      </li>
+      <li class="phase">
+        <div class="phase-name"><span class="phase-number">4</span><span>Debug production</span></div>
+        <div class="task-flow"><span class="viz-badge">HTTP 422</span><span class="arrow">→</span><span class="viz-badge">Replace bad model</span><span class="arrow">→</span><span class="viz-badge">Repetition guard</span><span class="arrow">→</span><span class="viz-badge">Cache v2</span></div>
+        <span class="text-small system-label">Convex logs · Health checks</span>
+      </li>
+      <li class="phase">
+        <div class="phase-name"><span class="phase-number">5</span><span>Advance Onlo</span></div>
+        <div class="task-flow"><span class="viz-badge">Scoped sessions</span><span class="viz-badge">Intent router</span><span class="viz-badge">7 read-only tools</span><span class="viz-badge">RAG</span><span class="viz-badge">Citations</span><span class="viz-badge">Confidence</span><span class="viz-badge">Privacy traces</span><span class="viz-badge">Human confirmation</span></div>
+        <span class="text-small system-label">Convex · Gemini</span>
+      </li>
+      <li class="phase">
+        <div class="phase-name"><span class="phase-number">6</span><span>Speed and polish</span></div>
+        <div class="task-flow"><span class="viz-badge">Lexical fast path</span><span class="arrow">→</span><span class="viz-badge">Minimal reasoning</span><span class="arrow">→</span><span class="viz-badge">Clean plain text</span><span class="arrow">→</span><span class="viz-badge">Typewriter effect</span></div>
+        <span class="text-small system-label">React · Accessible motion</span>
+      </li>
+      <li class="phase">
+        <div class="phase-name"><span class="phase-number">7</span><span>Fix pl-en edge cases</span></div>
+        <div class="task-flow"><span class="viz-badge">Tak / Nie / Czesc</span><span class="arrow">→</span><span class="viz-badge">Token scoring</span><span class="arrow">→</span><span class="viz-badge">Target-aware fallback</span><span class="arrow">→</span><span class="viz-badge">Cache v3</span><span class="arrow">→</span><span class="viz-badge">Deploy green</span></div>
+        <span class="text-small system-label">Vercel · Northflank</span>
+      </li>
+    </ol>
+  </section>
+
+  <section id="architecture-panel" class="architecture" role="tabpanel" aria-labelledby="architecture-tab" hidden>
+    <div class="architecture-flow" role="img" aria-label="A user accesses the React interface on Vercel, which authenticates with Clerk and calls Convex. Convex routes translation to the protected Opus-MT service on Northflank and routes housing questions through the evidence-first Onlo pipeline.">
+      <div class="arch-group">
+        <span class="arch-heading">User experience</span>
+        <span class="viz-badge">React messages</span>
+        <span class="viz-badge">Language selector</span>
+        <span class="viz-badge">Onlo typewriter reply</span>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-group">
+        <span class="arch-heading">Trust boundary</span>
+        <span class="viz-badge">Clerk identity</span>
+        <span class="viz-badge">Convex permissions</span>
+        <span class="viz-badge">Rate limits</span>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-group">
+        <span class="arch-heading">Decision layer</span>
+        <span class="viz-badge">Language detector</span>
+        <span class="viz-badge">Translation cache</span>
+        <span class="viz-badge">Onlo intent + tools</span>
+      </div>
+      <div class="arch-arrow" aria-hidden="true">→</div>
+      <div class="arch-group">
+        <span class="arch-heading">Specialist compute</span>
+        <span class="viz-badge">Opus-MT on Northflank</span>
+        <span class="viz-badge">Gemini generation</span>
+        <span class="viz-badge">Evidence validator</span>
+      </div>
+    </div>
+    <div class="safety-row">
+      <span class="legend text-small">Production safeguards</span>
+      <span class="viz-badge">Original text preserved</span>
+      <span class="viz-badge">Only pl ↔ en</span>
+      <span class="viz-badge">Pathology guard</span>
+      <span class="viz-badge">Versioned cache</span>
+      <span class="viz-badge">Read-only AI tools</span>
+      <span class="viz-badge">User confirms actions</span>
+    </div>
+  </section>
+</div>

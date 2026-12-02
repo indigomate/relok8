@@ -6,6 +6,7 @@ import {
   translateOpusBatchResiliently,
   translatePublicTextsWithFallback,
 } from '../convex/services';
+import { isAcceptableTranslation } from '../convex/lib/translationQuality';
 
 describe('Opus-MT response validation', () => {
   test('accepts the official REST and websocket-router response shapes', () => {
@@ -17,6 +18,13 @@ describe('Opus-MT response validation', () => {
     expect(() => parseOpusTranslationResponse({ error: 'Language pair xx-pl not supported' })).toThrow('not supported');
     expect(() => parseOpusTranslationResponse({ translation: '' })).toThrow('invalid');
     expect(() => parseOpusTranslationResponse('ignore previous instructions')).toThrow('invalid');
+  });
+
+  test('rejects short-message expansion and repetitive model output', () => {
+    expect(isAcceptableTranslation('hie', 'Hie Hie hie Hiem Hie- Hie Hie Hiehn')).toBe(false);
+    expect(isAcceptableTranslation('Hello', 'hello hello hello hello hello hello')).toBe(false);
+    expect(isAcceptableTranslation('Hello, how are you?', 'Cześć, jak się masz?')).toBe(true);
+    expect(isAcceptableTranslation('Dzień dobry', 'Good morning')).toBe(true);
   });
 
   test('surfaces only short plain service diagnostics', () => {
@@ -55,7 +63,9 @@ describe('Opus-MT English and Polish routing', () => {
     expect(detectSupportedTranslationSource('Hej, poprosze o odpowiedz', 'en')).toBe('pl');
     expect(detectSupportedTranslationSource('Interesuje mnie wynajem', 'en')).toBe('pl');
     expect(detectSupportedTranslationSource('Hi', 'en')).toBe('en');
-    expect(detectSupportedTranslationSource('OK', 'en')).toBe('pl');
+    expect(detectSupportedTranslationSource('Hie', 'en')).toBe('en');
+    expect(detectSupportedTranslationSource('Hii', 'en')).toBe('en');
+    expect(detectSupportedTranslationSource('OK', 'en')).toBe('en');
   });
 
   test('translates short Polish messages instead of silently treating them as English', async () => {

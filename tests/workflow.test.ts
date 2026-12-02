@@ -270,6 +270,7 @@ describe("listing form and links", () => {
   });
   test("landlord approval inbox has a stable localized route", () => {
     expect(parseRoute('/approvals', '', '').type).toBe('approvals');
+    expect(parseRoute('/legal/cookies', '', '').type).toBe('cookies');
     const polish = parseRoute('/pl/approval-inbox', '', '');
     expect(polish.type).toBe('approvals');
     expect(polish.locale).toBe('pl');

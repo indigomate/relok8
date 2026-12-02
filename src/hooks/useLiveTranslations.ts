@@ -1,6 +1,7 @@
 import { useAction } from 'convex/react';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../convex/_generated/api';
+import { isAcceptableTranslation } from '../../convex/lib/translationQuality';
 import type { SupportedLocale } from '../utils/formatters';
 
 export interface LiveTranslationItem {
@@ -38,7 +39,7 @@ export function useLiveTranslations(items: LiveTranslationItem[], locale: Suppor
           if (cancelled) return;
           batch.forEach((item, index) => {
             const value = translated[index]?.trim();
-            if (value) next[item.key] = value;
+            if (value && isAcceptableTranslation(item.text, value)) next[item.key] = value;
           });
         }
         if (!cancelled) setTranslations(next);

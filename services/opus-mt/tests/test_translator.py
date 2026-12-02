@@ -65,5 +65,6 @@ def test_same_language_returns_original_text() -> None:
 def test_rejects_runaway_repetition_and_oversized_output() -> None:
     repeated = " ".join(["się"] * 20)
     assert pathological_translation("Hello", repeated)
+    assert pathological_translation("hie", "Hie Hie hie Hiem Hie- Hie Hie Hiehn")
     assert pathological_translation("Hello", "x" * 241)
     assert not pathological_translation("Hello, how are you?", "Cześć, jak się masz?")

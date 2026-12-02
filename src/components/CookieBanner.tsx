@@ -8,20 +8,21 @@ export const CookieBanner: React.FC<{ locale: SupportedLocale }> = ({ locale }) 
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
 
   useEffect(() => {
-    const consent = localStorage.getItem('r8_cookie_consent');
-    if (!consent) {
+    try {
+      setIsVisible(!localStorage.getItem('r8_cookie_consent'));
+    } catch {
+      // Storage can be blocked by privacy modes. The notice must remain usable
+      // without making the application fail.
       setIsVisible(true);
     }
   }, []);
 
-  const handleAccept = () => {
-    localStorage.setItem('r8_cookie_consent', 'accepted');
-    setIsVisible(false);
-  };
-
-  const handleDecline = () => {
-    localStorage.setItem('r8_cookie_consent', 'essential_only');
-    setIsVisible(false);
+  const handleContinue = () => {
+    try {
+      localStorage.setItem('r8_cookie_consent', 'essential_only');
+    } finally {
+      setIsVisible(false);
+    }
   };
 
   if (!isVisible) return null;
@@ -48,23 +49,14 @@ export const CookieBanner: React.FC<{ locale: SupportedLocale }> = ({ locale }) 
             {locale === 'pl' ? 'Szczegóły' : 'Details'}
           </a>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div>
           <Button
-            onClick={handleDecline}
-            variant="secondary"
+            onClick={handleContinue}
             size="md"
             fullWidth
             className="px-2 text-xs"
           >
-            {strings.cookieDecline}
-          </Button>
-          <Button
-            onClick={handleAccept}
-            size="md"
-            fullWidth
-            className="px-2 text-xs"
-          >
-            {strings.cookieAccept}
+            {locale === 'pl' ? 'Kontynuuj z niezbędnymi' : 'Continue with essentials'}
           </Button>
         </div>
       </div>

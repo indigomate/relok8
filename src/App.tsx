@@ -38,7 +38,6 @@ const LeaveYourLeasePage = React.lazy(() => import('./pages/LeaveYourLeasePage')
 const SavingsCalculatorPage = React.lazy(() => import('./pages/SavingsCalculatorPage').then(module => ({ default: module.SavingsCalculatorPage })));
 const AccountPage = React.lazy(() => import('./pages/AccountPage').then(module => ({ default: module.AccountPage })));
 const MessagesPage = React.lazy(() => import('./pages/MessagesPage').then(module => ({ default: module.MessagesPage })));
-import { LandlordDashboard } from './components/LandlordDashboard';
 const PlacePage = React.lazy(() => import('./pages/PlacePage').then(module => ({ default: module.PlacePage })));
 const LandlordApprovalsPage = React.lazy(() => import('./pages/LandlordApprovalsPage').then(module => ({ default: module.LandlordApprovalsPage })));
 const NotificationsPage = React.lazy(() => import('./pages/NotificationsPage').then(module => ({ default: module.NotificationsPage })));
@@ -936,7 +935,7 @@ function Relok8App() {
         />
       ) : currentRoute.type === 'cookies' ? (
         <LegalTermsPrivacyPage
-          view="privacy"
+          view="cookies"
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
         />
@@ -974,14 +973,18 @@ function Relok8App() {
           currentUser={currentUser}
         />
       ) : currentRoute.type === 'dashboard' ? (
-        <LandlordDashboard onRequireLogin={()=>{setLoginReason(locale==="pl"?"Zaloguj się adresem odbiorcy zaproszenia.":"Sign in with the invited email.");setIsLoginOpen(true);}}
+        <PlacePage onRequireLogin={()=>{setLoginReason(locale==="pl"?"Zaloguj się adresem odbiorcy zaproszenia.":"Sign in with the invited email.");setIsLoginOpen(true);}}
           locale={locale}
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
-          onNavigateToListing={(id) => {
+          currentUser={currentUser}
+          listings={listings}
+          onDeleteListing={handleDeleteListing}
+          onOpenListing={(id) => {
             const found = listings.find((l) => l.id === id);
             navigateToListing(id, found?.title || '', locale);
           }}
-          overrideLandlordEmail={currentUser?.email}
+          onOpenMessages={() => navigateTo(locale === 'pl' ? '/pl/messages' : '/messages')}
+          onOpenIntake={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
         />
       ) : currentRoute.type === 'place' ? (
         <PlacePage onRequireLogin={()=>{setLoginReason(locale==="pl"?"Zaloguj się, aby kontynuować.":"Sign in to continue.");setIsLoginOpen(true);}}

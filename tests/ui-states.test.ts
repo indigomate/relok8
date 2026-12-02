@@ -10,6 +10,7 @@ import { HelpPage } from '../src/pages/HelpPage';
 import { FormField } from '../src/components/ui/FormField';
 import { LoadingState } from '../src/components/ui/LoadingState';
 import { StatusMessage } from '../src/components/ui/StatusMessage';
+import { LegalTermsPrivacyPage } from '../src/pages/LegalTermsPrivacyPage';
 
 describe('shared UI states', () => {
   test('status messages expose appropriate live-region semantics', () => {
@@ -60,5 +61,16 @@ describe('Help page accessibility', () => {
     expect(html).toContain('aria-controls="faq-panel-cesja-what-is"');
     expect(html).toContain('role="region"');
     expect(html).toContain('noValidate=""');
+  });
+});
+
+describe('legal pages', () => {
+  test('the cookie route has dedicated English and Polish content', () => {
+    const english = renderToStaticMarkup(createElement(LegalTermsPrivacyPage, { view: 'cookies', onBack: vi.fn(), locale: 'en' }));
+    const polish = renderToStaticMarkup(createElement(LegalTermsPrivacyPage, { view: 'cookies', onBack: vi.fn(), locale: 'pl' }));
+    expect(english).toContain('Cookie &amp; Browser Storage Policy');
+    expect(english).toContain('Essential browser storage');
+    expect(polish).toContain('Polityka plików cookie i pamięci przeglądarki');
+    expect(polish).toContain('Niezbędna pamięć przeglądarki');
   });
 });

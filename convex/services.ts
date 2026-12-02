@@ -27,6 +27,7 @@ import {
   type OnloScope,
 } from './lib/onloAgent';
 import { handoverChecklist, knownMonthlyCost, listingContradictions, verifiedListingFacts } from './lib/onloTools';
+import { isAcceptableTranslation } from './lib/translationQuality';
 
 type TranslationLocale = 'en' | 'pl';
 
@@ -40,13 +41,13 @@ const POLISH_WORDS = new Set([
   'wliczone', 'wynajac', 'wynajem', 'za',
 ]);
 const ENGLISH_WORDS = new Set([
-  'apartment', 'are', 'available', 'bills', 'can', 'deposit', 'good', 'hello', 'hi', 'how', 'included',
+  'apartment', 'are', 'available', 'bills', 'can', 'deposit', 'good', 'hello', 'hey', 'hi', 'hie', 'hii', 'how', 'included',
   'is', 'no', 'please', 'rent', 'room', 'thanks', 'thank', 'the', 'viewing', 'want', 'we', 'yes', 'you',
 ]);
 
 function translationHash(text: string): string {
   const version = process.env.OPUS_MT_CACHE_VERSION || 'opus-mt-v3';
-  return createHash('sha256').update(`${version}:detector-v2\0${text}`, 'utf8').digest('hex');
+  return createHash('sha256').update(`${version}:detector-v3:quality-v2\0${text}`, 'utf8').digest('hex');
 }
 
 export function parseOpusTranslationResponse(payload: unknown): string {
@@ -101,7 +102,11 @@ async function callOpusMt(source: string, target: TranslationLocale, text: strin
     const detail = parseOpusErrorDetail(payload);
     throw new Error(`Opus-MT returned HTTP ${response.status}${detail ? `: ${detail}` : ''}`);
   }
-  return parseOpusTranslationResponse(payload);
+  const translated = parseOpusTranslationResponse(payload);
+  if (!isAcceptableTranslation(text, translated)) {
+    throw new Error('Opus-MT returned repetitive or oversized output');
+  }
+  return translated;
 }
 
 export function detectSupportedTranslationSource(text: string, target?: TranslationLocale): TranslationLocale {
@@ -115,6 +120,11 @@ export function detectSupportedTranslationSource(text: string, target?: Translat
   const englishScore = words.reduce((score, word) => score + (ENGLISH_WORDS.has(word) ? 1 : 0), 0);
   if (polishScore > englishScore) return 'pl';
   if (englishScore > polishScore) return 'en';
+
+  // Unknown one-word messages, names and typos are safer left unchanged than
+  // forced through the opposite model. Known Polish and English words above
+  // still route normally (for example Tak, Nie, Hi and Hie).
+  if (words.length <= 1 && target) return target;
 
   const detected = detect(text);
   if (detected === 'pl' || detected === 'en') return detected;
