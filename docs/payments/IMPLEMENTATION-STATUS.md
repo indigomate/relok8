@@ -5,9 +5,9 @@
 | Phase | Status | Evidence |
 | --- | --- | --- |
 | R8-PAY-00 Repository audit and ADR | Complete | `REPOSITORY-AUDIT.md`, `ARCHITECTURE.md`, `COMMERCIAL-MODEL.md`, `PRODUCTION-READINESS.md` |
-| R8-PAY-01 Canonical financial database | Not started | No schema changes |
-| R8-PAY-02 Pricing engine | Not started | Existing 49 + 49 proposal only |
-| R8-PAY-03 Mock provider/state machines | Not started | No provider interface |
+| R8-PAY-01 Canonical financial database | Complete for additive sandbox foundation | Provider-neutral financial tables and indexes; no legacy data mutation |
+| R8-PAY-02 Pricing engine | Complete for approved fixtures | Integer grosze, basis points, half-up rounding, and settlement invariants |
+| R8-PAY-03 Mock provider/state machines | Partial | Consent, obligation, attempt, success/failure, ledger, settlement, reconciliation, idempotency, and isolation implemented; refunds/disputes remain |
 | R8-PAY-04 Stripe Payments sandbox | Not started | No Stripe SDK or credentials |
 | R8-PAY-05 Stripe Billing sandbox | Not started | No subscription implementation |
 | R8-PAY-06 Stripe Connect sandbox | Blocked pending provider eligibility/configuration confirmation | Direct charges are the conditional candidate |
@@ -87,3 +87,53 @@ See the blocker lists in `REPOSITORY-AUDIT.md`, `ARCHITECTURE.md`, and `PRODUCTI
 ### Rollback
 
 Delete the five R8-PAY-00 documentation files. No runtime, schema, provider, or deployment state changed.
+
+## R8-PAY-01 through R8-PAY-03 sandbox increment
+
+### Existing functionality preserved
+
+- Marketplace, messaging, translations, Onlo, landlord approval, and handover behavior are unchanged.
+- Legacy `reservations` and `escrowTransactions` remain quarantined and are not a financial source of truth.
+- Existing payment entry points remain fail-closed.
+
+### Implementation decisions
+
+- Added the provider-neutral financial schema described by the ADR.
+- Added a shared integer-grosz pricing engine and the three approved Option A fixtures.
+- Added a deterministic mock rent path tied to Property V2 tenancies and active tenancy parties.
+- Required explicit tenant and landlord mock agreements.
+- Used an idempotency key per tenancy, period, and pricing version.
+- Created balanced mock ledger entries only after a synthetic success.
+- Kept `stripe_test` unimplemented and every live-looking mode disabled.
+
+### Files changed
+
+- `convex/schema.ts`
+- `convex/payments.ts`
+- `convex/lib/paymentSandbox.ts`
+- `shared/payments/pricing.ts`
+- `tests/payment-sandbox.test.ts`
+- `.env.example`
+- `package.json`
+- payment documentation under `docs/payments/`
+
+### Schema changes
+
+Additive financial tables and indexes were added. No existing table or production record was removed or rewritten.
+
+### Tests
+
+- `npm run test:payments:sandbox`
+- `npm run check`
+- `git diff --check`
+
+### Known limitations and unresolved requirements
+
+- R8-PAY-03 still needs deterministic refund and dispute state machines.
+- No Stripe SDK, account, credential, webhook, Checkout Session, subscription, transfer, or payout exists.
+- No financial UI is exposed to users.
+- Provider eligibility, legal, tax, consumer-protection, accounting, and production approvals remain unresolved.
+
+### Rollback
+
+Set `PAYMENTS_EXECUTION_MODE=disabled` or remove the variable. The additive mock records remain isolated by `environment=mock`. Reverting this increment removes the unused additive schema and sandbox functions without touching legacy marketplace data.

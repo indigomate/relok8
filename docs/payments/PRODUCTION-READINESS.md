@@ -56,7 +56,9 @@
 
 ## Current environment variables
 
-There are no implemented Stripe environment variables in the repository. Any future tutorial must be written against the exact adapter that is implemented and must use sandbox credentials only. Secret values must be entered directly into the authorized backend environment, never committed or placed in `VITE_*` variables.
+`PAYMENTS_EXECUTION_MODE` is implemented as a backend-only, fail-closed execution gate. Its safe default is `disabled`; `mock` enables synthetic records only; `stripe_test` is reserved but has no adapter. There is deliberately no live value.
+
+There are no implemented Stripe credential variables in the repository. Any future tutorial must be written against the exact adapter that is implemented and must use sandbox credentials only. Secret values must be entered directly into the authorized backend environment, never committed or placed in `VITE_*` variables.
 
 ## Activation rule
 

@@ -11,6 +11,7 @@
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "tsc --noEmit",
     "test": "vitest run",
+    "test:payments:sandbox": "PAYMENTS_EXECUTION_MODE=mock vitest run tests/payment-pricing.test.ts tests/payment-sandbox.test.ts tests/pricing.test.ts tests/security.test.ts",
     "check": "npm run lint && npm run test && npm run build",
     "smoke:production": "node scripts/smoke-public-routes.mjs --base-url https://relok8.online",
     "capture:help-states": "node scripts/capture-help-states.mjs --base-url https://relok8.online",

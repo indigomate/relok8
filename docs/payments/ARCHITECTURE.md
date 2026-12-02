@@ -242,18 +242,21 @@ Every financial and provider record carries one of:
 
 Synthetic, sandbox, historical founder-reported, forecast, and future verified production metrics must never be combined.
 
-## Proposed environment-variable names
+## Environment-variable names
 
-No Stripe variables are currently implemented. These names are proposals for later phases and must not be added to browser/Vite variables:
+The provider-neutral sandbox implements one backend-only variable:
 
-- `PAYMENTS_EXECUTION_MODE` — initially restricted to `disabled`, `mock`, or `stripe_test`
+- `PAYMENTS_EXECUTION_MODE` — restricted to `disabled`, `mock`, or `stripe_test`; absent, unknown, and live-looking values fail closed to `disabled`
+
+No Stripe variables are currently implemented. These names remain proposals for later phases and must not be added to browser/Vite variables:
+
 - `STRIPE_SECRET_KEY_TEST`
 - `STRIPE_WEBHOOK_SECRET_TEST`
 - `STRIPE_CONNECT_CLIENT_ID_TEST` only if the approved account flow requires OAuth
 - `STRIPE_API_VERSION`
 - `STRIPE_PLATFORM_ACCOUNT_ID_TEST`
 
-No `VITE_STRIPE_SECRET_*` variable is permitted. R8-PAY-04 through R8-PAY-06 must finalize exact names and setup tutorials after the adapter design exists.
+No `VITE_STRIPE_SECRET_*` variable is permitted. `stripe_test` currently has no adapter and cannot contact Stripe. R8-PAY-04 through R8-PAY-06 must finalize exact names and setup tutorials after the adapter design exists.
 
 ## Observability and operations
 
