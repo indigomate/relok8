@@ -389,6 +389,290 @@ export default defineSchema({
     .index('by_resource', ['resourceType', 'resourceId'])
     .index('by_actor', ['actorId']),
 
+  // Relok8 Pay is additive and sandbox-only. Runtime execution accepts only
+  // deterministic mock data until the separately reviewed Stripe test adapters
+  // are implemented. Legacy reservations/escrow records are not reused here.
+  billingAccounts: defineTable({
+    ownerUserId: v.string(),
+    accountType: v.union(v.literal('tenant'), v.literal('landlord_operator'), v.literal('platform')),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    provider: v.union(v.literal('mock'), v.literal('stripe')),
+    status: v.union(v.literal('active'), v.literal('onboarding_incomplete'), v.literal('verification_pending'), v.literal('test_ready'), v.literal('restricted'), v.literal('disabled')),
+    currency: v.string(),
+    providerAccountRef: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_owner_environment', ['ownerUserId', 'environment'])
+    .index('by_provider_ref', ['provider', 'environment', 'providerAccountRef']),
+
+  pricingVersions: defineTable({
+    code: v.string(),
+    version: v.number(),
+    currency: v.string(),
+    tenantConfirmationMinor: v.number(),
+    landlordAllocationMonthlyMinor: v.number(),
+    relok8PayBasisPoints: v.number(),
+    propertyManagementMonthlyMinor: v.number(),
+    shortTermAllocationBasisPoints: v.number(),
+    status: v.union(v.literal('draft'), v.literal('active'), v.literal('retired')),
+    effectiveFrom: v.number(),
+    effectiveTo: v.optional(v.number()),
+    createdAt: v.number(),
+  })
+    .index('by_code_version', ['code', 'version'])
+    .index('by_status', ['status']),
+
+  billingAgreements: defineTable({
+    billingAccountId: v.id('billingAccounts'),
+    payerUserId: v.string(),
+    product: v.union(v.literal('tenant_confirmation'), v.literal('landlord_allocation'), v.literal('relok8_pay'), v.literal('property_management'), v.literal('short_term_allocation')),
+    propertyId: v.optional(v.id('properties')),
+    tenancyId: v.optional(v.id('tenancies')),
+    pricingVersionId: v.id('pricingVersions'),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    termsVersion: v.string(),
+    status: v.union(v.literal('draft'), v.literal('presented'), v.literal('accepted'), v.literal('active'), v.literal('cancelled'), v.literal('expired')),
+    acceptedAt: v.optional(v.number()),
+    cancelledAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_payer', ['payerUserId', 'environment'])
+    .index('by_tenancy_product', ['tenancyId', 'product', 'environment'])
+    .index('by_account', ['billingAccountId']),
+
+  rentalObligations: defineTable({
+    propertyId: v.id('properties'),
+    tenancyId: v.id('tenancies'),
+    payerUserId: v.string(),
+    beneficiaryBillingAccountId: v.id('billingAccounts'),
+    product: v.union(v.literal('rent'), v.literal('tenant_confirmation')),
+    billingPeriod: v.string(),
+    periodStart: v.string(),
+    periodEnd: v.string(),
+    dueDate: v.string(),
+    currency: v.string(),
+    rentMinor: v.number(),
+    platformFeeMinor: v.number(),
+    totalMinor: v.number(),
+    estimatedProcessorExpenseMinor: v.number(),
+    actualProcessorExpenseMinor: v.optional(v.number()),
+    landlordSettlementMinor: v.optional(v.number()),
+    pricingVersionId: v.id('pricingVersions'),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    status: v.union(v.literal('scheduled'), v.literal('due'), v.literal('payment_pending'), v.literal('paid'), v.literal('failed'), v.literal('expired'), v.literal('cancelled'), v.literal('waived'), v.literal('partially_refunded'), v.literal('refunded'), v.literal('disputed')),
+    idempotencyKey: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_idempotency', ['environment', 'idempotencyKey'])
+    .index('by_tenancy_period', ['tenancyId', 'billingPeriod', 'product'])
+    .index('by_payer_status', ['payerUserId', 'status'])
+    .index('by_property_status', ['propertyId', 'status']),
+
+  serviceInvoices: defineTable({
+    billingAccountId: v.id('billingAccounts'),
+    invoiceNumber: v.string(),
+    billingPeriod: v.string(),
+    currency: v.string(),
+    subtotalMinor: v.number(),
+    taxMinor: v.number(),
+    totalMinor: v.number(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    status: v.union(v.literal('draft'), v.literal('open'), v.literal('paid'), v.literal('void'), v.literal('uncollectible')),
+    providerInvoiceRef: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_account_period', ['billingAccountId', 'billingPeriod'])
+    .index('by_invoice_number', ['environment', 'invoiceNumber']),
+
+  invoiceLineItems: defineTable({
+    invoiceId: v.id('serviceInvoices'),
+    product: v.union(v.literal('tenant_confirmation'), v.literal('landlord_allocation'), v.literal('property_management')),
+    propertyId: v.optional(v.id('properties')),
+    tenancyId: v.optional(v.id('tenancies')),
+    pricingVersionId: v.id('pricingVersions'),
+    description: v.string(),
+    quantity: v.number(),
+    unitAmountMinor: v.number(),
+    amountMinor: v.number(),
+    createdAt: v.number(),
+  }).index('by_invoice', ['invoiceId']),
+
+  paymentAttempts: defineTable({
+    obligationId: v.id('rentalObligations'),
+    payerUserId: v.string(),
+    provider: v.union(v.literal('mock'), v.literal('stripe')),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    providerAttemptRef: v.string(),
+    idempotencyKey: v.string(),
+    amountMinor: v.number(),
+    currency: v.string(),
+    status: v.union(v.literal('created'), v.literal('checkout_open'), v.literal('processing'), v.literal('succeeded'), v.literal('failed'), v.literal('expired'), v.literal('cancelled'), v.literal('rejected')),
+    failureCode: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_idempotency', ['environment', 'idempotencyKey'])
+    .index('by_obligation', ['obligationId'])
+    .index('by_provider_ref', ['provider', 'environment', 'providerAttemptRef']),
+
+  providerReferences: defineTable({
+    provider: v.union(v.literal('mock'), v.literal('stripe')),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    providerObjectType: v.string(),
+    providerObjectRef: v.string(),
+    resourceType: v.string(),
+    resourceId: v.string(),
+    createdAt: v.number(),
+  })
+    .index('by_provider_object', ['provider', 'environment', 'providerObjectType', 'providerObjectRef'])
+    .index('by_resource', ['resourceType', 'resourceId']),
+
+  providerEvents: defineTable({
+    provider: v.union(v.literal('mock'), v.literal('stripe')),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    providerEventId: v.string(),
+    eventType: v.string(),
+    accountRef: v.optional(v.string()),
+    objectRef: v.string(),
+    payloadHash: v.string(),
+    status: v.union(v.literal('received'), v.literal('processed'), v.literal('ignored'), v.literal('needs_review'), v.literal('failed')),
+    errorCode: v.optional(v.string()),
+    occurredAt: v.number(),
+    receivedAt: v.number(),
+    processedAt: v.optional(v.number()),
+  })
+    .index('by_provider_event', ['provider', 'environment', 'providerEventId'])
+    .index('by_status', ['environment', 'status']),
+
+  ledgerAccounts: defineTable({
+    code: v.string(),
+    ownerBillingAccountId: v.optional(v.id('billingAccounts')),
+    accountType: v.union(v.literal('asset'), v.literal('liability'), v.literal('revenue'), v.literal('expense')),
+    currency: v.string(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    createdAt: v.number(),
+  })
+    .index('by_code', ['environment', 'currency', 'code'])
+    .index('by_owner', ['ownerBillingAccountId']),
+
+  ledgerEntries: defineTable({
+    ledgerAccountId: v.id('ledgerAccounts'),
+    canonicalEventId: v.string(),
+    direction: v.union(v.literal('debit'), v.literal('credit')),
+    amountMinor: v.number(),
+    currency: v.string(),
+    resourceType: v.string(),
+    resourceId: v.string(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    createdAt: v.number(),
+  })
+    .index('by_event', ['environment', 'canonicalEventId'])
+    .index('by_account', ['ledgerAccountId']),
+
+  settlementRecords: defineTable({
+    obligationId: v.id('rentalObligations'),
+    beneficiaryBillingAccountId: v.id('billingAccounts'),
+    providerAttemptRef: v.string(),
+    currency: v.string(),
+    grossRentMinor: v.number(),
+    processorExpenseMinor: v.number(),
+    platformFeeMinor: v.number(),
+    settlementMinor: v.number(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    status: v.union(v.literal('pending'), v.literal('funds_available'), v.literal('payout_pending'), v.literal('paid_out'), v.literal('held'), v.literal('restricted'), v.literal('failed'), v.literal('reversed')),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_obligation', ['obligationId'])
+    .index('by_beneficiary_status', ['beneficiaryBillingAccountId', 'status']),
+
+  reconciliationRecords: defineTable({
+    obligationId: v.id('rentalObligations'),
+    paymentAttemptId: v.id('paymentAttempts'),
+    providerEventId: v.id('providerEvents'),
+    expectedAmountMinor: v.number(),
+    actualAmountMinor: v.number(),
+    expectedCurrency: v.string(),
+    actualCurrency: v.string(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    status: v.union(v.literal('matched'), v.literal('mismatch'), v.literal('pending'), v.literal('needs_review')),
+    issues: v.array(v.string()),
+    reconciledAt: v.number(),
+  })
+    .index('by_obligation', ['obligationId'])
+    .index('by_status', ['environment', 'status']),
+
+  refundRecords: defineTable({
+    obligationId: v.id('rentalObligations'),
+    paymentAttemptId: v.id('paymentAttempts'),
+    providerRefundRef: v.string(),
+    amountMinor: v.number(),
+    currency: v.string(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    status: v.union(v.literal('requested'), v.literal('processing'), v.literal('succeeded'), v.literal('failed'), v.literal('cancelled')),
+    reason: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index('by_obligation', ['obligationId']),
+
+  disputeRecords: defineTable({
+    obligationId: v.id('rentalObligations'),
+    paymentAttemptId: v.id('paymentAttempts'),
+    providerDisputeRef: v.string(),
+    amountMinor: v.number(),
+    currency: v.string(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    status: v.union(v.literal('warning_needs_response'), v.literal('under_review'), v.literal('won'), v.literal('lost'), v.literal('closed')),
+    reason: v.optional(v.string()),
+    evidenceDueAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index('by_obligation', ['obligationId']),
+
+  financialAuditEvents: defineTable({
+    eventId: v.string(),
+    actorId: v.optional(v.string()),
+    action: v.string(),
+    resourceType: v.string(),
+    resourceId: v.string(),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    metadata: v.optional(v.any()),
+    createdAt: v.number(),
+  })
+    .index('by_event', ['environment', 'eventId'])
+    .index('by_resource', ['resourceType', 'resourceId'])
+    .index('by_actor', ['actorId']),
+
+  billingNotifications: defineTable({
+    userId: v.string(),
+    notificationType: v.string(),
+    resourceType: v.string(),
+    resourceId: v.string(),
+    locale: v.union(v.literal('en'), v.literal('pl')),
+    environment: v.union(v.literal('mock'), v.literal('stripe_test')),
+    deduplicationKey: v.string(),
+    status: v.union(v.literal('queued'), v.literal('sent'), v.literal('skipped'), v.literal('failed')),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_deduplication', ['environment', 'deduplicationKey'])
+    .index('by_user_status', ['userId', 'status']),
+
+  financialMetricSnapshots: defineTable({
+    category: v.union(v.literal('mock'), v.literal('stripe_sandbox'), v.literal('historical_founder_reported'), v.literal('forecast'), v.literal('verified_production')),
+    metricKey: v.string(),
+    period: v.string(),
+    valueMinor: v.optional(v.number()),
+    valueCount: v.optional(v.number()),
+    currency: v.optional(v.string()),
+    source: v.string(),
+    createdAt: v.number(),
+  }).index('by_category_metric_period', ['category', 'metricKey', 'period']),
+
 // Convex is the only data backend.
   inquiries: defineTable({
     listingId: v.string(),
