@@ -421,6 +421,44 @@ export default defineSchema({
     .index("by_listingId", ["listingId"])
     .index("by_user_listing", ["userId", "listingId"]),
 
+
+  // Relok8 fee ledger. Provider identifiers are stored; card data is never stored.
+  paymentRecords: defineTable({
+    userId: v.string(),
+    applicationId: v.id("domainRecords"),
+    kind: v.literal("tenant_reservation_fee"),
+    amountGrosze: v.number(),
+    currency: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("checkout_created"),
+      v.literal("paid"),
+      v.literal("payment_failed"),
+      v.literal("refunded"),
+      v.literal("cancelled")
+    ),
+    idempotencyKey: v.string(),
+    stripeCheckoutSessionId: v.optional(v.string()),
+    stripePaymentIntentId: v.optional(v.string()),
+    failureCode: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    paidAt: v.optional(v.number()),
+    refundedAt: v.optional(v.number()),
+  })
+    .index("by_idempotency", ["idempotencyKey"])
+    .index("by_user", ["userId"])
+    .index("by_application", ["applicationId"])
+    .index("by_checkout_session", ["stripeCheckoutSessionId"])
+    .index("by_payment_intent", ["stripePaymentIntentId"]),
+
+  stripeWebhookEvents: defineTable({
+    eventId: v.string(),
+    eventType: v.string(),
+    receivedAt: v.number(),
+    processedAt: v.optional(v.number()),
+  }).index("by_event", ["eventId"]),
+
   // Reservations table (early lock and deposit holding)
   reservations: defineTable({
     listingId: v.string(),
