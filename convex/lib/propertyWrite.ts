@@ -419,3 +419,77 @@ export async function completePropertyDNATransfer(ctx: any, lease: any, incoming
 
   return { propertyId, outgoingTenancyId: outgoing?._id ?? null, incomingTenancyId: incoming };
 }
+
+
+/**
+ * Mirrors editable property/listing/active-tenancy fields after an authorized
+ * legacy listing edit. Historical and ended tenancies are never rewritten.
+ */
+export async function syncPropertyDNAFromLease(ctx: any, lease: any) {
+  await createPropertyDNAForLease(ctx, lease);
+  const mapping = await ctx.db
+    .query('legacyEntityMappings')
+    .withIndex('by_legacy', (q: any) => q.eq('legacyKind', 'lease').eq('legacyId', String(lease._id)))
+    .unique();
+  if (!mapping) throw new Error('Property DNA mapping is unavailable');
+  const propertyId = ctx.db.normalizeId('properties', mapping.targetId);
+  if (!propertyId) throw new Error('Property DNA record is unavailable');
+
+  const property = await ctx.db.get(propertyId);
+  if (!property) throw new Error('Property DNA record is unavailable');
+  const fingerprint = await addressFingerprint('PL', lease.city, lease.address);
+  const duplicateProperties = await ctx.db
+    .query('properties')
+    .withIndex('by_address_fingerprint', (q: any) => q.eq('addressFingerprint', fingerprint))
+    .collect();
+  const hasDuplicate = duplicateProperties.some((candidate: any) => candidate._id !== propertyId);
+
+  await ctx.db.patch(propertyId, {
+    city: lease.city,
+    addressLine1: lease.address,
+    addressFingerprint: fingerprint,
+    status: hasDuplicate ? 'conflict' : property.status,
+    updatedAt: Date.now(),
+  });
+
+  const listings = await ctx.db
+    .query('propertyListings')
+    .withIndex('by_legacy_lease', (q: any) => q.eq('legacyLeaseId', lease._id))
+    .collect();
+  const latestListing = listings.sort((a: any, b: any) => b.createdAt - a.createdAt)[0];
+  if (latestListing) {
+    await ctx.db.patch(latestListing._id, {
+      status: legacyListingStatus(lease.status),
+      title: lease.title,
+      availableFrom: lease.moveInDate,
+      rentMinor: minorUnits(lease.monthlyRent),
+      depositMinor: minorUnits(lease.deposit),
+      photos: lease.images || [],
+      updatedAt: Date.now(),
+    });
+  }
+
+  const tenancies = await ctx.db
+    .query('tenancies')
+    .withIndex('by_legacy_lease', (q: any) => q.eq('legacyLeaseId', lease._id))
+    .collect();
+  const currentTenancy = tenancies
+    .filter((tenancy: any) => tenancy.status === 'current')
+    .sort((a: any, b: any) => b.createdAt - a.createdAt)[0];
+  if (currentTenancy) {
+    await ctx.db.patch(currentTenancy._id, {
+      startDate: lease.moveInDate,
+      endDate: lease.leaseEndDate,
+      rentMinor: minorUnits(lease.monthlyRent),
+      depositMinor: minorUnits(lease.deposit),
+      updatedAt: Date.now(),
+    });
+  }
+
+  await ctx.db.patch(mapping._id, {
+    sourceHash: await legacyLeaseSourceHash(lease),
+    updatedAt: Date.now(),
+  });
+
+  return { propertyId, listingId: latestListing?._id ?? null, tenancyId: currentTenancy?._id ?? null };
+}
