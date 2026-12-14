@@ -9,6 +9,7 @@ import { DEFAULT_REWARD_CONFIG, DEFAULT_INSURANCE_CONFIG } from "../src/types/re
 import { rememberEmailContact } from './lib/emailContacts';
 import { createLandlordInvitation } from './lib/landlordInvitations';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
+import { bindVerifiedLandlordToProperty } from './lib/propertyWrite';
 
 const text = (value: unknown, max = 10000): string => {
   if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error('Invalid text');
@@ -489,6 +490,7 @@ export const acceptInvitationInternal = internalMutation({
     const contact = await rememberEmailContact(ctx, { ...identity, email: recipient, emailVerified: true }, args.locale);
     if (!contact) throw new Error('Verified active account required');
     await ctx.db.patch(lease._id, { landlordUserId: args.subject, landlordContactEmail: recipient, landlordEmailPending: false });
+    await bindVerifiedLandlordToProperty(ctx, { ...lease, landlordUserId: args.subject }, args.subject);
     await ctx.db.patch(row._id, { data: { ...row.data, acceptedAt: now, acceptedBy: args.subject, status: 'authorized' } });
     return { success: true };
   },
