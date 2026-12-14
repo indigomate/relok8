@@ -38,6 +38,11 @@ describe('My Place updates and public listing consistency', () => {
     const catalog = (await t.query(api.leases.get, {}))[0];
     const detail = await t.query(api.leases.getById, {id});
     const place = await owner.query(api.domain.read, {operation: 'place', input: {id}});
+    const property = await t.run(ctx => ctx.db.query('properties').first());
+    const propertyListing = await t.run(ctx => ctx.db.query('propertyListings').first());
+    const activeTenancy = await t.run(ctx => ctx.db.query('tenancies').first());
+    expect(propertyListing).toMatchObject({propertyId: property?._id, rentMinor: 180011, depositMinor: 150033, title: 'Room'});
+    expect(activeTenancy).toMatchObject({propertyId: property?._id, rentMinor: 180011, depositMinor: 150033});
     expect(catalog).toMatchObject({monthlyRent: 1800.11, czynszAdmin: 250.22, deposit: 1500.33, description: 'Updated house rules'});
     expect(detail).toEqual(catalog);
     expect(place).toMatchObject({rentPLN: 1800.11, czynszPLN: 250.22, depositPLN: 1500.33, rules: 'Updated house rules'});
@@ -59,8 +64,10 @@ describe('My Place updates and public listing consistency', () => {
     const {t,owner,id}=await setup(); await update(owner,id,{rentPLN:1700.55});
     await owner.mutation(api.workflow.publication,{listingId:id,published:false});
     expect(await t.query(api.leases.get,{})).toEqual([]);
+    expect((await t.run(ctx => ctx.db.query("propertyListings").first()))?.status).toBe("paused");
     await owner.mutation(api.workflow.publication,{listingId:id,published:true});
     expect((await t.query(api.leases.get,{}))[0].monthlyRent).toBe(1700.55);
+    expect((await t.run(ctx => ctx.db.query("propertyListings").first()))?.status).toBe("published");
   });
 });
 describe('bound landlord authorization',()=>{

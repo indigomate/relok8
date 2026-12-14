@@ -21,6 +21,7 @@ import {
 } from './lib/emailContacts';
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { appOrigin } from './lib/appUrl';
+import { completePropertyDNATransfer, syncPropertyDNAFromLease } from './lib/propertyWrite';
 
 const APP_ORIGIN = appOrigin();
 
@@ -365,6 +366,9 @@ export const decide = mutation({
         },
       });
     }
+    if (a.decision === "approved" || a.decision === "cancelled") {
+      await syncPropertyDNAFromLease(ctx, { ...l, status: a.decision === "approved" ? "APPROVED" : "AVAILABLE" });
+    }
     await ctx.db.patch(r._id, {
       data: {
         ...r.data,
@@ -484,11 +488,14 @@ export const confirm = mutation({
         updatedAt: now,
       },
     });
-    if (completed)
+    if (completed) {
       await ctx.db.patch(l._id, {
         status: "TRANSFERRED",
         placeState: { ...l.placeState, status: "handed_over" },
       });
+      // A completed handover creates a new tenancy on the same permanent property.
+      await completePropertyDNATransfer(ctx, l, r.ownerId, now);
+    }
     await event(
       ctx,
       l._id,
@@ -545,6 +552,7 @@ export const publication = mutation({
       );
     if (a.published && (!validLeaseDates(l.moveInDate, l.leaseEndDate) || leaseHasEnded(l.leaseEndDate))) throw new Error("Update the lease dates before publishing");
     await ctx.db.patch(l._id, { status: a.published ? "AVAILABLE" : "PAUSED" });
+    await syncPropertyDNAFromLease(ctx, { ...l, status: a.published ? "AVAILABLE" : "PAUSED" });
     await event(
       ctx,
       l._id,

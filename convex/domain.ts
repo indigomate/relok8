@@ -9,6 +9,7 @@ import { DEFAULT_REWARD_CONFIG, DEFAULT_INSURANCE_CONFIG } from "../src/types/re
 import { rememberEmailContact } from './lib/emailContacts';
 import { createLandlordInvitation } from './lib/landlordInvitations';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
+import { bindVerifiedLandlordToProperty, syncPropertyDNAFromLease } from './lib/propertyWrite';
 
 const text = (value: unknown, max = 10000): string => {
   if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error('Invalid text');
@@ -419,7 +420,10 @@ export const write = mutation({
         if (!validLeaseDates(patch.moveInDate ?? lease.moveInDate, patch.leaseEndDate ?? lease.leaseEndDate) || leaseHasEnded(patch.leaseEndDate ?? lease.leaseEndDate)) throw new Error('Lease end must be after the proposed takeover date and must not have passed');
       }
       await ctx.db.patch(lease._id, patch);
-      return toPlace(await ctx.db.get(lease._id), identity);
+      const updatedLease = await ctx.db.get(lease._id);
+      if (!updatedLease) throw new Error('Place could not be updated');
+      await syncPropertyDNAFromLease(ctx, updatedLease);
+      return toPlace(updatedLease, identity);
     }
     else if (operation === 'shareAnnouncement') { allow(lease, identity); const announcement = { id: `announcement-${lease._id}`, placeId: lease._id, text: `${lease.title} in ${lease.city}. Contact the tenant for availability and terms.`, channel: 'whatsapp', status: 'drafted', createdAt: now }; return { channelUrl: `https://wa.me/?text=${encodeURIComponent(announcement.text)}`, announcement }; }
     else throw new Error('Unknown mutation');
@@ -489,6 +493,7 @@ export const acceptInvitationInternal = internalMutation({
     const contact = await rememberEmailContact(ctx, { ...identity, email: recipient, emailVerified: true }, args.locale);
     if (!contact) throw new Error('Verified active account required');
     await ctx.db.patch(lease._id, { landlordUserId: args.subject, landlordContactEmail: recipient, landlordEmailPending: false });
+    await bindVerifiedLandlordToProperty(ctx, { ...lease, landlordUserId: args.subject }, args.subject);
     await ctx.db.patch(row._id, { data: { ...row.data, acceptedAt: now, acceptedBy: args.subject, status: 'authorized' } });
     return { success: true };
   },

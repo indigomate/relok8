@@ -8,6 +8,7 @@ import { v } from "convex/values";
 import { appOrigin } from './lib/appUrl';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
 import { createLandlordInvitation, normalizeLandlordEmail } from './lib/landlordInvitations';
+import { createPropertyDNAForLease, syncPropertyDNAFromLease } from './lib/propertyWrite';
 
 /**
  * Fetch all lease takeover listings, with optional city & roomType filtering.
@@ -143,6 +144,8 @@ export const create = mutation({
     });
     const lease = await ctx.db.get(leaseId);
     if (!lease) throw new Error('Listing could not be created');
+    // Keep the legacy listing and Property DNA records in one Convex transaction.
+    await createPropertyDNAForLease(ctx, lease);
     if (landlordContactEmail) {
       await createLandlordInvitation(ctx, {
         lease,
@@ -234,6 +237,7 @@ export const reserve = mutation({
       reservedByName,
       status: "PENDING_HOLD",
     });
+    await syncPropertyDNAFromLease(ctx, { ...lease, status: "PENDING_HOLD" });
 
     return {
       success: true,
@@ -268,6 +272,7 @@ export const release = mutation({
       reservedByName: undefined,
       status: "AVAILABLE",
     });
+    await syncPropertyDNAFromLease(ctx, { ...lease, status: "AVAILABLE" });
 
     return true;
   },
@@ -340,6 +345,7 @@ export const approveTakeover = mutation({
       isLocked: true,
       lockedUntil: undefined,
     });
+    await syncPropertyDNAFromLease(ctx, { ...lease, status: "APPROVED" });
 
     // Also update any matching reservation for this lease
     const reservation = await ctx.db
@@ -404,6 +410,7 @@ export const rejectTakeover = mutation({
       lockedByUserId: undefined,
       reservedByName: undefined,
     });
+    await syncPropertyDNAFromLease(ctx, { ...lease, status: "AVAILABLE" });
 
     // Update reservation if exists
     const reservation = await ctx.db
@@ -459,6 +466,7 @@ export const requestTakeover = mutation({
       reservedByName: studentName,
       lockedByUserId: identity.subject,
     });
+    await syncPropertyDNAFromLease(ctx, { ...lease, status: "PENDING_HOLD" });
 
     // Record an inquiry for the landlord to review
     await ctx.db.insert("inquiries", {
