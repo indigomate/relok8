@@ -396,6 +396,11 @@ export async function completePropertyDNATransfer(ctx: any, lease: any, incoming
     });
   }
 
+  await ctx.db.patch(mapping._id, {
+    sourceHash: await legacyLeaseSourceHash({ ...lease, status: 'TRANSFERRED' }),
+    updatedAt: now,
+  });
+
   await ctx.db.insert('auditEvents', {
     eventId: crypto.randomUUID(),
     actorId: incomingTenantId,
