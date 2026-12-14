@@ -8,6 +8,7 @@ import { v } from "convex/values";
 import { appOrigin } from './lib/appUrl';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
 import { createLandlordInvitation, normalizeLandlordEmail } from './lib/landlordInvitations';
+import { createPropertyDNAForLease } from './lib/propertyWrite';
 
 /**
  * Fetch all lease takeover listings, with optional city & roomType filtering.
@@ -145,6 +146,8 @@ export const create = mutation({
     });
     const lease = await ctx.db.get(leaseId);
     if (!lease) throw new Error('Listing could not be created');
+    // Keep the legacy listing and Property DNA records in one Convex transaction.
+    await createPropertyDNAForLease(ctx, lease);
     if (landlordContactEmail) {
       await createLandlordInvitation(ctx, {
         lease,
