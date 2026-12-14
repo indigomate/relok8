@@ -57,7 +57,14 @@ describe('Property V2 additive migration', () => {
       mode: 'dry_run',
       batchSize: 1,
     });
-    expect(drySecond).toMatchObject({ status: 'completed', processed: 2, batchProcessed: 1, hasMore: false });
+    expect(drySecond).toMatchObject({ status: 'running', processed: 2, batchProcessed: 1, hasMore: true });
+    const dryFinal = await t.mutation((internal as any).propertyMigration.backfillBatch, {
+      migrationKey: 'property-dna-v1-dry-run',
+      version: 1,
+      mode: 'dry_run',
+      batchSize: 1,
+    });
+    expect(dryFinal).toMatchObject({ status: 'completed', processed: 2, batchProcessed: 0, hasMore: false });
     expect(await t.run((ctx) => ctx.db.query('properties').collect())).toHaveLength(0);
 
     const writeFirst = await t.mutation((internal as any).propertyMigration.backfillBatch, {
@@ -74,7 +81,14 @@ describe('Property V2 additive migration', () => {
       mode: 'write',
       batchSize: 1,
     });
-    expect(writeSecond).toMatchObject({ status: 'completed', processed: 2, created: 1, hasMore: false });
+    expect(writeSecond).toMatchObject({ status: 'running', processed: 2, created: 1, hasMore: true });
+    const writeFinal = await t.mutation((internal as any).propertyMigration.backfillBatch, {
+      migrationKey: 'property-dna-v1-write',
+      version: 1,
+      mode: 'write',
+      batchSize: 1,
+    });
+    expect(writeFinal).toMatchObject({ status: 'completed', processed: 2, created: 0, hasMore: false });
     expect(await t.run((ctx) => ctx.db.query('properties').collect())).toHaveLength(2);
     expect(await t.mutation((internal as any).propertyMigration.backfillBatch, {
       migrationKey: 'property-dna-v1-write',
