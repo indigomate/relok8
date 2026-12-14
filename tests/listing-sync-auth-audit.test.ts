@@ -64,8 +64,10 @@ describe('My Place updates and public listing consistency', () => {
     const {t,owner,id}=await setup(); await update(owner,id,{rentPLN:1700.55});
     await owner.mutation(api.workflow.publication,{listingId:id,published:false});
     expect(await t.query(api.leases.get,{})).toEqual([]);
+    expect((await t.run(ctx => ctx.db.query("propertyListings").first()))?.status).toBe("paused");
     await owner.mutation(api.workflow.publication,{listingId:id,published:true});
     expect((await t.query(api.leases.get,{}))[0].monthlyRent).toBe(1700.55);
+    expect((await t.run(ctx => ctx.db.query("propertyListings").first()))?.status).toBe("published");
   });
 });
 describe('bound landlord authorization',()=>{
