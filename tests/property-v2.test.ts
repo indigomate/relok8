@@ -37,6 +37,58 @@ function insertLegacyLease(t: ReturnType<typeof convexTest>, ownerId: string, ov
 }
 
 describe('Property V2 additive migration', () => {
+  test('new lease creation atomically dual-writes permanent property, tenancy, listing, mapping, and audit records', async () => {
+    const t = convexTest(schema, modules);
+    const owner = t.withIdentity(identity('new-owner'));
+    const leaseId = await owner.mutation(api.leases.create, {
+      ...listing,
+      images: [],
+      landlordContactPhone: '+48123456789',
+      landlordEmailPending: true,
+    });
+
+    const lease = await t.run((ctx) => ctx.db.get(leaseId));
+    const properties = await t.run((ctx) => ctx.db.query('properties').collect());
+    const tenancies = await t.run((ctx) => ctx.db.query('tenancies').collect());
+    const propertyListings = await t.run((ctx) => ctx.db.query('propertyListings').collect());
+    const relationships = await t.run((ctx) => ctx.db.query('propertyRelationships').collect());
+    const mappings = await t.run((ctx) => ctx.db.query('legacyEntityMappings').collect());
+    const events = await t.run((ctx) => ctx.db.query('auditEvents').collect());
+
+    expect(lease).toBeTruthy();
+    expect(properties).toHaveLength(1);
+    expect(properties[0]).toMatchObject({
+      kind: 'rental_unit',
+      city: listing.city,
+      addressLine1: listing.address,
+      status: 'active',
+      legacyLeaseId: leaseId,
+    });
+    expect(tenancies).toHaveLength(1);
+    expect(tenancies[0]).toMatchObject({
+      propertyId: properties[0]._id,
+      status: 'current',
+      rentMinor: 80000,
+      depositMinor: 80000,
+      currency: 'PLN',
+    });
+    expect(propertyListings).toHaveLength(1);
+    expect(propertyListings[0]).toMatchObject({
+      propertyId: properties[0]._id,
+      tenancyId: tenancies[0]._id,
+      status: 'published',
+      title: listing.title,
+    });
+    expect(relationships).toHaveLength(1);
+    expect(relationships[0]).toMatchObject({
+      userId: 'new-owner',
+      relationshipType: 'tenant',
+      status: 'active',
+    });
+    expect(mappings).toHaveLength(1);
+    expect(events).toHaveLength(1);
+  });
+
   test('previews, backfills, reconciles, and reruns idempotently', async () => {
     const t = convexTest(schema, modules);
     const owner = t.withIdentity(identity('owner'));
