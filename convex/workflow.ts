@@ -21,6 +21,7 @@ import {
 } from './lib/emailContacts';
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { appOrigin } from './lib/appUrl';
+import { completePropertyDNATransfer } from './lib/propertyWrite';
 
 const APP_ORIGIN = appOrigin();
 
@@ -462,11 +463,14 @@ export const confirm = mutation({
         updatedAt: now,
       },
     });
-    if (completed)
+    if (completed) {
       await ctx.db.patch(l._id, {
         status: "TRANSFERRED",
         placeState: { ...l.placeState, status: "handed_over" },
       });
+      // A completed handover creates a new tenancy on the same permanent property.
+      await completePropertyDNATransfer(ctx, l, r.ownerId, now);
+    }
     await event(
       ctx,
       l._id,
