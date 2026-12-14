@@ -7,7 +7,7 @@ async function canRead(ctx: any, identity: any, inquiry: any) {
   if (inquiry.userId === identity.subject) return true;
   const id = ctx.db.normalizeId("leases", inquiry.listingId);
   const lease = id ? await ctx.db.get(id) : null;
-  return lease?.ownerId === identity.subject;
+  return lease?.ownerId === identity.subject || (lease ? isLandlord(lease, identity) : false);
 }
 export const getInquiries = query({
   args: { listingId: v.optional(v.string()), userId: v.optional(v.string()) },

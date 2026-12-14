@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { convexTest } from 'convex-test';
 import schema from '../convex/schema';
-import { api } from '../convex/_generated/api';
+import { api, internal } from '../convex/_generated/api';
 import { availabilityState, validLeaseDates, matchesMoveInDate, todayInPoland, canRequestTakeover } from '../src/utils/leaseTiming';
 import { mapConvexListingToAppListing } from '../src/lib/convex/client';
 const modules=import.meta.glob('../convex/**/*.{ts,js}');
@@ -61,10 +61,12 @@ describe('canonical lease timing persistence',()=>{
 });
 
 test('approved handover dates cannot be silently changed by a listing edit',async()=>{
- const t=convexTest(schema,modules);const owner=t.withIdentity(identity('owner'));const id=await owner.mutation(api.leases.create,listing);
+ const t=convexTest(schema,modules);const owner=t.withIdentity(identity('owner'));const landlord=t.withIdentity(identity('landlord'));const id=await owner.mutation(api.leases.create,listing);
+ const {token}=await owner.mutation(api.domain.write,{operation:'invitation',input:{placeId:id,email:'landlord@example.test',role:'landlord',scheduleDelivery:false}});
+ await landlord.mutation((internal as any).domain.acceptInvitationInternal,{token,subject:'landlord',email:'landlord@example.test'});
  const applicant=t.withIdentity(identity('applicant'));
  const applicationId=await applicant.mutation(api.workflow.request,{listingId:id,message:'I would like a takeover.'});
- await t.withIdentity(identity('landlord')).mutation(api.workflow.decide,{applicationId,decision:'approved',reason:''});
+ await landlord.mutation(api.workflow.decide,{applicationId,decision:'approved',reason:''});
  await expect(owner.mutation(api.domain.write,{operation:'updatePlace',input:{placeId:id,updates:{availableFrom:'2027-02-01'}}})).rejects.toThrow('Resolve the active handover');
  expect((await t.query(api.leases.getById,{id}))?.moveInDate).toBe('2027-01-01');
 });

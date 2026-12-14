@@ -29,13 +29,29 @@ const listing = {
   landlordContactEmail: "landlord@example.test",
   landlordContactPhone: "+48123456789",
 };
-async function setup() {
+async function setup(connectLandlord = true) {
   const t = convexTest(schema, modules);
   const owner = t.withIdentity(ident("owner")),
     a = t.withIdentity(ident("a")),
     b = t.withIdentity(ident("b")),
     landlord = t.withIdentity(ident("landlord"));
   const id = await owner.mutation(api.leases.create, listing);
+  if (connectLandlord) {
+    const { token } = await owner.mutation(api.domain.write, {
+      operation: "invitation",
+      input: {
+        placeId: id,
+        email: "landlord@example.test",
+        role: "landlord",
+        scheduleDelivery: false,
+      },
+    });
+    await landlord.mutation((internal as any).domain.acceptInvitationInternal, {
+      token,
+      subject: "landlord",
+      email: "landlord@example.test",
+    });
+  }
   return { t, owner, a, b, landlord, id };
 }
 const apply = (client: any, id: string) =>
@@ -295,7 +311,7 @@ describe("listing form and links", () => {
 
 describe("privacy and preservation", () => {
   test("landlord invitation context is visible only to the intended verified recipient", async () => {
-    const { t, owner, a, landlord, id } = await setup();
+    const { t, owner, a, landlord, id } = await setup(false);
     const { token } = await owner.mutation(api.domain.write, {
       operation: "invitation",
       input: {
@@ -327,7 +343,7 @@ describe("privacy and preservation", () => {
         actorName: "owner",
         listingTitle: "Room",
         city: "Warsaw",
-        ctaUrl: `https://relok8.online/pl/place?invite=${token}`,
+        ctaUrl: `https://relok8.online/pl/landlord?invite=${token}`,
       },
     });
   });

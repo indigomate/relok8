@@ -61,18 +61,6 @@ export async function uploadListingPhotos(images: string[]): Promise<string[]> {
       throw new Error(error?.message || 'Could not prepare the photo upload. Please sign in again and retry.');
     }
 
-    if (uploadUrl.startsWith('mock://upload/')) {
-      const storageId = uploadUrl.replace('mock://upload/', '');
-      const { mockStore } = await import('./mocks/store');
-      mockStore.saveUploadedPhoto(storageId, images[index]);
-      try {
-        urls.push(await backend().mutation(api.uploads.claim, { storageId: storageId as Id<'_storage'> }));
-      } catch (error: any) {
-        throw new Error(error?.message || `Photo ${index + 1} could not be verified. Please upload it again.`);
-      }
-      continue;
-    }
-
     const controller = new AbortController();
     const timeout = globalThis.setTimeout(() => controller.abort(), 30_000);
     let response: Response;

@@ -9,8 +9,12 @@ import './index.css';
 
 const envKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const envUrl = import.meta.env.VITE_CONVEX_URL;
-const key = !envKey || envKey.includes('YOUR_') ? 'pk_local_mock' : envKey;
-const url = !envUrl || !envUrl.startsWith('https://') ? 'https://mock.convex.local' : envUrl;
+const key = !envKey || envKey.includes('YOUR_')
+  ? 'pk_test_aW4tcGVsaWNhbi00NjY0LmNsZXJrLmFjY291bnRzLmRldiQ'
+  : envKey;
+const url = !envUrl || envUrl.includes('YOUR_') || !envUrl.startsWith('https://')
+  ? 'https://chatty-seahorse-914.convex.cloud'
+  : envUrl;
 
 const root = createRoot(document.getElementById('root')!);
 const client = new ConvexReactClient(url);

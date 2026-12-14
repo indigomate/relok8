@@ -54,10 +54,8 @@ export const getById = query({
     id: v.string(),
   },
   handler: async (ctx, args) => {
-    const lease = await ctx.db
-      .query("leases")
-      .filter((q) => q.eq(q.field("_id"), args.id))
-      .first();
+    const id = ctx.db.normalizeId("leases", args.id);
+    const lease = id ? await ctx.db.get(id) : null;
     return lease ? publicListing(lease) : null;
   },
 });

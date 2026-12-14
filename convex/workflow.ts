@@ -52,10 +52,10 @@ async function workflowContacts(ctx: any, l: any, application: any, _fallbackLoc
 }
 const expired = (r: any) =>
   r.data.status === "requested" && r.data.expiresAt < Date.now();
-async function rows(ctx: any, kind: string) {
+async function placeRecords(ctx: any, kind: string, placeId: string) {
   return ctx.db
     .query("domainRecords")
-    .withIndex("by_kind", (q: any) => q.eq("kind", kind))
+    .withIndex("by_place", (q: any) => q.eq("kind", kind).eq("placeId", placeId))
     .collect();
 }
 async function lease(ctx: any, id: string) {
@@ -109,62 +109,86 @@ export const activity = query({
   args: { workspace: v.optional(v.union(v.literal('landlord'), v.literal('tenant'))) },
   handler: async (ctx, args) => {
     const u = await requireIdentity(ctx);
-    const applications = await rows(ctx, "application");
-    const invitations = await rows(ctx, "invitation");
-    const leases = args.workspace === 'landlord'
-      ? await ctx.db.query('leases').withIndex('by_landlord_user', q => q.eq('landlordUserId', u.subject)).collect()
-      : await ctx.db.query("leases").collect();
-    const profiles = await ctx.db.query('profiles').collect();
-    const names = new Map(profiles.map((profile) => [profile.userId, profile.fullName]));
-    return leases
-      .filter(
-        (l) => args.workspace === 'landlord' ? isLandlord(l, u) :
-          l.ownerId === u.subject ||
+    const landlordLeases = args.workspace === 'tenant'
+      ? []
+      : await ctx.db.query('leases').withIndex('by_landlord_user', (q) => q.eq('landlordUserId', u.subject)).collect();
+    const ownedLeases = args.workspace === 'landlord'
+      ? []
+      : await ctx.db.query('leases').withIndex('by_owner', (q) => q.eq('ownerId', u.subject)).collect();
+    const myApps = args.workspace === 'landlord'
+      ? []
+      : await ctx.db.query('domainRecords').withIndex('by_owner', (q) => q.eq('kind', 'application').eq('ownerId', u.subject)).collect();
+
+    const leaseById = new Map<string, any>();
+    for (const l of [...landlordLeases, ...ownedLeases]) {
+      leaseById.set(String(l._id), l);
+    }
+    for (const app of myApps) {
+      if (!app.placeId || leaseById.has(app.placeId)) continue;
+      const key = ctx.db.normalizeId('leases', app.placeId);
+      const found = key ? await ctx.db.get(key) : null;
+      if (found) leaseById.set(String(found._id), found);
+    }
+    const relevantLeases = [...leaseById.values()].filter((l) => (
+      args.workspace === 'landlord'
+        ? isLandlord(l, u)
+        : l.ownerId === u.subject ||
           (args.workspace !== 'tenant' && isLandlord(l, u)) ||
-          applications.some(
-            (r: any) => r.placeId === l._id && r.ownerId === u.subject,
-          ),
-      )
-      .map((l) => {
-        const owner = l.ownerId === u.subject,
-          landlord = isLandlord(l, u);
-        const latestInvitation = invitations
-          .filter((invitation: any) => invitation.placeId === l._id && invitation.ownerId === l.ownerId)
-          .sort((left: any, right: any) => (right.data?.createdAt || 0) - (left.data?.createdAt || 0))[0];
-        const apps = applications.filter(
-          (r: any) =>
-            r.placeId === l._id &&
-            (owner || landlord || r.ownerId === u.subject),
-        );
-        return {
-          id: l._id,
-          occupancyStatus: l.occupancyStatus,
-          moveInDate: l.moveInDate,
-          leaseEndDate: l.leaseEndDate,
-          title: l.title,
-          city: l.city,
-          address: landlord ? l.address : undefined,
-          tenantDisplayName: landlord ? names.get(l.ownerId || "") || l.currentTenant?.name : undefined,
-          rentPLN: landlord ? l.monthlyRent : undefined,
-          status: l.status,
-          permission: (l.placeState as any)?.advertisingPermission === true,
-          owner,
-          landlord,
-          landlordPhone: owner ? l.landlordContactPhone : undefined,
-          landlordEmail: owner ? l.landlordContactEmail : undefined,
-          landlordConnected: !!l.landlordUserId,
-          landlordEmailPending: owner && !l.landlordUserId && !l.landlordContactEmail,
-          landlordInvitationStatus: owner ? latestInvitation?.data?.status : undefined,
-          applications: apps.map((r: any) => ({
-            id: r._id,
-            applicantId: r.ownerId,
-            ...r.data,
-            name: names.get(r.ownerId) || r.data.name,
-            status: expired(r) ? "expired" : r.data.status,
-          })),
-          events: [],
-        };
-      });
+          myApps.some((r: any) => r.placeId === l._id)
+    ));
+
+    const leaseDetails = await Promise.all(relevantLeases.map(async (l) => {
+      const owner = l.ownerId === u.subject;
+      const landlord = isLandlord(l, u);
+      const [appsForLease, invitesForLease] = await Promise.all([
+        placeRecords(ctx, 'application', l._id),
+        owner ? placeRecords(ctx, 'invitation', l._id) : Promise.resolve([]),
+      ]);
+      const visibleApps = appsForLease.filter((r: any) => owner || landlord || r.ownerId === u.subject);
+      const latestInvitation = invitesForLease
+        .filter((invitation: any) => invitation.ownerId === l.ownerId)
+        .sort((left: any, right: any) => (right.data?.createdAt || 0) - (left.data?.createdAt || 0))[0];
+      return { l, owner, landlord, visibleApps, latestInvitation };
+    }));
+
+    const userIdsToLoad = new Set<string>();
+    for (const entry of leaseDetails) {
+      if (entry.landlord && entry.l.ownerId) userIdsToLoad.add(entry.l.ownerId);
+      for (const app of entry.visibleApps) userIdsToLoad.add(app.ownerId);
+    }
+    const profileDocs = await Promise.all([...userIdsToLoad].map((userId) => (
+      ctx.db.query('profiles').withIndex('by_userId', (q) => q.eq('userId', userId)).unique()
+    )));
+    const names = new Map(profileDocs.filter(Boolean).map((profile: any) => [profile.userId, profile.fullName]));
+
+    return leaseDetails.map(({ l, owner, landlord, visibleApps, latestInvitation }) => ({
+      id: l._id,
+      occupancyStatus: l.occupancyStatus,
+      moveInDate: l.moveInDate,
+      leaseEndDate: l.leaseEndDate,
+      title: l.title,
+      city: l.city,
+      address: landlord ? l.address : undefined,
+      tenantDisplayName: landlord ? names.get(l.ownerId || "") || l.currentTenant?.name : undefined,
+      rentPLN: landlord ? l.monthlyRent : undefined,
+      status: l.status,
+      permission: (l.placeState as any)?.advertisingPermission === true,
+      owner,
+      landlord,
+      landlordPhone: owner ? l.landlordContactPhone : undefined,
+      landlordEmail: owner ? l.landlordContactEmail : undefined,
+      landlordConnected: !!l.landlordUserId,
+      landlordEmailPending: owner && !l.landlordUserId && !l.landlordContactEmail,
+      landlordInvitationStatus: owner ? latestInvitation?.data?.status : undefined,
+      applications: visibleApps.map((r: any) => ({
+        id: r._id,
+        applicantId: r.ownerId,
+        ...r.data,
+        name: names.get(r.ownerId) || r.data.name,
+        status: expired(r) ? "expired" : r.data.status,
+      })),
+      events: [],
+    }));
   },
 });
 export const request = mutation({
@@ -187,9 +211,8 @@ export const request = mutation({
       throw new Error(
         "Describe your proposed move-in and viewing arrangements",
       );
-    const existing = (await rows(ctx, "application")).find(
+    const existing = (await placeRecords(ctx, "application", l._id)).find(
       (r: any) =>
-        r.placeId === l._id &&
         r.ownerId === u.subject &&
         ["requested", "approved", "completed"].includes(r.data.status) &&
         !expired(r),
@@ -311,9 +334,8 @@ export const decide = mutation({
           replacementProspectId: r.ownerId,
         },
       });
-      for (const other of await rows(ctx, "application"))
+      for (const other of await placeRecords(ctx, "application", l._id))
         if (
-          other.placeId === l._id &&
           other._id !== r._id &&
           other.data.status === "requested"
         ) {
@@ -578,8 +600,10 @@ export const myReports = query({
   args: {},
   handler: async (ctx) => {
     const u = await requireIdentity(ctx);
-    return (await rows(ctx, "report"))
-      .filter((r: any) => r.ownerId === u.subject)
+    return (await ctx.db
+      .query("domainRecords")
+      .withIndex("by_owner", (q) => q.eq("kind", "report").eq("ownerId", u.subject))
+      .collect())
       .map((r: any) => ({ id: r._id, listingId: r.placeId, ...r.data }));
   },
 });
@@ -587,7 +611,10 @@ export const reviewReports = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    return rows(ctx, "report");
+    return ctx.db
+      .query("domainRecords")
+      .withIndex("by_kind", (q) => q.eq("kind", "report"))
+      .collect();
   },
 });
 export const resolveReport = mutation({

@@ -9,6 +9,10 @@ const listing = { title: 'Student room', address: 'Test Street 1', city: 'Warsaw
 function setup() { const t = convexTest(schema, modules); return { t, owner: t.withIdentity(identity('owner')), a: t.withIdentity(identity('a')), b: t.withIdentity(identity('b')), landlord: t.withIdentity(identity('landlord')) }; }
 const read = (client: any, operation: string, input: any = {}) => client.query(api.domain.read, { operation, input });
 const write = (client: any, operation: string, input: any = {}) => client.mutation(api.domain.write, { operation, input });
+async function connectLandlord(owner: any, landlord: any, placeId: string) {
+  const { token } = await write(owner, 'invitation', { placeId, email: 'landlord@example.test', role: 'landlord', scheduleDelivery: false });
+  await landlord.mutation((internal as any).domain.acceptInvitationInternal, { token, subject: 'landlord', email: 'landlord@example.test' });
+}
 
 describe('authentication and ownership', () => {
   test('public catalog remains readable but anonymous writes are rejected', async () => {
@@ -90,6 +94,7 @@ describe('private messaging and invitations', () => {
   test('listing participants receive an actionable self-message error', async () => {
     const { owner, landlord } = setup();
     const placeId = await owner.mutation(api.leases.create, listing);
+    await connectLandlord(owner, landlord, placeId);
     for (const participant of [owner, landlord]) {
       await expect(write(participant, 'createThread', { placeId })).rejects.toThrow('separate account');
     }
@@ -128,12 +133,14 @@ describe('private messaging and invitations', () => {
   });
   test('private room uses the actual place ID and excludes prospects', async () => {
     const { owner, landlord, a } = setup(); const placeId = await owner.mutation(api.leases.create, listing);
+    await connectLandlord(owner, landlord, placeId);
     await write(owner, 'roomMessage', { placeId, body: 'Private contract question' });
     expect((await read(landlord, 'roomMessages', { placeId }))[0].body).toBe('Private contract question');
     await expect(read(a, 'roomMessages', { placeId })).rejects.toThrow('Forbidden');
   });
   test('tenant cannot perform landlord approval decisions', async () => {
     const { owner, landlord } = setup(); const placeId = await owner.mutation(api.leases.create, listing);
+    await connectLandlord(owner, landlord, placeId);
     await write(owner, 'requestExit', { placeId, leaveDate: '2027-02-01' });
     await expect(write(owner, 'decideExit', { placeId, decision: 'approve' })).rejects.toThrow('Forbidden');
     expect((await write(landlord, 'decideExit', { placeId, decision: 'approve' })).status).toBe('available_for_takeover');
@@ -181,7 +188,9 @@ describe('reservations and unavailable services', () => {
     const { t, owner, a, landlord } = setup(); const leaseId = await owner.mutation(api.leases.create, listing);
     await a.mutation(api.leases.requestTakeover, { leaseId, studentName: 'A' });
     await expect(a.mutation(api.leases.approveTakeover, { leaseId })).rejects.toThrow('Forbidden');
-    const unverified = t.withIdentity(identity('landlord', 'landlord@example.test', false));
+    const unverified = t.withIdentity(identity('unbound-landlord', 'landlord@example.test', false));
+    await expect(unverified.mutation(api.leases.approveTakeover, { leaseId })).rejects.toThrow('Forbidden');
+    await connectLandlord(owner, landlord, leaseId);
     await expect(unverified.mutation(api.leases.approveTakeover, { leaseId })).rejects.toThrow('Forbidden');
     expect((await landlord.mutation(api.leases.approveTakeover, { leaseId })).success).toBe(true);
     await expect(a.mutation(api.leases.release, { leaseId })).rejects.toThrow('Forbidden');
@@ -214,6 +223,7 @@ describe('expiry, quotas, and data integrity', () => {
   });
   test('landlord cannot approve an expired request', async () => {
     const { t, owner, a, landlord } = setup(); const leaseId = await owner.mutation(api.leases.create, listing);
+    await connectLandlord(owner, landlord, leaseId);
     await a.mutation(api.leases.requestTakeover, { leaseId, studentName: 'A' });
     await t.run(ctx => ctx.db.patch(leaseId, { lockedUntil: Date.now() - 1 }));
     await expect(landlord.mutation(api.leases.approveTakeover, { leaseId })).rejects.toThrow('expired');
@@ -306,6 +316,7 @@ describe('expiry, quotas, and data integrity', () => {
   });
   test('exit notifications are visible only to the verified landlord recipient', async () => {
     const { owner, a, landlord } = setup(); const placeId = await owner.mutation(api.leases.create, listing);
+    await connectLandlord(owner, landlord, placeId);
     await write(owner, 'requestExit', { placeId, leaveDate: '2027-02-01' });
     expect((await read(landlord, 'notifications')).length).toBe(1);
     expect(await read(a, 'notifications')).toEqual([]);

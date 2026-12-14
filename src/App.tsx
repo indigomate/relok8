@@ -402,8 +402,10 @@ function Relok8App() {
 
   // Dynamic SEO Synchronization (Titles, Meta Descriptions, Canonical URLs & OpenGraph)
   useEffect(() => {
-    let pageTitle = 'Relok8 — Rooms & Lease Takeovers in Poland | No Broker Fees';
-    let metaDesc = 'Find rooms and coordinate landlord-approved lease takeovers in Warsaw, Kraków, Wrocław, Gdańsk and Lublin, with no agency commission.';
+    let pageTitle = locale === 'pl' ? 'Relok8 — Pokoje i Przejęcie Najmu w Polsce | Bez Prowizji' : 'Relok8 — Rooms & Lease Takeovers in Poland | No Broker Fees';
+    let metaDesc = locale === 'pl'
+      ? 'Znajdź pokój lub nowego najemcę w Polsce. Ustal szczegóły, uzyskaj zgodę właściciela i koordynuj przekazanie.'
+      : 'Find a room or a replacement tenant in Poland. Discuss details, ask for landlord approval and coordinate the handover.';
     const canonicalPath = currentRoute.path || (locale === 'pl' ? '/pl' : '/');
     const canonicalUrl = `https://relok8.online${canonicalPath === '/' ? '' : canonicalPath}`;
 
@@ -458,7 +460,6 @@ function Relok8App() {
       metaDesc = 'Sign in to your Relok8 account to manage saved apartments, inquiries, and lease transfers.';
     }
 
-    metaDesc = locale === 'pl' ? 'Znajdź pokój lub nowego najemcę w Polsce. Ustal szczegóły, uzyskaj zgodę właściciela i koordynuj przekazanie.' : 'Find a room or a replacement tenant in Poland. Discuss details, ask for landlord approval and coordinate the handover.';
     document.title = pageTitle;
 
     // Update canonical link

@@ -53,6 +53,70 @@ export const processLifecycleEvent = internalMutation({
           digestMaxMonthlyRent: undefined,
         });
       }
+      const ownedLeases = await ctx.db
+        .query('leases')
+        .withIndex('by_owner', (query) => query.eq('ownerId', args.subject))
+        .collect();
+      for (const lease of ownedLeases) {
+        if (!['PAUSED', 'TRANSFERRED', 'LEASED'].includes(lease.status)) {
+          await ctx.db.patch(lease._id, {
+            status: 'PAUSED',
+            isLocked: false,
+            lockedUntil: undefined,
+            lockedByUserId: undefined,
+            reservedByName: undefined,
+          });
+        }
+        const mappedListings = await ctx.db
+          .query('propertyListings')
+          .withIndex('by_legacy_lease', (query) => query.eq('legacyLeaseId', lease._id))
+          .collect();
+        for (const v2Listing of mappedListings) {
+          if (v2Listing.status === 'published') {
+            await ctx.db.patch(v2Listing._id, { status: 'paused', updatedAt: args.eventTimestamp });
+          }
+        }
+      }
+      const relationships = await ctx.db
+        .query('propertyRelationships')
+        .withIndex('by_user', (query) => query.eq('userId', args.subject))
+        .collect();
+      for (const rel of relationships) {
+        if (rel.status === 'active' || rel.status === 'pending') {
+          await ctx.db.patch(rel._id, {
+            status: 'revoked',
+            revokedAt: args.eventTimestamp,
+            updatedAt: args.eventTimestamp,
+          });
+        }
+      }
+      const pendingApplications = await ctx.db
+        .query('domainRecords')
+        .withIndex('by_owner', (query) => query.eq('kind', 'application').eq('ownerId', args.subject))
+        .collect();
+      for (const app of pendingApplications) {
+        if (app.data?.status === 'requested') {
+          await ctx.db.patch(app._id, {
+            data: {
+              ...app.data,
+              status: 'withdrawn',
+              reason: 'Account deleted',
+              updatedAt: args.eventTimestamp,
+            },
+          });
+        }
+      }
+      const issuedInvitations = await ctx.db
+        .query('domainRecords')
+        .withIndex('by_owner', (query) => query.eq('kind', 'invitation').eq('ownerId', args.subject))
+        .collect();
+      for (const invitation of issuedInvitations) {
+        if (!invitation.data?.acceptedAt && !invitation.data?.revokedAt) {
+          await ctx.db.patch(invitation._id, {
+            data: { ...invitation.data, revokedAt: args.eventTimestamp, status: 'revoked' },
+          });
+        }
+      }
     } else if (profile?.accountStatus === 'deleted') {
       outcome = 'ignored_deleted';
     } else if ((profile?.identityUpdatedAt || 0) > args.eventTimestamp) {

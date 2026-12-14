@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { convexTest } from 'convex-test';
 import schema from '../convex/schema';
-import { api } from '../convex/_generated/api';
+import { api, internal } from '../convex/_generated/api';
 import {
   RELOK8_LAUNCH_PRICING,
   grossBilledPerTenancyPLN,
@@ -36,6 +36,13 @@ describe('49 + 49 launch pricing', () => {
       moveInDate: '2027-01-01', leaseEndDate: '2027-06-30', amenities: [], images: [],
       landlordContactEmail: 'landlord@example.test',
       landlordContactPhone: '+48123456789',
+    });
+    const { token } = await owner.mutation(api.domain.write, {
+      operation: 'invitation',
+      input: { placeId: listingId, email: 'landlord@example.test', role: 'landlord', scheduleDelivery: false },
+    });
+    await landlord.mutation((internal as any).domain.acceptInvitationInternal, {
+      token, subject: 'landlord', email: 'landlord@example.test',
     });
     const applicationId = await applicant.mutation(api.workflow.request, {
       listingId, message: 'I would like to take over this tenancy.',

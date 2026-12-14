@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { convexTest } from 'convex-test';
 import schema from '../convex/schema';
-import { internal } from '../convex/_generated/api';
+import { api, internal } from '../convex/_generated/api';
 
 const modules = import.meta.glob('../convex/**/*.{ts,js}');
 
@@ -52,5 +52,67 @@ describe('signed Clerk lifecycle processing', () => {
     profile = await t.run((ctx) => ctx.db.query('profiles').withIndex('by_userId', (query) => query.eq('userId', 'user_123')).unique());
     expect(profile?.accountStatus).toBe('deleted');
     expect(profile?.email).toBeUndefined();
+  });
+
+  test('account deletion pauses owned listings and revokes pending invitations and applications', async () => {
+    const t = convexTest(schema, modules);
+    const owner = t.withIdentity({
+      subject: 'owner_del',
+      issuer: 'https://clerk.example.test',
+      name: 'Owner Delete',
+      email: 'owner_del@example.test',
+      emailVerified: true,
+    });
+    const applicant = t.withIdentity({
+      subject: 'app_del',
+      issuer: 'https://clerk.example.test',
+      name: 'Applicant Delete',
+      email: 'app_del@example.test',
+      emailVerified: true,
+    });
+    const listingId = await owner.mutation(api.leases.create, {
+      title: 'Room before delete',
+      address: 'Test Street 10',
+      city: 'Warsaw',
+      monthlyRent: 2100,
+      deposit: 2100,
+      roomType: 'Studio',
+      areaM2: 24,
+      moveInDate: '2027-01-01',
+      leaseEndDate: '2027-06-30',
+      amenities: [],
+      images: [],
+      landlordContactEmail: 'landlord@example.test',
+      landlordContactPhone: '+48123456789',
+    });
+    const appId = await applicant.mutation(api.workflow.request, {
+      listingId,
+      message: 'Applying before account deletion.',
+    });
+    await t.mutation((internal as any).propertyMigration.backfillLease, { leaseId: listingId });
+
+    await t.mutation((internal as any).clerkWebhooks.processLifecycleEvent, {
+      eventId: 'evt_del_applicant',
+      eventType: 'user.deleted',
+      eventTimestamp: 1_900_000_000_000,
+      subject: 'app_del',
+    });
+    const appDoc = (await t.run((ctx) => ctx.db.get(appId))) as { data?: Record<string, unknown> } | null;
+    expect(appDoc?.data).toMatchObject({ status: 'withdrawn', reason: 'Account deleted' });
+
+    await t.mutation((internal as any).clerkWebhooks.processLifecycleEvent, {
+      eventId: 'evt_del_owner',
+      eventType: 'user.deleted',
+      eventTimestamp: 1_900_000_000_100,
+      subject: 'owner_del',
+    });
+    const lease = await t.run((ctx) => ctx.db.get(listingId));
+    expect(lease?.status).toBe('PAUSED');
+    const v2Listings = await t.run((ctx) => ctx.db.query('propertyListings').withIndex('by_legacy_lease', (q) => q.eq('legacyLeaseId', listingId)).collect());
+    expect(v2Listings[0]?.status).toBe('paused');
+    const rels = await t.run((ctx) => ctx.db.query('propertyRelationships').withIndex('by_user', (q) => q.eq('userId', 'owner_del')).collect());
+    expect(rels[0]?.status).toBe('revoked');
+    const invites = await t.run((ctx) => ctx.db.query('domainRecords').withIndex('by_owner', (q) => q.eq('kind', 'invitation').eq('ownerId', 'owner_del')).collect());
+    expect(invites.every((inv) => inv.data?.status === 'revoked')).toBe(true);
   });
 });
