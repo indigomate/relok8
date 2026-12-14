@@ -281,3 +281,136 @@ export async function bindVerifiedLandlordToProperty(ctx: any, lease: any, landl
 
   return { propertyId };
 }
+
+
+/**
+ * Records a completed takeover as a new tenancy on the same permanent property.
+ * The outgoing tenancy and its parties are retained as ended history.
+ */
+export async function completePropertyDNATransfer(ctx: any, lease: any, incomingTenantId: string, now = Date.now()) {
+  await createPropertyDNAForLease(ctx, lease);
+  const mapping = await ctx.db
+    .query('legacyEntityMappings')
+    .withIndex('by_legacy', (q: any) => q.eq('legacyKind', 'lease').eq('legacyId', String(lease._id)))
+    .unique();
+  if (!mapping) throw new Error('Property DNA mapping is unavailable');
+  const propertyId = ctx.db.normalizeId('properties', mapping.targetId);
+  if (!propertyId) throw new Error('Property DNA record is unavailable');
+
+  const property = await ctx.db.get(propertyId);
+  if (!property) throw new Error('Property DNA record is unavailable');
+
+  const tenancies = await ctx.db
+    .query('tenancies')
+    .withIndex('by_legacy_lease', (q: any) => q.eq('legacyLeaseId', lease._id))
+    .collect();
+  const outgoing = tenancies
+    .filter((tenancy: any) => tenancy.status === 'current')
+    .sort((a: any, b: any) => b.createdAt - a.createdAt)[0];
+
+  if (outgoing) {
+    await ctx.db.patch(outgoing._id, { status: 'ended', updatedAt: now });
+    const outgoingParties = await ctx.db
+      .query('tenancyParties')
+      .withIndex('by_tenancy', (q: any) => q.eq('tenancyId', outgoing._id))
+      .collect();
+    for (const party of outgoingParties) {
+      if (party.status === 'active') {
+        await ctx.db.patch(party._id, { status: 'ended', validTo: now });
+      }
+    }
+  }
+
+  const incoming = await ctx.db.insert('tenancies', {
+    propertyId,
+    status: 'current',
+    startDate: lease.moveInDate,
+    endDate: lease.leaseEndDate,
+    rentMinor: minorUnits(lease.monthlyRent),
+    depositMinor: minorUnits(lease.deposit),
+    currency: 'PLN',
+    legacyLeaseId: lease._id,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  await ctx.db.insert('tenancyParties', {
+    tenancyId: incoming,
+    userId: incomingTenantId,
+    role: 'tenant',
+    status: 'active',
+    validFrom: now,
+    createdAt: now,
+  });
+
+  if (lease.landlordUserId) {
+    await ctx.db.insert('tenancyParties', {
+      tenancyId: incoming,
+      userId: lease.landlordUserId,
+      role: 'landlord',
+      status: 'active',
+      validFrom: now,
+      createdAt: now,
+    });
+  }
+
+  const tenantRelationship = await ctx.db
+    .query('propertyRelationships')
+    .withIndex('by_property_user_type', (q: any) =>
+      q.eq('propertyId', propertyId).eq('userId', incomingTenantId).eq('relationshipType', 'tenant'))
+    .unique();
+  if (tenantRelationship) {
+    await ctx.db.patch(tenantRelationship._id, {
+      status: 'active',
+      permissions: [...tenantPermissions],
+      authorizationSource: 'tenancy',
+      validFrom: now,
+      validTo: undefined,
+      revokedAt: undefined,
+      updatedAt: now,
+    });
+  } else {
+    await ctx.db.insert('propertyRelationships', {
+      propertyId,
+      userId: incomingTenantId,
+      relationshipType: 'tenant',
+      status: 'active',
+      permissions: [...tenantPermissions],
+      authorizationSource: 'tenancy',
+      legacyLeaseId: lease._id,
+      validFrom: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const listings = await ctx.db
+    .query('propertyListings')
+    .withIndex('by_legacy_lease', (q: any) => q.eq('legacyLeaseId', lease._id))
+    .collect();
+  for (const listing of listings) {
+    await ctx.db.patch(listing._id, {
+      tenancyId: incoming,
+      status: 'closed',
+      updatedAt: now,
+    });
+  }
+
+  await ctx.db.insert('auditEvents', {
+    eventId: crypto.randomUUID(),
+    actorId: incomingTenantId,
+    action: 'property_tenancy_transferred',
+    resourceType: 'property',
+    resourceId: String(propertyId),
+    source: 'takeover_workflow',
+    metadata: {
+      legacyLeaseId: String(lease._id),
+      outgoingTenancyId: outgoing ? String(outgoing._id) : null,
+      incomingTenancyId: String(incoming),
+      incomingTenantId,
+    },
+    createdAt: now,
+  });
+
+  return { propertyId, outgoingTenancyId: outgoing?._id ?? null, incomingTenancyId: incoming };
+}
