@@ -173,6 +173,24 @@ describe("new housing journeys", () => {
       (await a.query(api.workflow.activity, {}))[0].applications[0].status,
     ).toBe("completed");
     expect(await t.query(api.leases.get, {})).toEqual([]);
+    const mappings = await t.run((ctx) => ctx.db.query('legacyEntityMappings').collect());
+    const properties = await t.run((ctx) => ctx.db.query('properties').collect());
+    const tenancies = await t.run((ctx) => ctx.db.query('tenancies').collect());
+    const propertyListings = await t.run((ctx) => ctx.db.query('propertyListings').collect());
+    const parties = await t.run((ctx) => ctx.db.query('tenancyParties').collect());
+    expect(mappings).toHaveLength(1);
+    expect(properties).toHaveLength(1);
+    expect(tenancies.map((tenancy) => tenancy.status).sort()).toEqual(['current', 'ended']);
+    const currentTenancy = tenancies.find((tenancy) => tenancy.status === 'current');
+    const endedTenancy = tenancies.find((tenancy) => tenancy.status === 'ended');
+    expect(currentTenancy?.propertyId).toBe(properties[0]._id);
+    expect(endedTenancy?.propertyId).toBe(properties[0]._id);
+    expect(propertyListings).toHaveLength(1);
+    expect(propertyListings[0]).toMatchObject({ propertyId: properties[0]._id, tenancyId: currentTenancy?._id, status: 'closed' });
+    expect(parties.filter((party) => party.tenancyId === endedTenancy?._id).every((party) => party.status === 'ended')).toBe(true);
+    expect(parties.filter((party) => party.tenancyId === currentTenancy?._id).map((party) => party.userId).sort()).toEqual(['a', 'landlord']);
+    const reconciliation = await t.query((internal as any).propertyMigration.reconcileLease, { leaseId: (await t.run((ctx) => ctx.db.query('leases').first()))!._id });
+    expect(reconciliation).toMatchObject({ mapped: true, differences: [] });
     const deliveries = await t.run((ctx) => ctx.db.query("emailDeliveries").collect());
     expect(deliveries.filter((delivery) => delivery.template === "takeover_approved")).toHaveLength(3);
     expect(deliveries.filter((delivery) => delivery.template === "handover_action")).toHaveLength(16);
