@@ -1,30 +1,13 @@
 import { internalMutation, internalQuery } from './_generated/server';
 import { v } from 'convex/values';
 import {
-  PROPERTY_MIGRATION_VERSION,
   addressFingerprint,
   legacyLeaseSourceHash,
   legacyListingStatus,
   legacyTenancyStatus,
   minorUnits,
 } from './lib/propertyIdentity';
-
-const tenantPermissions = [
-  'view_property',
-  'edit_property',
-  'manage_listing',
-  'view_applications',
-  'view_tenancy',
-  'manage_handover',
-] as const;
-const landlordPermissions = [
-  'view_property',
-  'view_applications',
-  'decide_applications',
-  'view_tenancy',
-  'manage_handover',
-  'manage_relationships',
-] as const;
+import { createPropertyDNAForLease } from './lib/propertyWrite';
 
 async function legacyLease(ctx: any, leaseId: any) {
   const lease = await ctx.db.get(leaseId);
@@ -40,163 +23,152 @@ function warningsFor(lease: any): string[] {
   return warnings;
 }
 
-export const previewLease = internalQuery({
-  args: { leaseId: v.id('leases') },
-  handler: async (ctx, args) => {
-    const lease = await legacyLease(ctx, args.leaseId);
-    const prior = await ctx.db
-      .query('legacyEntityMappings')
-      .withIndex('by_legacy', (query: any) => query.eq('legacyKind', 'lease').eq('legacyId', String(lease._id)))
-      .unique();
-    return {
-      alreadyMapped: Boolean(prior),
-      legacyId: String(lease._id),
-      proposed: {
-        kind: 'rental_unit',
-        city: lease.city,
-        countryCode: 'PL',
-        title: lease.title,
-        listingStatus: legacyListingStatus(lease.status),
-        tenancyStatus: legacyTenancyStatus(lease),
-        rentMinor: minorUnits(lease.monthlyRent),
-        depositMinor: minorUnits(lease.deposit),
-      },
-      warnings: warningsFor(lease),
-    };
-  },
-});
-
-export const backfillLease = internalMutation({
-  args: { leaseId: v.id('leases') },
-  handler: async (ctx, args) => {
-    const lease = await legacyLease(ctx, args.leaseId);
-    const legacyId = String(lease._id);
-    const prior = await ctx.db
-      .query('legacyEntityMappings')
-      .withIndex('by_legacy', (query: any) => query.eq('legacyKind', 'lease').eq('legacyId', legacyId))
-      .unique();
-    if (prior) return { created: false, propertyId: prior.targetId, status: prior.status };
-
-    const now = Date.now();
-    const warnings = warningsFor(lease);
+async function previewLegacyLease(ctx: any, lease: any) {
+  const prior = await ctx.db
+    .query('legacyEntityMappings')
+    .withIndex('by_legacy', (query: any) => query.eq('legacyKind', 'lease').eq('legacyId', String(lease._id)))
+    .unique();
+  const warnings = warningsFor(lease);
+  if (!prior) {
     const fingerprint = await addressFingerprint('PL', lease.city, lease.address);
     const possibleDuplicates = await ctx.db
       .query('properties')
       .withIndex('by_address_fingerprint', (query: any) => query.eq('addressFingerprint', fingerprint))
       .collect();
     if (possibleDuplicates.length) warnings.push('possible_duplicate_address');
-
-    const propertyId = await ctx.db.insert('properties', {
-      publicRef: `R8-${crypto.randomUUID()}`,
+  }
+  return {
+    alreadyMapped: Boolean(prior),
+    legacyId: String(lease._id),
+    proposed: {
       kind: 'rental_unit',
-      countryCode: 'PL',
       city: lease.city,
-      addressLine1: lease.address,
-      addressFingerprint: fingerprint,
-      status: possibleDuplicates.length ? 'conflict' : 'active',
-      verificationStatus: 'unverified',
-      legacyLeaseId: lease._id,
-      createdBy: lease.ownerId || 'legacy-migration',
-      createdAt: now,
-      updatedAt: now,
-    });
-    const tenancyStatus = legacyTenancyStatus(lease);
-    const tenancyId = await ctx.db.insert('tenancies', {
-      propertyId,
-      status: tenancyStatus,
-      startDate: lease.moveInDate,
-      endDate: lease.leaseEndDate,
-      rentMinor: minorUnits(lease.monthlyRent),
-      depositMinor: minorUnits(lease.deposit),
-      currency: 'PLN',
-      legacyLeaseId: lease._id,
-      createdAt: now,
-      updatedAt: now,
-    });
-    if (lease.ownerId) {
-      await ctx.db.insert('tenancyParties', {
-        tenancyId,
-        userId: lease.ownerId,
-        role: 'tenant',
-        status: tenancyStatus === 'current' ? 'active' : 'ended',
-        validFrom: now,
-        ...(tenancyStatus === 'ended' ? { validTo: now } : {}),
-        createdAt: now,
-      });
-      await ctx.db.insert('propertyRelationships', {
-        propertyId,
-        userId: lease.ownerId,
-        relationshipType: 'tenant',
-        status: tenancyStatus === 'current' ? 'active' : 'revoked',
-        permissions: [...tenantPermissions],
-        authorizationSource: 'legacy',
-        legacyLeaseId: lease._id,
-        validFrom: now,
-        ...(tenancyStatus === 'ended' ? { validTo: now, revokedAt: now } : {}),
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
-    if (lease.landlordUserId) {
-      await ctx.db.insert('tenancyParties', {
-        tenancyId,
-        userId: lease.landlordUserId,
-        role: 'landlord',
-        status: 'active',
-        validFrom: now,
-        createdAt: now,
-      });
-      await ctx.db.insert('propertyRelationships', {
-        propertyId,
-        userId: lease.landlordUserId,
-        relationshipType: 'landlord',
-        status: 'active',
-        permissions: [...landlordPermissions],
-        authorizationSource: 'legacy',
-        legacyLeaseId: lease._id,
-        validFrom: now,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
-    const listingId = await ctx.db.insert('propertyListings', {
-      propertyId,
-      tenancyId,
-      publisherUserId: lease.ownerId || 'legacy-migration',
-      status: legacyListingStatus(lease.status),
+      countryCode: 'PL',
       title: lease.title,
-      availableFrom: lease.moveInDate,
+      listingStatus: legacyListingStatus(lease.status),
+      tenancyStatus: legacyTenancyStatus(lease),
       rentMinor: minorUnits(lease.monthlyRent),
       depositMinor: minorUnits(lease.deposit),
-      currency: 'PLN',
-      photos: lease.images || [],
-      legacyLeaseId: lease._id,
-      createdAt: now,
-      updatedAt: now,
-    });
-    const mappingStatus = warnings.length ? 'needs_review' : 'mapped';
-    await ctx.db.insert('legacyEntityMappings', {
-      legacyKind: 'lease',
-      legacyId,
-      targetKind: 'property',
-      targetId: String(propertyId),
-      migrationVersion: PROPERTY_MIGRATION_VERSION,
-      sourceHash: await legacyLeaseSourceHash(lease),
-      status: mappingStatus,
-      notes: warnings,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await ctx.db.insert('auditEvents', {
-      eventId: crypto.randomUUID(),
-      action: 'legacy_lease_backfilled',
-      resourceType: 'property',
-      resourceId: String(propertyId),
-      source: 'property_migration_v1',
-      metadata: { legacyLeaseId: legacyId, tenancyId: String(tenancyId), listingId: String(listingId), warnings },
-      createdAt: now,
-    });
-    return { created: true, propertyId, tenancyId, listingId, status: mappingStatus, warnings };
+    },
+    warnings: prior ? (prior.notes || []) : warnings,
+    mappingStatus: prior?.status || null,
+  };
+}
+
+export const previewLease = internalQuery({
+  args: { leaseId: v.id('leases') },
+  handler: async (ctx, args) => previewLegacyLease(ctx, await legacyLease(ctx, args.leaseId)),
+});
+
+export const backfillLease = internalMutation({
+  args: { leaseId: v.id('leases') },
+  handler: async (ctx, args) => {
+    const lease = await legacyLease(ctx, args.leaseId);
+    const result = await createPropertyDNAForLease(ctx, lease);
+    return {
+      ...result,
+      propertyId: result.created ? result.propertyId : String(result.propertyId),
+    };
+  },
+});
+
+/**
+ * Processes one bounded page of legacy leases. Call repeatedly with the same
+ * migrationKey/version/mode until status is completed. Each page is one atomic
+ * Convex transaction; a failed page rolls back and can be retried safely.
+ *
+ * Use separate migration keys for dry-run and write runs, for example:
+ * property-dna-v1-dry-run and property-dna-v1-write.
+ */
+export const backfillBatch = internalMutation({
+  args: {
+    migrationKey: v.string(),
+    version: v.number(),
+    mode: v.union(v.literal('dry_run'), v.literal('write')),
+    batchSize: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const batchSize = args.batchSize ?? 50;
+    if (!args.migrationKey.trim() || args.migrationKey.length > 100) throw new Error('Invalid migration key');
+    if (!Number.isInteger(args.version) || args.version < 1) throw new Error('Invalid migration version');
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 100) throw new Error('Batch size must be between 1 and 100');
+
+    const existing = await ctx.db
+      .query('migrationRuns')
+      .withIndex('by_key_version', (query: any) => query.eq('migrationKey', args.migrationKey).eq('version', args.version))
+      .unique();
+    if (existing && existing.mode !== args.mode) throw new Error('Use a separate migration key for each mode');
+    if (existing?.status === 'completed') {
+      return {
+        alreadyCompleted: true,
+        status: existing.status,
+        processed: existing.processed,
+        needsReview: existing.needsReview,
+        failed: existing.failed,
+      };
+    }
+
+    const cursor = existing?.checkpoint ?? null;
+    const page = await ctx.db.query('leases').order('asc').paginate({ numItems: batchSize, cursor });
+    let batchNeedsReview = 0;
+    let created = 0;
+    let alreadyMapped = 0;
+
+    for (const lease of page.page) {
+      if (args.mode === 'dry_run') {
+        const preview = await previewLegacyLease(ctx, lease);
+        if (preview.warnings.length) batchNeedsReview += 1;
+        if (preview.alreadyMapped) alreadyMapped += 1;
+      } else {
+        const result = await createPropertyDNAForLease(ctx, lease);
+        if (result.created) created += 1;
+        else alreadyMapped += 1;
+        if (result.status === 'needs_review') batchNeedsReview += 1;
+      }
+    }
+
+    const now = Date.now();
+    const processed = (existing?.processed || 0) + page.page.length;
+    const needsReview = (existing?.needsReview || 0) + batchNeedsReview;
+    const nextStatus = page.isDone ? 'completed' : 'running';
+    const checkpoint = page.isDone ? undefined : page.continueCursor;
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        status: nextStatus,
+        processed,
+        needsReview,
+        checkpoint,
+        updatedAt: now,
+        ...(page.isDone ? { completedAt: now } : {}),
+      });
+    } else {
+      await ctx.db.insert('migrationRuns', {
+        migrationKey: args.migrationKey,
+        version: args.version,
+        mode: args.mode,
+        status: nextStatus,
+        processed,
+        needsReview,
+        failed: 0,
+        checkpoint,
+        startedAt: now,
+        updatedAt: now,
+        ...(page.isDone ? { completedAt: now } : {}),
+      });
+    }
+
+    return {
+      alreadyCompleted: false,
+      status: nextStatus,
+      mode: args.mode,
+      processed,
+      batchProcessed: page.page.length,
+      created,
+      alreadyMapped,
+      needsReview,
+      failed: existing?.failed || 0,
+      hasMore: !page.isDone,
+    };
   },
 });
 
