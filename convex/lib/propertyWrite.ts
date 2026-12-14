@@ -248,6 +248,11 @@ export async function bindVerifiedLandlordToProperty(ctx: any, lease: any, landl
     .filter((tenancy: any) => tenancy.status === 'current')
     .sort((a: any, b: any) => b.createdAt - a.createdAt)[0];
 
+  await ctx.db.patch(resolvedMapping._id, {
+    sourceHash: await legacyLeaseSourceHash({ ...lease, landlordUserId }),
+    updatedAt: now,
+  });
+
   if (currentTenancy) {
     const party = await ctx.db
       .query('tenancyParties')
@@ -317,6 +322,21 @@ export async function completePropertyDNATransfer(ctx: any, lease: any, incoming
     for (const party of outgoingParties) {
       if (party.status === 'active') {
         await ctx.db.patch(party._id, { status: 'ended', validTo: now });
+      }
+      if (party.role === 'tenant') {
+        const relationship = await ctx.db
+          .query('propertyRelationships')
+          .withIndex('by_property_user_type', (q: any) =>
+            q.eq('propertyId', propertyId).eq('userId', party.userId).eq('relationshipType', 'tenant'))
+          .unique();
+        if (relationship) {
+          await ctx.db.patch(relationship._id, {
+            status: 'revoked',
+            validTo: now,
+            revokedAt: now,
+            updatedAt: now,
+          });
+        }
       }
     }
   }
