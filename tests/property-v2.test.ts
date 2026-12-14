@@ -37,6 +37,56 @@ function insertLegacyLease(t: ReturnType<typeof convexTest>, ownerId: string, ov
 }
 
 describe('Property V2 additive migration', () => {
+  test('runs resumable dry-run and write batches without duplicate Property DNA records', async () => {
+    const t = convexTest(schema, modules);
+    const firstLease = await insertLegacyLease(t, 'batch-owner-1');
+    const secondLease = await insertLegacyLease(t, 'batch-owner-2', { address: 'Different Street 12/3' });
+
+    const dryFirst = await t.mutation((internal as any).propertyMigration.backfillBatch, {
+      migrationKey: 'property-dna-v1-dry-run',
+      version: 1,
+      mode: 'dry_run',
+      batchSize: 1,
+    });
+    expect(dryFirst).toMatchObject({ status: 'running', processed: 1, batchProcessed: 1, hasMore: true });
+    expect(await t.run((ctx) => ctx.db.query('properties').collect())).toHaveLength(0);
+
+    const drySecond = await t.mutation((internal as any).propertyMigration.backfillBatch, {
+      migrationKey: 'property-dna-v1-dry-run',
+      version: 1,
+      mode: 'dry_run',
+      batchSize: 1,
+    });
+    expect(drySecond).toMatchObject({ status: 'completed', processed: 2, batchProcessed: 1, hasMore: false });
+    expect(await t.run((ctx) => ctx.db.query('properties').collect())).toHaveLength(0);
+
+    const writeFirst = await t.mutation((internal as any).propertyMigration.backfillBatch, {
+      migrationKey: 'property-dna-v1-write',
+      version: 1,
+      mode: 'write',
+      batchSize: 1,
+    });
+    expect(writeFirst).toMatchObject({ status: 'running', processed: 1, created: 1, hasMore: true });
+
+    const writeSecond = await t.mutation((internal as any).propertyMigration.backfillBatch, {
+      migrationKey: 'property-dna-v1-write',
+      version: 1,
+      mode: 'write',
+      batchSize: 1,
+    });
+    expect(writeSecond).toMatchObject({ status: 'completed', processed: 2, created: 1, hasMore: false });
+    expect(await t.run((ctx) => ctx.db.query('properties').collect())).toHaveLength(2);
+    expect(await t.mutation((internal as any).propertyMigration.backfillBatch, {
+      migrationKey: 'property-dna-v1-write',
+      version: 1,
+      mode: 'write',
+      batchSize: 1,
+    })).toMatchObject({ alreadyCompleted: true, processed: 2 });
+    expect(await t.run((ctx) => ctx.db.query('legacyEntityMappings').collect())).toHaveLength(2);
+    expect(await t.query((internal as any).propertyMigration.reconcileLease, { leaseId: firstLease })).toMatchObject({ mapped: true, differences: [] });
+    expect(await t.query((internal as any).propertyMigration.reconcileLease, { leaseId: secondLease })).toMatchObject({ mapped: true, differences: [] });
+  });
+
   test('new lease creation atomically dual-writes permanent property, tenancy, listing, mapping, and audit records', async () => {
     const t = convexTest(schema, modules);
     const owner = t.withIdentity(identity('new-owner'));
