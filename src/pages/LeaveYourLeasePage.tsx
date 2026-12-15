@@ -84,7 +84,7 @@ export const LeaveYourLeasePage: React.FC<LeaveYourLeasePageProps> = ({
             {
               step: '4',
               title: locale === 'pl' ? 'Zwrot kaucji' : 'Deposit Return',
-              desc: locale === 'pl' ? 'Nowy najemca przekazuje Ci kaucję w dniu protokołu zdawczo-odbiorczego. Zero kar.' : 'The incoming tenant reimburses your deposit upon protocol inspection handover. Zero fees lost.'
+              desc: locale === 'pl' ? 'Nowy najemca lub właściciel rozlicza kaucję w dniu protokołu zdawczo-odbiorczego. Zero kar umownych.' : 'Deposit return is settled directly or via landlord upon protocol handover inspection. Zero contract penalties.'
             }
           ].map((item, idx) => (
             <div key={idx} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">

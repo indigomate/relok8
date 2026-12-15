@@ -43,6 +43,17 @@ export const CompanyOnloPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) =
 
       <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+          {/* Answer-First GEO Definition */}
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-6 text-slate-800 space-y-2">
+            <h2 className="text-xs font-mono font-bold text-indigo-900 uppercase tracking-wide">
+              {pl ? 'Czym jest Onlo AI?' : 'What is Onlo AI?'}
+            </h2>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {pl
+                ? 'Onlo to inteligentny asystent kontekstowy zintegrowany z platformą Relok8. Zamiast generować ogólnikowe odpowiedzi, Onlo bazuje na parametrach konkretnego lokalu, terminach umowy oraz polskich przepisach meldunkowych i procedurze cesji (art. 680 K.c.).'
+                : 'Onlo is a context-aware AI assistant embedded directly within Relok8. Grounded in verified property attributes, lease timelines, and Polish municipal regulations, Onlo guides tenants and landlords through compliant rental operations without legal hallucinations.'}
+            </p>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-5">
               <h2 className="font-[var(--font-display)] text-2xl sm:text-3xl font-semibold text-slate-900">

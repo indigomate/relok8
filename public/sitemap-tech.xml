@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
-  <!-- Dedicated sitemap prepared for https://relok8.tech (kept separate from relok8.online/sitemap.xml) -->
   <url>
     <loc>https://relok8.tech/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://relok8.tech/" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/pl</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -14,77 +21,160 @@
     <loc>https://relok8.tech/vision</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/vision" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/vision" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/pl/vision</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/vision" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/vision" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://relok8.tech/platform</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://relok8.tech/platform/property-dna</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/property-dna" />
-    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/property-dna" />
+    <loc>https://relok8.tech/pl/platform</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/property-dna</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/property-dna" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/property-dna" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://relok8.tech/platform/tenant-os</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/tenant-os" />
-    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/tenant-os" />
+    <loc>https://relok8.tech/pl/property-dna</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/property-dna" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/property-dna" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://relok8.tech/platform/landlord-os</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/landlord-os" />
-    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/landlord-os" />
+    <loc>https://relok8.tech/tenant-os</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/tenant-os" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/tenant-os" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://relok8.tech/platform/onlo</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/onlo" />
-    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/onlo" />
+    <loc>https://relok8.tech/pl/tenant-os</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/tenant-os" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/tenant-os" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://relok8.tech/platform/payments</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/payments" />
-    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/payments" />
+    <loc>https://relok8.tech/landlord-os</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/landlord-os" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/landlord-os" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/pl/landlord-os</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/landlord-os" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/landlord-os" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/onlo</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/onlo" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/onlo" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/pl/onlo</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/onlo" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/onlo" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/payments</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/payments" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/payments" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/pl/payments</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/payments" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/payments" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://relok8.tech/technology</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/technology" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/technology" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.85</priority>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://relok8.tech/developers</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/developers" />
-    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/developers" />
-    <changefreq>weekly</changefreq>
+    <loc>https://relok8.tech/pl/technology</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/technology" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/technology" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://relok8.tech/about</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/about" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/about" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/pl/about</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/about" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/about" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://relok8.tech/contact</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/contact" />
     <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/contact" />
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/pl/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/contact" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/contact" />
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
 </urlset>

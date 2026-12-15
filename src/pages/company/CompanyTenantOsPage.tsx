@@ -43,6 +43,17 @@ export const CompanyTenantOsPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale 
 
       <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+          {/* Answer-First GEO Definition */}
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-6 text-slate-800 space-y-2">
+            <h2 className="text-xs font-mono font-bold text-indigo-900 uppercase tracking-wide">
+              {pl ? 'Czym jest Tenant OS?' : 'What is Tenant OS?'}
+            </h2>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {pl
+                ? 'Tenant OS (relok8.io) to system operacyjny dla codziennego życia w wynajmowanym lokalu. Pozwala najemcy zarządzać umową, usterkami, opłatami i formalnościami meldunkowymi w jednym miejscu, a w razie konieczności przeprowadzki — płynnie uruchomić bezpieczną procedurę cesji najmu.'
+                : 'Tenant OS (relok8.io) is an operating system for everyday residential renting. It provides tenants with a unified workspace to manage active lease terms, maintenance requests, payment tracking, and meldunek registration, with seamless one-click initiation of a lease takeover when relocating early.'}
+            </p>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5 space-y-5">
               <h2 className="font-[var(--font-display)] text-2xl sm:text-3xl font-semibold text-slate-900">

@@ -1,0 +1,1102 @@
+# RELOK8.TECH — COMPLETE CORPORATE WEBSITE REBUILD
+## Design, Architecture, Content, User Experience, Engineering and Quality Assurance
+
+Act as a principal product designer, senior UX/UI architect, brand strategist, corporate website designer, senior React/TypeScript engineer, frontend architect and quality assurance engineer.
+
+Your assignment is to transform the entire Relok8 corporate website experience into a polished, premium, production-quality technology company website.
+
+This is a full website quality and implementation project.
+
+Do not simply redesign the homepage.
+
+Do not just change colours, fonts or section spacing.
+
+Audit and improve the complete corporate website, including every page, navigation element, layout, component, interaction, content section, responsive breakpoint, footer, CTA, route and technical implementation.
+
+You must implement the improvements in the existing project.
+
+Your final result should look and function like a carefully designed, professionally engineered technology company website.
+
+---
+
+# PART 1 — UNDERSTAND THE COMPANY
+
+Before writing or designing anything, understand Relok8.
+
+Relok8 is building digital infrastructure for the rental lifecycle.
+
+The company is not simply building:
+- A student accommodation website.
+- A property listing platform.
+- A traditional estate agency.
+- A generic property management application.
+- A marketplace exclusively for foreigners.
+
+The marketplace is an important starting point, but the wider vision is to connect properties, people, tenancies and rental operations through a persistent digital infrastructure layer.
+
+The initial market is Poland, with Lublin serving as the initial validation market. The longer-term ambition is to expand across Poland, Europe and eventually internationally.
+
+The corporate website must communicate the full ambition without pretending that every planned product is already operational.
+
+## The platform architecture
+
+Understand these product areas before designing the website.
+
+### 1. Property DNA
+
+The foundational layer of Relok8.
+
+Property DNA gives a physical property a persistent digital identity.
+
+Instead of treating every rental advertisement as a disconnected, temporary listing, Relok8 is building a structured property record that can persist across different tenancies.
+
+The record can support continuity of property information and authorized relationships over time.
+
+Important principles:
+- A property should have a continuing identity.
+- Its information should become more useful over time.
+- Verified information should be distinguishable from unverified information.
+- Access should be permission-based.
+- Tenant-specific private information must remain private.
+- A new tenant must not inherit another tenant's private documents, communications or financial history.
+
+This concept must be explained clearly and visually.
+
+### 2. Tenant OS
+
+A dedicated tenant workspace built around a tenant's relationship with their home.
+
+Its intended direction includes:
+- My Place.
+- Property information.
+- Tenancy details.
+- Documents.
+- Maintenance.
+- Communications.
+- Housing-related activity.
+- Relevant AI assistance.
+
+Describe only capabilities that are actually implemented as available today.
+
+### 3. Landlord OS
+
+The landlord and property operations environment.
+
+Its intended direction includes:
+- Property portfolio information.
+- Property DNA.
+- Tenant relationships.
+- Tenancy operations.
+- Rental administration.
+- Maintenance coordination.
+- Property-related services.
+
+Clearly distinguish available functionality from the planned operating system.
+
+### 4. Onlo AI
+
+Relok8's planned AI assistant for rental and property operations.
+
+Its intended direction is to help users understand their housing information and manage relevant property-related activities.
+
+Do not invent integrations, automated actions or functionality.
+
+### 5. Relok8 Pay
+
+Relok8's planned rent and payment infrastructure.
+
+Explain its strategic place in the platform architecture without claiming proprietary payment processing, rent protection, insurance or other financial services are already available unless the implementation proves this.
+
+---
+
+# PART 2 — NON-NEGOTIABLE BRAND IDENTITY
+
+Use Relok8's established visual identity.
+
+## Approved colours
+
+- Midnight Navy: `#111827`
+- White: `#FFFFFF`
+- Indigo: `#6366F1`
+- Violet: `#A78BFA`
+- Coral: `#FF716D`
+
+Preserve the established Relok8 signature gradient and official logo assets.
+
+The website should feel:
+- Premium.
+- Modern.
+- International.
+- Technologically sophisticated.
+- Professional.
+- Trustworthy.
+- Minimal but expressive.
+- Confident without being loud.
+- Ambitious without looking unrealistic.
+
+Do not:
+- Change the Relok8 logo.
+- Create an alternative company identity.
+- Introduce unrelated colour palettes.
+- Use Uvali's green or mint colours.
+- Import Uvali's logo, content or assets.
+- Replace Relok8's established typography without a justified reason and approval.
+- Turn the website into a generic real-estate template.
+
+Use the actual existing brand assets and design tokens.
+
+Inspect `docs/design-system/FOUNDATIONS.md` and the existing brand-related source files before making changes.
+
+---
+
+# PART 3 — UVALI DESIGN REFERENCE
+
+Use the Uvali website as a visual and interaction reference.
+
+Repository:
+`https://github.com/indigomate/uvali`
+
+Reference screenshots, where available:
+- `screenshots/uvali-desktop.png`
+- `screenshots/uvali-mobile.png`
+
+Use the following design principles:
+
+1. Cinematic, confident hero sections.
+2. Large editorial display typography.
+3. Strong visual hierarchy.
+4. Rounded, premium navigation.
+5. Layered product illustrations and device mockups.
+6. Alternating dark and light editorial sections.
+7. Generous whitespace.
+8. Small uppercase section labels.
+9. Numbered content sections where appropriate.
+10. Rounded cards with controlled visual depth.
+11. Strong company-story sections.
+12. Clear feature and platform architecture presentations.
+13. Purposeful motion and subtle transitions.
+14. Carefully composed responsive layouts.
+15. Strong CTA and footer experiences.
+
+However, translate these principles into Relok8's identity.
+
+For Relok8:
+- Use navy, white, indigo, violet and coral.
+- Use Property DNA-inspired visual language.
+- Use architectural outlines, floorplan geometry, property records, connected data points and structured property information.
+- Use real Relok8 product interfaces where they exist.
+- Use original visual compositions where actual product screenshots do not exist.
+
+Do not copy Uvali's green palette, Africa map imagery, company story, logo or product identity.
+
+If you cannot access the private Uvali repository, continue using the design principles above. Do not pretend to have inspected files that are unavailable.
+
+---
+
+# PART 4 — AUDIT THE EXISTING IMPLEMENTATION
+
+Before changing the code, inspect the current project.
+
+The existing project uses a React, Vite and TypeScript architecture with existing routing and application services.
+
+Preserve the current stack.
+
+Inspect:
+
+- `src/App.tsx`
+- `src/utils/router.ts`
+- `src/components/`
+- `src/pages/`
+- `src/index.css`
+- Existing design-system documentation.
+- Existing logo and image assets.
+- Existing corporate pages and routes.
+- Existing metadata and SEO implementation.
+- Existing shared components.
+- Existing navigation and footer.
+- Existing mobile navigation.
+- Existing domain configuration.
+- Existing application integrations.
+
+Do not assume the previous implementation is complete or that the source tree has remained unchanged.
+
+Create an audit document:
+
+`docs/company/RELOK8-TECH-COMPANY-WEBSITE-AUDIT.md`
+
+Identify:
+- Existing pages.
+- Missing pages.
+- Incomplete pages.
+- Duplicate components.
+- Inconsistent layouts.
+- Visual problems.
+- Content problems.
+- Broken interactions.
+- Responsive problems.
+- Technical debt.
+- Accessibility problems.
+- SEO problems.
+- Missing states.
+- Routes that need attention.
+
+After the audit, proceed to implementation.
+
+Do not stop after generating the audit.
+
+---
+
+# PART 5 — BUILD THE COMPLETE WEBSITE ARCHITECTURE
+
+The corporate website must have a clear, coherent information architecture.
+
+Use the existing `/company` route structure while the separate `.tech` domain is not yet verified.
+
+If `.tech` is already correctly mapped, use its root as the corporate homepage.
+
+The desired page structure is:
+
+## Core pages
+
+`/company` — Home
+
+`/company/vision` — Vision
+
+`/company/platform` — Platform overview
+
+`/company/platform/property-dna` — Property DNA
+
+`/company/platform/tenant-os` — Tenant OS
+
+`/company/platform/landlord-os` — Landlord OS
+
+`/company/platform/onlo` — Onlo AI
+
+`/company/platform/payments` — Relok8 Pay
+
+`/company/technology` — Technology
+
+`/company/about` — About Relok8
+
+`/company/contact` — Contact
+
+Optional:
+
+`/company/insights` — Insights and articles.
+
+Only implement Insights if there is a real content structure and meaningful material. Do not fill it with fabricated articles.
+
+Every route must be implemented, navigable and visually complete.
+
+No dead links.
+
+No empty pages.
+
+No placeholder text.
+
+No generic "Coming soon" pages where a proper explanation can be provided.
+
+If a feature is planned, explain its intended purpose honestly.
+
+---
+
+# PART 6 — DESIGN THE GLOBAL NAVIGATION
+
+Build a premium corporate navigation system.
+
+It should be independent of the marketplace navigation.
+
+Suggested structure:
+
+- Relok8 logo.
+- Vision.
+- Platform.
+- Technology.
+- About.
+- Contact.
+- Primary CTA.
+
+The Platform navigation should expose the relevant product pages in a well-organized dropdown or mega-menu.
+
+The mega-menu should include:
+- Property DNA.
+- Tenant OS.
+- Landlord OS.
+- Onlo AI.
+- Relok8 Pay.
+
+Use concise descriptions to help visitors understand each product.
+
+Navigation requirements:
+- Desktop navigation must be balanced and elegant.
+- Mobile navigation must be fully usable.
+- Menus must open and close correctly.
+- Keyboard navigation must work.
+- Focus states must be visible.
+- Menus must not overflow the screen.
+- Active routes must be visually identifiable.
+- CTAs must have clear destinations.
+- Scrolling must not cause layout instability.
+
+Use a restrained sticky navigation treatment if it improves the experience.
+
+Do not make the header excessively tall.
+
+---
+
+# PART 7 — BUILD THE HOMEPAGE PROPERLY
+
+The homepage is the most important corporate page.
+
+It must tell a complete story, not just display a large headline and several feature cards.
+
+Build it as a carefully composed narrative.
+
+## Section 1 — Hero
+
+Create a cinematic hero section.
+
+It should immediately communicate that Relok8 is building infrastructure for the rental lifecycle.
+
+Suggested messaging direction:
+
+**The rental lifecycle needs more than a listing.**
+
+Supporting direction:
+
+Relok8 is building the digital infrastructure that connects people, properties and rental operations — beginning with how a home is discovered and extending into how its information and tenancy relationships are managed over time.
+
+You may improve this wording.
+
+The hero must have:
+- Strong typography.
+- A clear primary message.
+- Short supporting copy.
+- A primary CTA.
+- A secondary CTA.
+- A compelling original visual composition.
+
+Potential CTAs:
+- Explore the platform.
+- Discover Property DNA.
+- Explore homes.
+
+Do not overload the hero with multiple badges and decorative elements.
+
+## Section 2 — The problem
+
+Explain the fragmentation in the rental lifecycle.
+
+Discuss the disconnect between:
+- Property advertisements.
+- Property information.
+- Tenant records.
+- Landlord records.
+- Tenancy transitions.
+- Rental administration.
+- Payment-related processes.
+
+Explain the problem in a clear, visual and commercially understandable way.
+
+Do not invent market statistics.
+
+## Section 3 — The Relok8 approach
+
+Introduce the idea of connecting the rental lifecycle through a persistent property identity and connected operating environments.
+
+Show how the platform architecture fits together.
+
+This section should make the Relok8 proposition understandable without requiring visitors to read every product page.
+
+## Section 4 — Property DNA
+
+Make Property DNA the central architectural concept.
+
+Explain:
+- What it is.
+- Why it matters.
+- How it differs from a temporary property listing.
+- How information can persist over time.
+- How different authorized relationships can connect to it.
+- Why privacy and verification matter.
+
+Create an original architectural visual.
+
+A possible visual direction:
+
+A property at the centre, surrounded by connected information layers:
+- Property identity.
+- Property information.
+- Tenancy relationships.
+- Maintenance history.
+- Authorized records.
+
+Clearly distinguish the conceptual architecture from implemented product functionality.
+
+## Section 5 — Platform architecture
+
+Present the platform as a connected system.
+
+Use a sophisticated visual structure rather than a collection of generic cards.
+
+Explain the relationship between:
+
+- Property DNA — property identity.
+- Tenant OS — tenant experience.
+- Landlord OS — property operations.
+- Onlo AI — intelligent assistance.
+- Relok8 Pay — payment infrastructure.
+
+The user should understand why these components belong together.
+
+## Section 6 — How it works
+
+Create a clear lifecycle narrative.
+
+For example:
+
+1. A property enters the Relok8 ecosystem.
+2. Property information is structured into its digital identity.
+3. A tenant establishes an authorized relationship with the property.
+4. Relevant tenancy information and records can be organized.
+5. The property record can continue across future tenancy transitions.
+6. The wider platform can support more connected rental operations over time.
+
+Explain which parts are implemented and which describe the intended platform direction.
+
+## Section 7 — Who Relok8 serves
+
+Create two clear audience pathways.
+
+**Tenants**
+
+Explain the value of a more organized relationship with their home.
+
+**Landlords**
+
+Explain the value of structured property information and more organized rental operations.
+
+Do not make the company sound exclusively focused on students.
+
+## Section 8 — Technology and infrastructure
+
+Explain the technical philosophy.
+
+Focus on:
+- Persistent property identity.
+- Structured information.
+- Authorized access.
+- Privacy-aware relationships.
+- Connected rental workflows.
+- Scalable architecture.
+
+Do not publish confidential implementation details, credentials, internal architecture secrets or unsupported technical claims.
+
+## Section 9 — Vision
+
+Build a strong editorial vision section.
+
+Communicate that Relok8 is approaching renting as a continuing relationship between people and properties rather than a series of disconnected advertisements.
+
+Make the vision memorable without resorting to exaggerated claims.
+
+## Section 10 — Final CTA
+
+End with a confident, visually strong CTA.
+
+Suggested direction:
+
+**A better rental lifecycle starts with a better foundation.**
+
+Provide appropriate links to:
+- Explore homes.
+- Explore the platform.
+- Contact Relok8.
+
+## Section 11 — Footer
+
+Build a complete, polished footer.
+
+Include:
+- Company overview.
+- Platform links.
+- Product links.
+- Marketplace link.
+- Tenant workspace link where configured.
+- Contact information only when verified.
+- Legal links only when actual pages exist.
+- Social links only when official accounts are configured.
+- Copyright information.
+
+The footer should be consistent across all corporate pages.
+
+---
+
+# PART 8 — BUILD EVERY PRODUCT PAGE
+
+Each product page must have its own purpose, narrative, layout and visual composition.
+
+Do not create five copies of the same feature-card template.
+
+## Property DNA page
+
+This is a foundational page and should receive the strongest explanation.
+
+Include:
+- Definition.
+- The problem it addresses.
+- Why property records become fragmented.
+- How persistent property identity works conceptually.
+- The relationship between property identity and tenancy.
+- Verification and authorization.
+- Tenant privacy.
+- Property lifecycle visual.
+- Connection to Tenant OS and Landlord OS.
+- Appropriate CTA.
+
+## Tenant OS page
+
+Explain the tenant operating environment.
+
+Include:
+- My Place.
+- Tenant relationship with their home.
+- Property information.
+- Tenancy information.
+- Documents.
+- Maintenance and communication where implemented.
+- Privacy.
+- Connection to Property DNA.
+
+Use real functionality where possible.
+
+## Landlord OS page
+
+Explain the intended landlord operating environment.
+
+Include:
+- Property portfolio direction.
+- Property information.
+- Tenant relationships.
+- Tenancy operations.
+- Rental administration.
+- Property services direction.
+
+Clearly label capabilities that are not yet available.
+
+## Onlo AI page
+
+Explain:
+- Why AI can be useful in rental operations.
+- The intended role of Onlo.
+- Its relationship to Property DNA and the operating systems.
+- The kinds of assistance being explored.
+
+Do not invent integrations or promise autonomous capabilities that do not exist.
+
+## Relok8 Pay page
+
+Explain:
+- Why rent payment infrastructure matters.
+- Its relationship to the rental lifecycle.
+- The intended position within Relok8.
+- The long-term product direction.
+
+Do not present Relok8 Pay as an operational financial product unless verified.
+
+Do not make promises about insurance, credit, guaranteed rent or financial protection.
+
+## Technology page
+
+Explain the underlying principles and architecture at an appropriate level.
+
+Make it credible to technical partners and investors while remaining understandable to non-technical visitors.
+
+Do not reveal secrets or sensitive implementation information.
+
+---
+
+# PART 9 — VISION, ABOUT AND COMPANY STORY
+
+These pages must make Relok8 feel like a real company with a clear reason for existing.
+
+## Vision page
+
+Explain:
+- What is wrong with the current rental information model.
+- Why temporary listings are insufficient as a long-term foundation.
+- Why properties need persistent digital identities.
+- Why connected rental operations matter.
+- What Relok8 is trying to build over time.
+
+## About page
+
+Present the company honestly.
+
+Explain:
+- What Relok8 is.
+- Why it is being built.
+- The initial market focus.
+- The long-term ambition.
+- The principles guiding development.
+
+Do not fabricate a team, office, partnerships, investors or customer base.
+
+If founder information is used, only use information already approved and present in the existing project.
+
+## Contact page
+
+Create a professional contact experience.
+
+Include:
+- Clear contact purpose.
+- A working contact form if the existing backend supports it.
+- Appropriate validation.
+- Loading and success states.
+- Error handling.
+- Spam protection where supported.
+- Clear contact categories if useful.
+
+Never create a fake email address or fake contact details.
+
+---
+
+# PART 10 — DESIGN SYSTEM AND REUSABLE COMPONENTS
+
+Build a coherent design system for the corporate website.
+
+Create or refine reusable components for:
+
+- Corporate navigation.
+- Mobile navigation.
+- Footer.
+- Hero sections.
+- Section labels.
+- Editorial text blocks.
+- Product architecture diagrams.
+- Feature compositions.
+- CTA sections.
+- Product cards.
+- Comparison sections.
+- FAQs.
+- Breadcrumbs.
+- Buttons.
+- Links.
+- Form fields.
+- Status labels.
+- Page containers.
+
+Use consistent:
+- Typography.
+- Spacing.
+- Border radii.
+- Container widths.
+- Button styles.
+- Shadows.
+- Gradients.
+- Section spacing.
+- Motion timing.
+- Responsive behaviour.
+
+Do not create multiple components that perform the same job with slightly different styling.
+
+Avoid excessive gradients, glassmorphism, glowing borders and floating decorations.
+
+Use visual effects intentionally.
+
+The website should feel premium because of composition, typography, spacing and detail — not because every section has an animation.
+
+---
+
+# PART 11 — ORIGINAL PRODUCT VISUALS
+
+The corporate website needs strong visual storytelling.
+
+Do not rely on generic stock photographs of apartment buildings, people holding keys or smiling estate agents.
+
+Prefer:
+- Property architecture diagrams.
+- Digital property identity visualizations.
+- Floorplan-inspired line art.
+- Connected property information layers.
+- Tenancy lifecycle diagrams.
+- Carefully composed interface mockups.
+- Product screenshots from real implemented features.
+- Abstract but understandable infrastructure visuals.
+
+Where a product interface does not exist yet, create a conceptual architecture illustration rather than a fake working interface.
+
+Do not represent planned products as screenshots of functioning software.
+
+Every visual must support the section's message.
+
+---
+
+# PART 12 — RESPONSIVE DESIGN
+
+The corporate website must be excellent across:
+
+- Large desktop.
+- Standard desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+Test at representative widths including:
+- 1440px.
+- 1280px.
+- 1024px.
+- 768px.
+- 430px.
+- 390px.
+- 375px.
+
+Requirements:
+- No horizontal overflow.
+- No broken navigation.
+- No clipped hero text.
+- No oversized cards.
+- No unreadable small typography.
+- No overlapping elements.
+- No images with distorted proportions.
+- No CTAs below inaccessible areas.
+- No desktop-only interactions.
+- No excessive vertical spacing on mobile.
+
+Do not simply shrink the desktop layout.
+
+Recompose the sections for smaller screens.
+
+---
+
+# PART 13 — INTERACTIONS AND MOTION
+
+Implement polished, purposeful interactions.
+
+Examples:
+- Navigation dropdowns.
+- Mobile navigation drawer.
+- Smooth anchor navigation.
+- Hover states.
+- Button transitions.
+- Product diagram interactions where useful.
+- FAQ expansion.
+- Scroll-based reveal animations where appropriate.
+
+All interactive elements must actually work.
+
+Use subtle motion.
+
+Respect `prefers-reduced-motion`.
+
+Do not make the website dependent on animation to communicate important information.
+
+Avoid heavy animation libraries unless already installed and justified.
+
+---
+
+# PART 14 — TECHNICAL QUALITY
+
+Preserve the current React, Vite and TypeScript architecture.
+
+Do not migrate the framework.
+
+Ensure:
+- Clean component structure.
+- Reusable components.
+- Proper TypeScript types.
+- No unnecessary dependencies.
+- No console errors.
+- No broken routes.
+- No dead buttons.
+- No missing assets.
+- No hardcoded secrets.
+- No broken external links.
+- No unnecessary duplicate CSS.
+- No layout shifts caused by images or fonts.
+- No hydration or rendering assumptions incompatible with the current stack.
+
+Review loading, empty, error and success states where relevant.
+
+Keep public corporate pages separate from authenticated tenant functionality.
+
+Do not modify Property DNA data structures, tenant records, landlord records, authentication or payment processing as part of this corporate website task.
+
+---
+
+# PART 15 — CORPORATE WEBSITE SEO AND GEO
+
+Coordinate this work with the wider Relok8 SEO revamp.
+
+For every corporate page, ensure:
+
+- Unique title.
+- Unique meta description.
+- One clear H1.
+- Logical H2 and H3 hierarchy.
+- Canonical URL.
+- Open Graph metadata.
+- Descriptive image alt text.
+- Appropriate structured data.
+- Useful internal links.
+- Meaningful page copy.
+
+Ensure the corporate website clearly defines Relok8 and its products.
+
+The company and product terminology must remain consistent.
+
+Use factual, answer-first explanations.
+
+Do not invent statistics, customer numbers, ratings, certifications or product availability.
+
+Ensure that corporate pages can be indexed when publicly accessible.
+
+Do not expose authenticated tenant application routes through the corporate website's sitemap.
+
+Do not create duplicate pages merely to increase the number of indexed URLs.
+
+---
+
+# PART 16 — ACCESSIBILITY AND USABILITY
+
+Audit against WCAG 2.2 AA principles.
+
+Check:
+- Colour contrast.
+- Keyboard navigation.
+- Focus visibility.
+- Semantic HTML.
+- Heading hierarchy.
+- Screen-reader labels.
+- Form labels.
+- Accessible menus.
+- Accessible accordions.
+- Image alt text.
+- Reduced-motion preferences.
+- Touch target sizes.
+- Error identification.
+
+Ensure that the website remains usable without a mouse.
+
+Do not use colour as the only way to communicate meaning.
+
+---
+
+# PART 17 — PERFORMANCE
+
+Optimize the website without damaging its visual quality.
+
+Check:
+- Image dimensions and formats.
+- Lazy loading.
+- Font loading.
+- JavaScript bundle size.
+- CSS duplication.
+- Unnecessary dependencies.
+- Animation performance.
+- Layout shifts.
+- Largest Contentful Paint.
+- Interaction to Next Paint.
+- Cumulative Layout Shift.
+
+Use the most efficient approach compatible with the current project.
+
+Do not sacrifice accessibility or readability for marginal performance gains.
+
+---
+
+# PART 18 — CROSS-DOMAIN EXPERIENCE
+
+The three Relok8 domains have distinct roles.
+
+`.online` — marketplace and property discovery.
+
+`.tech` — corporate website, company vision and platform architecture.
+
+`.io` — authenticated Tenant OS and My Place.
+
+The corporate website should link to the other experiences naturally.
+
+Suggested actions:
+- Explore homes → `.online`.
+- Open My Place → `.io`, only if correctly configured.
+- Explore the platform → corporate platform pages.
+- Contact Relok8 → corporate contact page.
+
+Use centralized domain configuration.
+
+If the domains are not yet configured:
+- Use verified existing URLs.
+- Preserve working internal routes.
+- Do not invent production URLs.
+- Do not change DNS.
+- Do not change Vercel domain settings.
+- Do not assume Clerk cross-domain authentication is configured.
+
+Do not redesign or rebuild `.online` or `.io` during this task.
+
+Only make the changes necessary for the corporate website to link to them correctly.
+
+---
+
+# PART 19 — TEST THE ENTIRE WEBSITE
+
+After implementation, perform a complete quality assurance review.
+
+## Route testing
+
+Visit every corporate route.
+
+Confirm:
+- Correct page renders.
+- Navigation works.
+- Footer works.
+- CTAs work.
+- No blank pages.
+- No broken links.
+- No unexpected redirects.
+- No missing images.
+
+## Visual testing
+
+Review desktop and mobile layouts.
+
+Check:
+- Hero composition.
+- Typography.
+- Section spacing.
+- Card consistency.
+- Image placement.
+- Navigation.
+- Footer.
+- Responsive transitions.
+- Page-to-page visual consistency.
+
+## Functional testing
+
+Test:
+- Desktop dropdowns.
+- Mobile navigation.
+- Contact form.
+- Accordions.
+- Buttons.
+- Internal links.
+- External links.
+- Page transitions.
+- Browser back and forward navigation.
+
+## Technical testing
+
+Run:
+- TypeScript typecheck.
+- Lint.
+- Existing automated tests.
+- Production build.
+
+Check:
+- Console errors.
+- Broken imports.
+- Missing assets.
+- Duplicate components.
+- Accessibility issues.
+- Metadata.
+- Canonical URLs.
+- Structured data.
+
+## Regression testing
+
+Confirm:
+- Marketplace still works.
+- Existing marketplace navigation is preserved, except the two previously specified entries if still present.
+- Homepage hero tags remain intact.
+- Property listings still work.
+- Authentication still works.
+- My Place still works.
+- Property DNA functionality is unchanged.
+- Tenant and landlord workflows remain intact.
+
+Do not change production data or perform database migrations.
+
+Do not deploy without explicit approval.
+
+If you cannot execute a test, say so. Never fabricate results.
+
+---
+
+# PART 20 — FINAL DOCUMENTATION
+
+Create:
+
+`docs/company/RELOK8-TECH-WEBSITE-IMPLEMENTATION.md`
+
+Include:
+- Original website audit.
+- New website architecture.
+- Completed pages.
+- Updated components.
+- Design-system decisions.
+- Content changes.
+- Responsive improvements.
+- SEO implementation.
+- Accessibility work.
+- Performance work.
+- Test commands.
+- Actual test results.
+- Outstanding issues.
+- Required founder decisions.
+
+Also create:
+
+`docs/company/RELOK8-TECH-PAGE-INVENTORY.md`
+
+List every corporate page, its purpose, target audience, primary message, CTA and implementation status.
+
+---
+
+# FINAL EXECUTION REQUIREMENT
+
+Do not deliver a superficial redesign.
+
+Do not stop after creating the homepage.
+
+Do not leave product pages unfinished.
+
+Do not use the same layout for every page.
+
+Do not fill pages with generic AI marketing language.
+
+Do not fabricate product screenshots.
+
+Do not invent operational capabilities.
+
+Do not modify the marketplace or Tenant OS functionality.
+
+Work through the project systematically:
+
+1. Audit the existing website.
+2. Establish the corporate design system.
+3. Establish the page architecture.
+4. Rebuild the navigation and global layout.
+5. Rebuild the homepage.
+6. Complete every product page.
+7. Complete the Vision, Technology, About and Contact pages.
+8. Refine all interactions.
+9. Complete responsive implementation.
+10. Implement SEO and GEO requirements.
+11. Run the full test suite.
+12. Produce the implementation report.
+
+The finished website should communicate the ambition of a serious technology company while remaining grounded in what Relok8 is actually building.
+
+The visitor should understand, within a few seconds:
+
+- What Relok8 is.
+- What problem it addresses.
+- Why Property DNA matters.
+- How the platform fits together.
+- Who the products are intended for.
+- What is available today.
+- What the company is building toward.
+- What they should do next.
+
+**The final result must feel like one coherent, premium Relok8 corporate experience — from the first pixel of the homepage to the smallest interaction on the final product page.**

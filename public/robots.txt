@@ -1,9 +1,32 @@
 User-agent: *
 Allow: /
+Allow: /*.js$
+Allow: /*.css$
+Allow: /*.png$
+Allow: /*.jpg$
+Allow: /*.svg$
+Allow: /*.webp$
+
+# Private user dashboards and intake funnels
 Disallow: /api/
 Disallow: /account
 Disallow: /pl/account
+Disallow: /messages
+Disallow: /pl/messages
+Disallow: /place
+Disallow: /pl/place
+Disallow: /list
+Disallow: /pl/list
+Disallow: /dashboard
+Disallow: /pl/dashboard
+Disallow: /approvals
+Disallow: /pl/approvals
+Disallow: /checkout
+Disallow: /pl/checkout
+Disallow: /workspace
+Disallow: /pl/workspace
 
-# Host & XML Sitemap
+# Host & XML Sitemaps
 Host: https://relok8.online
 Sitemap: https://relok8.online/sitemap.xml
+Sitemap: https://relok8.tech/sitemap-tech.xml

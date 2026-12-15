@@ -70,11 +70,11 @@ export const CityLandingHeader: React.FC<CityLandingHeaderProps> = ({
           <span>{city.name}, Poland</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-          {isPl ? `Pokoje na wynajem w ${city.name === 'Warsaw' ? 'Warszawie' : city.name === 'Kraków' ? 'Krakowie' : city.name === 'Wrocław' ? 'Wrocławiu' : city.name === 'Gdańsk' ? 'Gdańsku' : 'Lublinie'}` : `Rooms for rent in ${city.name}`}
+          {isPl ? `Pokoje na wynajem w ${city.name === 'Warsaw' ? 'Warszawie' : city.name === 'Kraków' ? 'Krakowie' : city.name === 'Wrocław' ? 'Wrocławiu' : city.name === 'Gdańsk' ? 'Gdańsku' : city.name === 'Poznań' ? 'Poznaniu' : 'Lublinie'}` : `Rooms for rent in ${city.name}`}
         </h1>
         <p className="text-sm text-slate-600 leading-relaxed">
           {isPl
-            ? `Przejmij aktywną umowę najmu w ${city.name === 'Warsaw' ? 'Warszawie' : city.name === 'Kraków' ? 'Krakowie' : city.name === 'Wrocław' ? 'Wrocławiu' : city.name === 'Gdańsk' ? 'Gdańsku' : 'Lublinie'} za zgodą właściciela. Zero prowizji agencji i pełne wsparcie przy meldunku.`
+            ? `Przejmij aktywną umowę najmu w ${city.name === 'Warsaw' ? 'Warszawie' : city.name === 'Kraków' ? 'Krakowie' : city.name === 'Wrocław' ? 'Wrocławiu' : city.name === 'Gdańsk' ? 'Gdańsku' : city.name === 'Poznań' ? 'Poznaniu' : 'Lublinie'} za zgodą właściciela. Zero prowizji agencji i pełne wsparcie przy meldunku.`
             : `Take over an active lease in ${city.name} directly from the current tenant with official landlord approval and zero broker commissions.`}
         </p>
       </div>

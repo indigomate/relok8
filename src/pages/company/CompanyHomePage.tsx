@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   Building2,
@@ -14,16 +14,12 @@ import {
   Users,
   Wallet,
   X,
+  ChevronDown,
 } from 'lucide-react';
 import { companyPath, domainPath } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { PLATFORM_MODULES } from '../../data/companyContent';
-import {
-  ConnectedLifecycleDiagram,
-  HeroPlatformStackVisual,
-  IconsSummaryRow,
-  ReadinessBadge,
-} from '../../components/company/CompanyVisuals';
+import { ReadinessBadge } from '../../components/company/CompanyVisuals';
 
 interface PageProps {
   locale: 'en' | 'pl';
@@ -125,66 +121,75 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
   ];
 
   return (
-    <div className="text-left">
-      {/* 1. HERO SECTION (Dark Midnight Navy editorial band) */}
-      <section className="relative bg-[#0B1120] text-white overflow-hidden border-b border-slate-800">
+    <div className="text-left bg-white text-slate-950 font-sans antialiased">
+      {/* 1. GRAFFIO-INSPIRED HERO SECTION (#111827 Midnight Navy, Oversized Sans-Serif Typography, Minimalist Confidence) */}
+      <section className="relative min-h-[85vh] lg:min-h-[90vh] bg-[#111827] text-white flex flex-col justify-between px-6 sm:px-12 lg:px-20 py-20 overflow-hidden">
+        {/* Subtle radial atmosphere */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 opacity-20"
           style={{
-            background:
-              'radial-gradient(ellipse 75% 55% at 70% 15%, rgba(99, 102, 241, 0.22), transparent 70%), radial-gradient(ellipse 50% 40% at 15% 85%, rgba(167, 139, 250, 0.14), transparent 65%)',
+            backgroundImage:
+              'radial-gradient(circle at 85% 15%, rgba(99,102,241,0.35), transparent 50%), radial-gradient(circle at 15% 85%, rgba(167,139,250,0.2), transparent 45%)',
           }}
         />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 lg:py-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-indigo-400">
-                relok8.tech · {pl ? 'Infrastruktura najmu' : 'Housing Infrastructure'}
-              </p>
-              <h1 className="font-[var(--font-display)] text-4xl sm:text-5xl lg:text-[3.5rem] font-semibold tracking-tight text-white leading-[1.06]">
-                {pl
-                  ? 'System operacyjny dla najmu i życia w mieszkaniu.'
-                  : 'The operating system for living and renting.'}
-              </h1>
-              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
-                {pl
-                  ? 'Relok8 łączy poszukiwanie mieszkania, przejęcie najmu, codzienne operacje lokatorów i właścicieli oraz trwałą dokumentację lokalu w jednej spójnej infrastrukturze — zaczynając w Polsce.'
-                  : 'Relok8 connects housing search, lease transitions, daily tenant and landlord operations, and structured property records into one connected infrastructure—starting in Poland.'}
-              </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <a
-                  href={companyPath('/platform', locale)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo(companyPath('/platform', locale));
-                  }}
-                  className="min-h-12 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
-                >
-                  <span>{pl ? 'Poznaj platformę' : 'Explore the platform'}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </a>
+        {/* Central Oversized Typography Hero Content */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full my-auto py-12 sm:py-20 space-y-10">
+          <div className="max-w-5xl space-y-6">
+            <h1 className="font-[var(--font-display)] text-5xl sm:text-7xl lg:text-[5.5xl] xl:text-[6.25rem] font-black tracking-[-0.045em] text-white leading-[1.02]">
+              {pl ? 'Mieszkanie to więcej niż ogłoszenie.' : 'A property is more than a listing.'} <br />
+              <span className="text-white">
+                {pl ? 'Nadaj mu cyfrową tożsamość.' : 'Give it a digital identity.'}
+              </span>
+            </h1>
 
-                <a
-                  href={marketplaceUrl}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo(marketplaceUrl);
-                  }}
-                  className="min-h-12 inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-900/70 hover:bg-slate-800 text-white px-6 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-                >
-                  <span>{pl ? 'Otwórz relok8.online' : 'Visit relok8.online'}</span>
-                </a>
-              </div>
-
-              <IconsSummaryRow locale={locale} />
-            </div>
-
-            <div className="lg:col-span-6">
-              <HeroPlatformStackVisual locale={locale} />
-            </div>
+            <p className="text-lg sm:text-xl text-slate-300 max-w-2xl font-normal leading-relaxed">
+              {pl
+                ? 'Budujemy infrastrukturę łączącą poszukiwanie lokali, trwałe rekordy nieruchomości oraz cały cykl życia najmu.'
+                : 'Building the infrastructure connecting property discovery, persistent property records and the entire rental lifecycle.'}
+            </p>
           </div>
+
+          {/* Action CTAs */}
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            <a
+              href={companyPath('/platform', locale)}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo(companyPath('/platform', locale));
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white px-8 py-4 text-sm font-bold shadow-lg transition-transform active:scale-95"
+            >
+              <span>{pl ? 'Poznaj platformę' : 'Explore the platform'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+
+            <a
+              href={marketplaceUrl}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo(marketplaceUrl);
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-slate-900 border border-slate-700 hover:bg-slate-800 text-white px-8 py-4 text-sm font-bold transition-transform active:scale-95"
+            >
+              <span>{pl ? 'Odkryj domy' : 'Discover homes'}</span>
+            </a>
+          </div>
+        </div>
+
+        {/* Bottom Scroll Indicator */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full flex justify-center pb-2">
+          <button
+            type="button"
+            onClick={() => {
+              window.scrollTo({ top: window.innerHeight * 0.85, behavior: 'smooth' });
+            }}
+            aria-label={pl ? 'Przewiń w dół' : 'Scroll down'}
+            className="w-10 h-10 rounded-full border border-slate-700 bg-slate-900/60 text-slate-400 hover:text-white hover:border-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <ChevronDown className="w-5 h-5 animate-bounce" />
+          </button>
         </div>
       </section>
 
@@ -192,10 +197,10 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
       <section className="bg-white py-16 sm:py-24 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
           <div className="max-w-3xl space-y-3">
-            <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-indigo-600">
+            <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-indigo-600">
               01 · {pl ? 'Skala problemu' : 'The bigger problem'}
             </p>
-            <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight">
+            <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl font-black tracking-tight text-slate-950 leading-tight">
               {pl
                 ? 'Rynek najmu jest rozproszony między portale, komunikatory i arkusze.'
                 : 'Renting breaks down the moment the listing disappears.'}
@@ -207,15 +212,15 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {problems.map((p) => (
               <article
                 key={p.num}
-                className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 space-y-3 flex flex-col justify-between"
+                className="rounded-3xl border border-slate-200 bg-[#FAFAFB] p-6 space-y-4 flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow"
               >
                 <div className="space-y-3">
-                  <span className="font-mono text-xs font-semibold text-indigo-600">{p.num}</span>
-                  <h3 className="text-base font-bold text-slate-900 leading-snug">{p.title}</h3>
+                  <span className="font-mono text-xs font-bold text-indigo-600">{p.num}</span>
+                  <h3 className="text-lg font-bold text-slate-900 leading-snug">{p.title}</h3>
                   <p className="text-sm text-slate-600 leading-relaxed">{p.body}</p>
                 </div>
               </article>
@@ -224,71 +229,35 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
         </div>
       </section>
 
-      {/* 3. THE RELOK8 VISION */}
+      {/* 3. CONNECTED ECOSYSTEM ACROSS THREE DOMAINS */}
       <section className="bg-[#FAFAFB] py-16 sm:py-24 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-indigo-600">
-                02 · {pl ? 'Wizja Relok8' : 'The Relok8 vision'}
-              </p>
-              <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight">
-                {pl
-                  ? 'Jedna ciągła infrastruktura na cały cykl życia mieszkania.'
-                  : 'One connected lifecycle across search, living, and handover.'}
-              </h2>
-              <p className="text-base text-slate-600 leading-relaxed">
-                {pl
-                  ? 'Przejście z jednego etapu najmu do kolejnego nie powinno oznaczać utraty kontekstu ani zaufania.'
-                  : 'Moving into a home, operating it day to day, and transitioning cleanly to the next resident should share a single canonical foundation.'}
-              </p>
-            </div>
-            <a
-              href={companyPath('/vision', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/vision', locale));
-              }}
-              className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900 shrink-0"
-            >
-              <span>{pl ? 'Przeczytaj pełną wizję' : 'Read our full vision'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-          </div>
-
-          <ConnectedLifecycleDiagram locale={locale} />
-        </div>
-      </section>
-
-      {/* 4. CONNECTED ECOSYSTEM ACROSS THREE DOMAINS */}
-      <section className="bg-white py-16 sm:py-24 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
           <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-indigo-600">
-              03 · {pl ? 'Ekosystem trzech domen' : 'Connected ecosystem'}
+            <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-indigo-600">
+              02 · {pl ? 'Ekosystem trzech domen' : 'Connected ecosystem'}
             </p>
-            <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight">
+            <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl font-black tracking-tight text-slate-950 leading-tight">
               {pl
-                ? 'Trzy wyspecjalizowane domeny. Jedna spójna architektura.'
-                : 'Three focused environments backed by one unified system.'}
+                ? 'Trzy wyspecjalizowane domeny zasilające relok8.online.'
+                : 'Three focused environments anchored to relok8.online.'}
             </h2>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* .online */}
-            <div className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <div className="rounded-3xl border border-indigo-200 bg-white p-8 flex flex-col justify-between space-y-6 shadow-sm">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-sm font-bold text-indigo-700">relok8.online</span>
                   <ReadinessBadge status="available" locale={locale} />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900">
+                <h3 className="text-2xl font-black text-slate-900">
                   {pl ? 'Marketplace i przejęcia najmu' : 'Marketplace & Lease Transitions'}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   {pl
-                    ? 'Dwujęzyczna (EN/PL) platforma odkrywania pokoi i mieszkań oraz koordynacji przejęcia umowy najmu w Polsce — bez prowizji agencyjnych i za zgodą właściciela.'
-                    : 'Bilingual discovery and peer-to-peer lease-takeover coordination across Poland—no agency commission, direct landlord approval workflows, and Onlo Q&A.'}
+                    ? 'Główny punkt wejścia: dwujęzyczna (EN/PL) platforma odkrywania pokoi i mieszkań oraz koordynacji przejęcia umowy najmu w Polsce — bez prowizji agencyjnych.'
+                    : 'The primary marketplace gateway: bilingual room discovery, replacement matching, and direct landlord review workflows across Poland.'}
                 </p>
               </div>
               <a
@@ -297,21 +266,21 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                   e.preventDefault();
                   navigateTo(marketplaceUrl);
                 }}
-                className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+                className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-900"
               >
                 <span>{pl ? 'Otwórz marketplace' : 'Explore relok8.online'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4" />
               </a>
             </div>
 
             {/* .io */}
-            <div className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <div className="rounded-3xl border border-slate-200 bg-white p-8 flex flex-col justify-between space-y-6 shadow-sm">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-sm font-bold text-violet-700">relok8.io</span>
                   <ReadinessBadge status="partial" locale={locale} />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900">
+                <h3 className="text-2xl font-black text-slate-900">
                   {pl ? 'Relok8 OS (Tenant & Landlord)' : 'Relok8 Operating System'}
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
@@ -326,24 +295,24 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                   e.preventDefault();
                   navigateTo(osUrl);
                 }}
-                className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900"
+                className="inline-flex items-center gap-2 text-sm font-bold text-violet-700 hover:text-violet-900"
               >
                 <span>{pl ? 'Zobacz podgląd Relok8 OS' : 'Open Relok8 OS preview'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4" />
               </a>
             </div>
 
             {/* .tech */}
-            <div className="rounded-2xl border border-slate-800 bg-[#111827] text-white p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <div className="rounded-3xl border border-slate-200 bg-white p-8 flex flex-col justify-between space-y-6 shadow-sm">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-sm font-bold text-indigo-300">relok8.tech</span>
+                  <span className="font-mono text-sm font-bold text-indigo-700">relok8.tech</span>
                   <ReadinessBadge status="available" locale={locale} />
                 </div>
-                <h3 className="text-xl font-bold text-white">
+                <h3 className="text-2xl font-black text-slate-900">
                   {pl ? 'Platforma, wizja i infrastruktura' : 'Platform, Vision & Infrastructure'}
                 </h3>
-                <p className="text-sm text-slate-300 leading-relaxed">
+                <p className="text-sm text-slate-600 leading-relaxed">
                   {pl
                     ? 'Dom korporacyjny i techniczny Relok8: pełna architektura Property DNA, kierunek rozwoju produktów oraz otwarty portal API i webhooków.'
                     : 'Home of Relok8 company vision, product architecture across all five platform layers, trust principles, and our public Developer API portal.'}
@@ -355,28 +324,28 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                   e.preventDefault();
                   navigateTo(companyPath('/technology', locale));
                 }}
-                className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-indigo-300 hover:text-white"
+                className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-900"
               >
                 <span>{pl ? 'Technologia i portal API' : 'Explore technology & APIs'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4" />
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. PLATFORM ARCHITECTURE: FIVE CORE MODULES */}
-      <section className="bg-[#0B1120] text-white py-16 sm:py-24 border-b border-slate-800">
+      {/* 4. PLATFORM ARCHITECTURE: FIVE CORE MODULES */}
+      <section className="bg-white py-16 sm:py-24 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-indigo-400">
-                04 · {pl ? 'Architektura platformy' : 'Platform architecture'}
+              <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-indigo-600">
+                03 · {pl ? 'Architektura platformy' : 'Platform architecture'}
               </p>
-              <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-white leading-tight">
+              <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl font-black tracking-tight text-slate-950 leading-tight">
                 {pl
-                  ? 'Pięć połączonych warstw zbudowanych wokół jednego lokalu.'
-                  : 'Five connected capabilities anchored to one property graph.'}
+                  ? 'Pięć połączonych warstw wokół marketplace.'
+                  : 'Five connected capabilities anchored around relok8.online.'}
               </h2>
             </div>
             <a
@@ -385,14 +354,14 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                 e.preventDefault();
                 navigateTo(companyPath('/platform', locale));
               }}
-              className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-indigo-300 hover:text-white shrink-0"
+              className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-900 shrink-0"
             >
               <span>{pl ? 'Zobacz cały przegląd platformy' : 'View platform overview'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4" />
             </a>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {PLATFORM_MODULES.map((mod) => {
               const iconMap = {
                 'property-dna': Layers,
@@ -405,22 +374,22 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
               return (
                 <article
                   key={mod.id}
-                  className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 flex flex-col justify-between space-y-6 hover:border-indigo-500/60 transition-colors"
+                  className="rounded-3xl border border-slate-200 bg-[#FAFAFB] p-6 sm:p-8 flex flex-col justify-between space-y-6 hover:border-indigo-500 transition-colors shadow-xs"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 flex items-center justify-center">
-                        <Icon className="w-5 h-5" aria-hidden="true" />
+                      <span className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center">
+                        <Icon className="w-6 h-6" aria-hidden="true" />
                       </span>
                       <ReadinessBadge status={mod.status} locale={locale} />
                     </div>
                     <div className="space-y-1">
-                      <p className="text-[11px] font-mono text-slate-400">{mod.domainTag}</p>
-                      <h3 className="text-lg font-bold text-white">
+                      <p className="text-xs font-mono text-slate-500">{mod.domainTag}</p>
+                      <h3 className="text-xl font-black text-slate-900">
                         {pl ? mod.namePl : mod.nameEn}
                       </h3>
                     </div>
-                    <p className="text-sm text-slate-300 leading-relaxed">
+                    <p className="text-sm text-slate-600 leading-relaxed">
                       {pl ? mod.summaryPl : mod.summaryEn}
                     </p>
                   </div>
@@ -431,12 +400,12 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                       e.preventDefault();
                       navigateTo(companyPath(mod.subpath, locale));
                     }}
-                    className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-indigo-300 hover:text-white"
+                    className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-900"
                   >
                     <span>
                       {pl ? `Poznaj ${mod.namePl}` : `Explore ${mod.nameEn}`}
                     </span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    <ArrowRight className="w-4 h-4" />
                   </a>
                 </article>
               );
@@ -445,227 +414,103 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
         </div>
       </section>
 
-      {/* 6. WHY RELOK8 IS DIFFERENT */}
-      <section className="bg-white py-16 sm:py-24 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-indigo-600">
-              05 · {pl ? 'Dlaczego Relok8' : 'Why Relok8 is different'}
-            </p>
-            <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight">
-              {pl
-                ? 'Nie budujemy kolejnej tablicy ogłoszeń.'
-                : 'Built as infrastructure, not another classifieds feed.'}
-            </h2>
-          </div>
-
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-            <table className="w-full min-w-[640px] text-left border-collapse">
-              <caption className="sr-only">
-                {pl
-                  ? 'Porównanie tradycyjnych portali i narzędzi z architekturą Relok8'
-                  : 'Comparison between traditional rental portals and Relok8'}
-              </caption>
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-700">
-                  <th scope="col" className="py-4 px-5 w-1/4">
-                    {pl ? 'Obszar' : 'Dimension'}
-                  </th>
-                  <th scope="col" className="py-4 px-5 w-[37.5%]">
-                    {pl ? 'Tradycyjne portale i arkusze' : 'Traditional portals & manual tools'}
-                  </th>
-                  <th scope="col" className="py-4 px-5 w-[37.5%] text-indigo-700 bg-indigo-50/60">
-                    Relok8
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-sm">
-                {comparisonRows.map((row) => (
-                  <tr key={row.criterion}>
-                    <th scope="row" className="py-4 px-5 font-semibold text-slate-900 align-top">
-                      {row.criterion}
-                    </th>
-                    <td className="py-4 px-5 text-slate-600 align-top">
-                      <span className="inline-flex items-start gap-2">
-                        <X className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden="true" />
-                        <span>{row.traditional}</span>
-                      </span>
-                    </td>
-                    <td className="py-4 px-5 text-slate-900 bg-indigo-50/30 font-medium align-top">
-                      <span className="inline-flex items-start gap-2">
-                        <Check className="w-4 h-4 text-indigo-600 mt-0.5 shrink-0" aria-hidden="true" />
-                        <span>{row.relok8}</span>
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. INTERNATIONAL VISION STARTING IN POLAND */}
+      {/* 5. INTERACTIVE EARLY ACCESS SECTION */}
       <section className="bg-[#FAFAFB] py-16 sm:py-24 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 space-y-5">
-            <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-indigo-600">
-              06 · {pl ? 'Z Polski w świat' : 'International vision'}
-            </p>
-            <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight">
-              {pl
-                ? 'Zaczynamy w Polsce — projektujemy z myślą o każdym mieście uniwersyteckim i mobilnym najmie.'
-                : 'Starting in Poland. Architected for global urban renting.'}
-            </h2>
-            <p className="text-base text-slate-600 leading-relaxed">
-              {pl
-                ? 'Relok8 powstaje z Lublina i obsługuje dziś lokalnych oraz zagranicznych najemców w głównych miastach Polski — Warszawie, Krakowie, Wrocławiu, Gdańsku, Lublinie i Poznaniu. Nasz model danych od początku oddziela zasady krajowe (np. czynsz czy meldunek) od uniwersalnego rdzenia Property DNA.'
-                : 'Built from Lublin, Poland, Relok8 serves local and international renters across major Polish cities today—Warsaw, Kraków, Wrocław, Gdańsk, Lublin, and Poznań. Under the hood, localized housing knowledge is cleanly separated from our country-agnostic Property DNA core so expansion requires configuration, not rewrites.'}
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <ReadinessBadge status="available" locale={locale} />
-              <span className="text-xs font-mono text-slate-600 self-center">
-                {pl ? 'Polska (EN/PL)' : 'Poland live (EN/PL)'}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="bg-white border border-slate-200 text-slate-950 rounded-3xl p-8 sm:p-12 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{pl ? 'Wczesny dostęp do marketplace' : 'Marketplace Early Access'}</span>
               </span>
-              <span aria-hidden="true" className="text-slate-300 self-center">·</span>
-              <ReadinessBadge status="planned" locale={locale} />
-              <span className="text-xs font-mono text-slate-600 self-center">
-                {pl ? 'Kolejne rynki UE' : 'Additional European cities'}
-              </span>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              {
-                icon: Compass,
-                title: pl ? 'Lokalna specyfika' : 'Country-aware housing rules',
-                text: pl
-                  ? 'Specyfika polskiego najmu (cesja, kaucja, czynsz, meldunek) wbudowana w bazę wiedzy Onlo.'
-                  : 'Local lease terminology, deposit rules, and registration guidance modeled cleanly per jurisdiction.',
-              },
-              {
-                icon: Globe,
-                title: pl ? 'Dwujęzyczność od startu' : 'Bilingual by default',
-                text: pl
-                  ? 'Właściciel rozmawia po polsku, najemca po angielsku — platforma zmniejsza tarcia komunikacyjne.'
-                  : 'Landlords and international movers collaborate without translation confusion or guesswork.',
-              },
-              {
-                icon: Users,
-                title: pl ? 'Najemcy lokalni i mobilni' : 'Local & mobile populations',
-                text: pl
-                  ? 'Obsługujemy zarówno studentów i młode osoby z Polski, jak i przyjezdnych specjalistów oraz ekspatów.'
-                  : 'Designed equally for domestic renters, university students, and incoming international residents.',
-              },
-              {
-                icon: Building2,
-                title: pl ? 'Skalowalny graf lokali' : 'Portable unit graph',
-                text: pl
-                  ? 'Property DNA wykorzystuje ustandaryzowane kody krajów, waluty i role najmu.'
-                  : 'Canonical properties store country codes, currencies, and role models ready for cross-border rollout.',
-              },
-            ].map((card) => {
-              const Icon = card.icon;
-              return (
-                <div key={card.title} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-2.5">
-                  <Icon className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-                  <h3 className="text-sm font-bold text-slate-900">{card.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{card.text}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. TECHNOLOGY & TRUST */}
-      <section className="bg-white py-16 sm:py-24 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-mono font-semibold uppercase tracking-[0.14em] text-indigo-600">
-                07 · {pl ? 'Technologia i zaufanie' : 'Technology & trust'}
-              </p>
-              <h2 className="font-[var(--font-display)] text-2xl sm:text-4xl font-semibold tracking-tight text-slate-900 leading-tight">
-                {pl
-                  ? 'Prywatność, kontrola uprawnień i brak sztucznych obietnic.'
-                  : 'Privacy isolation, permissioned access, and honest engineering.'}
+              <h2 className="font-[var(--font-display)] text-3xl sm:text-5xl font-black tracking-tight text-slate-950 leading-tight">
+                {pl ? 'Dołącz do relok8.online.' : 'Join relok8.online early access.'}
               </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                {pl
+                  ? 'Bądź jedną z pierwszych osób powiadomionych o nowych ogłoszeniach pokoi, funkcjach Tenant OS oraz ekspansji na kolejne miasta w Polsce i Europie.'
+                  : 'Be among the first to hear when new rooms launch on relok8.online, Tenant OS mobile apps arrive, and city corridors expand.'}
+              </p>
+              <div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-700">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span>{pl ? 'Lublin i cała Polska' : 'Poland Launch Hub'}</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-emerald-600" />
+                  <span>{pl ? 'Zero prowizji agencji' : 'Zero Broker Fees'}</span>
+                </span>
+              </div>
             </div>
-            <a
-              href={companyPath('/technology', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/technology', locale));
-              }}
-              className="min-h-11 inline-flex items-center gap-2 text-sm font-semibold text-indigo-700 hover:text-indigo-900 shrink-0"
-            >
-              <span>{pl ? 'Szczegóły architektury technicznej' : 'Read technical architecture'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {trustPrinciples.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
+            <div className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  const emailInput = form.elements.namedItem('earlyEmail') as HTMLInputElement;
+                  if (emailInput && emailInput.value.trim()) {
+                    const statusEl = form.querySelector('#early-success-msg');
+                    if (statusEl) statusEl.classList.remove('hidden');
+                    form.reset();
+                  }
+                }}
+                className="space-y-4"
+                noValidate
+              >
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    {pl ? 'Jestem:' : 'I am joining as:'}
+                  </label>
+                  <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
+                    {[
+                      { id: 'tenant', label: pl ? 'Najemca' : 'Tenant' },
+                      { id: 'landlord', label: pl ? 'Właściciel' : 'Landlord' },
+                      { id: 'partner', label: pl ? 'Partner / Inwestor' : 'Partner / Investor' },
+                    ].map((role) => (
+                      <label
+                        key={role.id}
+                        className="flex items-center justify-center p-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-600 cursor-pointer text-slate-900 transition-colors has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-900"
+                      >
+                        <input type="radio" name="earlyRole" value={role.id} defaultChecked={role.id === 'tenant'} className="sr-only" />
+                        <span>{role.label}</span>
+                      </label>
+                    ))}
                   </div>
-                  <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
 
-      {/* 9. FINAL CTA */}
-      <section className="bg-[#111827] text-white py-16 sm:py-24">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-6">
-          <h2 className="font-[var(--font-display)] text-3xl sm:text-5xl font-semibold tracking-tight text-white leading-tight">
-            {pl ? 'Budujemy lepszy fundament dla najmu.' : 'Building a better foundation for housing.'}
-          </h2>
-          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            {pl
-              ? 'Niezależnie od tego, czy szukasz pokoju w Polsce, przejmujesz najem, zarządzasz mieszkaniami czy integrujesz się przez API — poznaj nasz ekosystem.'
-              : 'Whether you are searching for a room, transitioning an active lease, operating units, or integrating via API—explore the Relok8 stack.'}
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <a
-              href={companyPath('/platform', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/platform', locale));
-              }}
-              className="min-h-12 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-3 text-sm font-semibold transition-colors"
-            >
-              <span>{pl ? 'Poznaj platformę' : 'Explore platform'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <a
-              href={marketplaceUrl}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(marketplaceUrl);
-              }}
-              className="min-h-12 inline-flex items-center gap-2 rounded-xl border border-slate-600 hover:bg-slate-800 text-white px-6 py-3 text-sm font-semibold transition-colors"
-            >
-              <span>{pl ? 'Otwórz relok8.online' : 'Explore relok8.online'}</span>
-            </a>
-            <a
-              href={companyPath('/contact', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/contact', locale));
-              }}
-              className="min-h-12 inline-flex items-center gap-2 rounded-xl text-slate-300 hover:text-white px-5 py-3 text-sm font-semibold transition-colors"
-            >
-              <span>{pl ? 'Skontaktuj się' : 'Contact us'}</span>
-            </a>
+                <div>
+                  <label htmlFor="earlyEmail" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                    {pl ? 'Adres e-mail' : 'Email address'}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="earlyEmail"
+                      name="earlyEmail"
+                      type="email"
+                      required
+                      placeholder={pl ? 'nazwa@domena.pl' : 'name@domain.com'}
+                      className="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white"
+                    />
+                    <button
+                      type="submit"
+                      className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap transition-transform cursor-pointer shadow-xs"
+                    >
+                      {pl ? 'Zapisz się' : 'Request access'}
+                    </button>
+                  </div>
+                </div>
+
+                <div id="early-success-msg" className="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    {pl
+                      ? 'Dziękujemy! Twój e-mail został zapisany na listę wczesnego dostępu Relok8.'
+                      : 'Success! Your email has been added to the Relok8 early access waitlist.'}
+                  </span>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
       </section>

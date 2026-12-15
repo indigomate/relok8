@@ -16,7 +16,7 @@ export const t = {
     // Hero & Value Proposition
     heroTitle: "Find your next room. Or find someone to take over your lease.",
     heroSubtitle: "Connect with tenants moving out in Poland, discuss the details and ask the landlord to approve the handover.",
-    noBrokerFeeFact: 'No broker commissions or hidden fees on any lease takeover.',
+    noBrokerFeeFact: 'Zero broker commissions (save 1 month rent + VAT) · Transparent 49 PLN confirmation fee upon landlord approval.',
     searchRooms: 'Search rooms',
     leavingEarlyQuestion: 'Leaving your lease early? How a lease takeover works →',
 
@@ -73,13 +73,13 @@ export const t = {
     step1Title: '1. Choose your place',
     step1Desc: "Browse room listings and contact the current tenant directly.",
     step2Title: '2. Landlord approves',
-    step2Desc: "The landlord reviews your request. Approval of the applicant is separate from documents and deposit arrangements.",
+    step2Desc: "The landlord reviews your request. Once approved, confirm your reservation with a transparent 49 PLN platform fee.",
     step3Title: '3. Move in & register',
     step3Desc: "Arrange documents, deposit and key handover directly. Track participant confirmations in My Place.",
 
     // Leaving Early Section
     leavingEarlyTitle: "Leaving early? Find a replacement tenant",
-    leavingEarlyDesc: "Discuss a replacement with your landlord. Deposit return and any charges depend on your agreement.",
+    leavingEarlyDesc: "Avoid forfeiting your security deposit or paying contract penalties. Discuss a compliant replacement with your landlord and list for free.",
     calculateSavings: 'Calculate savings',
     leaveYourLease: 'Leave your lease',
 
@@ -106,7 +106,7 @@ export const t = {
     footerTerms: 'Terms of service',
     footerPrivacy: 'Privacy policy',
     footerCookies: 'Cookie policy',
-    footerLegalNotice: 'Relok8 operates as a direct marketplace connecting tenants and landlords for compliant lease assignments under Polish civil law. We are not a broker and do not charge agency commissions.',
+    footerLegalNotice: 'Relok8 operates as a direct marketplace connecting tenants and landlords for compliant lease assignments under Polish civil law. We are not a broker and do not charge agency commissions. Departing tenants list for free; incoming tenants pay a nominal 49 PLN confirmation fee only after landlord approval.',
     allRightsReserved: 'All rights reserved.',
 
     // Cookie Banner
@@ -147,7 +147,7 @@ export const t = {
     // Hero & Value Proposition
     heroTitle: "Znajdź pokój. Lub osobę, która przejmie Twój najem.",
     heroSubtitle: "Skontaktuj się z najemcami wyprowadzającymi się w Polsce, ustal szczegóły i uzyskaj zgodę właściciela na przekazanie.",
-    noBrokerFeeFact: 'Zero prowizji agencji i ukrytych opłat.',
+    noBrokerFeeFact: 'Zero prowizji agencji (oszczędzasz 1-miesięczny czynsz + VAT) · Przejrzysta opłata 49 zł po akceptacji właściciela.',
     searchRooms: 'Szukaj pokoi',
     leavingEarlyQuestion: 'Kończysz najem wcześniej? Zobacz jak działa przejęcie umowy →',
 
@@ -204,13 +204,13 @@ export const t = {
     step1Title: '1. Wybierz lokal',
     step1Desc: "Przeglądaj ogłoszenia i kontaktuj się bezpośrednio z najemcą.",
     step2Title: '2. Zgoda właściciela',
-    step2Desc: "Właściciel rozpatruje wniosek. Akceptacja kandydata jest osobna od dokumentów i rozliczenia kaucji.",
+    step2Desc: "Właściciel rozpatruje wniosek. Po akceptacji potwierdzasz rezerwację jasną opłatą 49 zł.",
     step3Title: '3. Wprowadź się i zamelduj',
     step3Desc: "Ustal dokumenty, kaucję i przekazanie kluczy bezpośrednio. Śledź potwierdzenia w My Place.",
 
     // Leaving Early Section
     leavingEarlyTitle: "Wyprowadzasz się wcześniej? Znajdź nowego najemcę",
-    leavingEarlyDesc: "Ustal zmianę najemcy z właścicielem. Zwrot kaucji i opłaty zależą od umowy.",
+    leavingEarlyDesc: "Uniknij utraty kaucji i kar za zerwanie umowy. Ustal przekazanie lokalu z właścicielem i dodaj darmowe ogłoszenie.",
     calculateSavings: 'Oblicz oszczędności',
     leaveYourLease: 'Zgłoś przejęcie umowy',
 
@@ -237,7 +237,7 @@ export const t = {
     footerTerms: 'Regulamin serwisu',
     footerPrivacy: 'Polityka prywatności',
     footerCookies: 'Polityka cookies',
-    footerLegalNotice: 'Relok8 to platforma łącząca najemców w procedurze przejęcia umowy najmu zgodnie z przepisami Kodeksu cywilnego. Nie pobieramy prowizji pośrednictwa.',
+    footerLegalNotice: 'Relok8 to platforma łącząca najemców i właścicieli w procedurze zgodnego z prawem przejęcia umowy najmu. Nie jesteśmy agencją pośrednictwa i nie pobieramy prowizji maklerskich. Ogłoszenie jest bezpłatne dla zdającego najem; nowy najemca uiszcza opłatę 49 zł za potwierdzenie rezerwacji dopiero po zgodzie właściciela.',
     allRightsReserved: 'Wszelkie prawa zastrzeżone.',
 
     // Cookie Banner

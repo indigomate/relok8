@@ -43,6 +43,17 @@ export const CompanyLandlordOsPage: React.FC<{ locale: 'en' | 'pl' }> = ({ local
 
       <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+          {/* Answer-First GEO Definition */}
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-6 text-slate-800 space-y-2">
+            <h2 className="text-xs font-mono font-bold text-indigo-900 uppercase tracking-wide">
+              {pl ? 'Czym jest Landlord OS?' : 'What is Landlord OS?'}
+            </h2>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {pl
+                ? 'Landlord OS to przejrzyste środowisko operacyjne dla właścicieli lokali w Polsce. Zapewnia cyfrowe rozpatrywanie wniosków o cesję, formalne zgody na publikację i przekazanie oraz bezbłędny protokół zdawczo-odbiorczy — eliminując pustostany i wysokie prowizje pośredników.'
+                : 'Landlord OS is a lightweight rental operations environment for residential property owners. It enables landlords to review takeover candidates, grant explicit advertising and lease permissions, and coordinate digital handover protocols without relying on expensive agency brokers.'}
+            </p>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5 space-y-5">
               <h2 className="font-[var(--font-display)] text-2xl sm:text-3xl font-semibold text-slate-900">

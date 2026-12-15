@@ -29,6 +29,18 @@ export const CompanyPropertyDnaPage: React.FC<{ locale: 'en' | 'pl' }> = ({ loca
 
       <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+          {/* Answer-First GEO Definition */}
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-6 text-slate-800 space-y-2">
+            <h2 className="text-xs font-mono font-bold text-indigo-900 uppercase tracking-wide">
+              {pl ? 'Czym jest Property DNA?' : 'What is Property DNA?'}
+            </h2>
+            <p className="text-sm text-slate-700 leading-relaxed">
+              {pl
+                ? 'Property DNA to trwały, kanoniczny model danych dla fizycznej nieruchomości. Przechowuje zweryfikowane parametry techniczne, liczniki i historię lokalu pomiędzy kolejnymi najmami, gwarantując jednocześnie bezwzględną kryptograficzną i logiczną izolację danych prywatnych lokatorów.'
+                : 'Property DNA is a persistent canonical data layer for physical rental properties. It preserves verified technical attributes, utility meters, and structural records across tenancies while strictly isolating personal documents, payments, and communication between successive tenants.'}
+            </p>
+          </div>
+
           <PropertyDnaIsolationDiagram locale={locale} />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
