@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <!-- Dedicated sitemap prepared for https://relok8.tech (kept separate from relok8.online/sitemap.xml) -->
+  <url>
+    <loc>https://relok8.tech/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://relok8.tech/" />
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/vision</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/vision" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/vision" />
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/platform</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform" />
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/platform/property-dna</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/property-dna" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/property-dna" />
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/platform/tenant-os</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/tenant-os" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/tenant-os" />
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/platform/landlord-os</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/landlord-os" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/landlord-os" />
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/platform/onlo</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/onlo" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/onlo" />
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/platform/payments</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/platform/payments" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/platform/payments" />
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/technology</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/technology" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/technology" />
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/developers</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/developers" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/developers" />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/about</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/about" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/about" />
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://relok8.tech/contact</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://relok8.tech/contact" />
+    <xhtml:link rel="alternate" hreflang="pl" href="https://relok8.tech/pl/contact" />
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+</urlset>

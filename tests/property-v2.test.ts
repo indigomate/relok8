@@ -168,3 +168,139 @@ describe('Property V2 permissions and public projection', () => {
     expect(publicListing).not.toHaveProperty('publisherUserId');
   });
 });
+
+describe('Property DNA live dual-write & Relok8 OS isolation', () => {
+  test('syncs lease lifecycle, rolls over tenancy on takeover, and isolates departing tenant documents', async () => {
+    const t = convexTest(schema, modules);
+    const departing = t.withIdentity({ ...identity('departing'), name: 'Departing' });
+    const incoming = t.withIdentity({ ...identity('incoming'), name: 'Incoming' });
+    const landlord = t.withIdentity({ ...identity('landlord'), name: 'Landlord' });
+
+    const leaseId = await departing.mutation(api.leases.create, {
+      ...listing,
+      images: [],
+      landlordContactEmail: 'landlord@example.test',
+      landlordContactPhone: '+48123456789',
+    });
+
+    // Live write immediately creates Property DNA + active tenant tenancy
+    const departingWorkspace = await departing.query((api as any).propertiesV2.getWorkspaceOverview, { role: 'tenant' });
+    expect(departingWorkspace).toHaveLength(1);
+    const propertyId = departingWorkspace[0].property._id;
+    const originalTenancyId = departingWorkspace[0].tenancies[0]._id;
+    expect(departingWorkspace[0].tenancies[0].status).toBe('current');
+
+    // Departing tenant attaches a tenant_only document to their tenancy
+    await departing.mutation((api as any).propertiesV2.addPropertyDocument, {
+      propertyId,
+      tenancyId: originalTenancyId,
+      kind: 'receipt',
+      title: 'Private departing deposit receipt',
+      notes: 'Personal IBAN details',
+      visibility: 'tenant_only',
+    });
+
+    // Connect landlord via invitation
+    const { token } = await departing.mutation(api.domain.write, {
+      operation: 'invitation',
+      input: { placeId: leaseId, email: 'landlord@example.test', role: 'landlord', scheduleDelivery: false },
+    });
+    await landlord.mutation((internal as any).domain.acceptInvitationInternal, {
+      token,
+      subject: 'landlord',
+      email: 'landlord@example.test',
+    });
+
+    // Incoming requests takeover -> Landlord approves -> All 3 confirm handover
+    const applicationId = await incoming.mutation(api.workflow.request, {
+      listingId: leaseId,
+      message: 'Would like to take over from January.',
+    });
+    await landlord.mutation(api.workflow.decide, {
+      applicationId,
+      decision: 'approved',
+      reason: 'Approved for cesja',
+    });
+    for (const step of ['documents', 'deposit', 'keys'] as const) {
+      for (const client of [departing, landlord, incoming]) {
+        await client.mutation(api.workflow.confirm, {
+          applicationId,
+          step,
+          confirmed: true,
+        });
+      }
+    }
+
+    // Incoming now sees their new 'current' tenancy, NOT the departing tenant's tenancy or private document
+    const incomingWorkspace = await incoming.query((api as any).propertiesV2.getWorkspaceOverview, { role: 'tenant' });
+    expect(incomingWorkspace).toHaveLength(1);
+    expect(incomingWorkspace[0].tenancies).toHaveLength(1);
+    expect(incomingWorkspace[0].tenancies[0].status).toBe('current');
+    expect(incomingWorkspace[0].tenancies[0]._id).not.toBe(originalTenancyId);
+    expect(incomingWorkspace[0].documents).toHaveLength(0);
+
+    // Incoming can submit maintenance ticket, landlord resolves it & schedules ledger obligation
+    const ticketId = await incoming.mutation((api as any).propertiesV2.createMaintenanceRequest, {
+      propertyId,
+      tenancyId: incomingWorkspace[0].tenancies[0]._id,
+      title: 'Radiator valve check',
+      description: 'Living room radiator needs bleeding',
+      category: 'heating',
+      priority: 'medium',
+    });
+    await expect(
+      incoming.mutation((api as any).propertiesV2.updateMaintenanceStatus, { requestId: ticketId, status: 'resolved' }),
+    ).rejects.toThrow('Forbidden');
+    await landlord.mutation((api as any).propertiesV2.updateMaintenanceStatus, {
+      requestId: ticketId,
+      status: 'resolved',
+      resolutionNotes: 'Valve bled and tested',
+    });
+
+    await expect(
+      incoming.mutation((api as any).propertiesV2.recordRentScheduleEntry, {
+        propertyId,
+        kind: 'rent',
+        amountPLN: 800,
+        description: 'Monthly rent',
+      }),
+    ).rejects.toThrow('Forbidden');
+
+    const ledgerId = await landlord.mutation((api as any).propertiesV2.recordRentScheduleEntry, {
+      propertyId,
+      tenancyId: incomingWorkspace[0].tenancies[0]._id,
+      kind: 'rent',
+      amountPLN: 800,
+      dueDate: '2027-02-01',
+      description: 'February rent',
+    });
+    const ledgerRow = await t.run((ctx) => ctx.db.get(ledgerId));
+    expect(ledgerRow).toMatchObject({ amountMinor: 80000, currency: 'PLN', status: 'awaiting_provider' });
+  });
+
+  test('recognizes V2 landlords in payment readiness while keeping checkout disabled', async () => {
+    const t = convexTest(schema, modules);
+    const v2Landlord = t.withIdentity(identity('v2-landlord'));
+    const stranger = t.withIdentity(identity('stranger'));
+
+    await v2Landlord.mutation((api as any).propertiesV2.createProperty, {
+      kind: 'apartment',
+      city: 'Lublin',
+      title: 'Krakowskie Przedmiescie Unit',
+      addressLine1: 'Krakowskie Przedmiescie 40',
+    });
+
+    await expect(
+      stranger.query(api.payments.getLandlordPaymentReadiness, {}),
+    ).rejects.toThrow('No authorized landlord property');
+
+    expect(await v2Landlord.query(api.payments.getLandlordPaymentReadiness, {})).toMatchObject({
+      currency: 'PLN',
+      checkoutEnabled: false,
+      bankAccountConnectionEnabled: false,
+      payoutsEnabled: false,
+      status: 'AWAITING_PAYMENT_PROVIDER',
+    });
+  });
+});
+

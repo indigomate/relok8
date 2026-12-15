@@ -388,4 +388,35 @@ describe('concurrent holds and deletion consistency', () => {
     expect(await read(a, 'threads')).toEqual([]);
     expect(await a.query(api.favorites.getUserFavorites, { userId: 'a' })).toEqual([]);
   });
+
+  test('indexed inquiry and AI message queries remain strictly account-scoped', async () => {
+    const { t, owner, a, b } = setup();
+    const placeId = await owner.mutation(api.leases.create, listing);
+
+    await a.mutation(api.inquiries.sendInquiry, {
+      listingId: placeId,
+      tenantName: 'A',
+      tenantEmail: 'a@example.test',
+      message: 'Private viewing request from A',
+    });
+    expect(await a.query(api.inquiries.getInquiries, {})).toHaveLength(1);
+    expect(await owner.query(api.inquiries.getInquiries, {})).toHaveLength(1);
+    expect(await b.query(api.inquiries.getInquiries, {})).toEqual([]);
+
+    await a.mutation((internal as any).aiMessages.saveExchange, {
+      listingId: placeId,
+      prompt: 'Is meldunek included?',
+      answer: 'Check the listing rules.',
+    });
+    expect(await a.query(api.aiMessages.mine, {})).toHaveLength(2);
+    expect(await a.query(api.aiMessages.getListingMessages, { listingId: placeId })).toHaveLength(2);
+    expect(await b.query(api.aiMessages.mine, {})).toEqual([]);
+    expect(await b.query(api.aiMessages.getListingMessages, { listingId: placeId })).toEqual([]);
+    expect(await owner.query(api.aiMessages.getListingMessages, { listingId: placeId })).toEqual([]);
+
+    await owner.mutation(api.leases.deleteLease, { id: placeId });
+    expect(await a.query(api.aiMessages.mine, {})).toEqual([]);
+    expect(await t.run((ctx) => ctx.db.query('aiMessages').collect())).toEqual([]);
+  });
 });
+

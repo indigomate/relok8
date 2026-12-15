@@ -13,9 +13,32 @@ export const getInquiries = query({
   args: { listingId: v.optional(v.string()), userId: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const identity = await requireSelf(ctx, args.userId);
-    const records = args.listingId ? await ctx.db.query("inquiries").withIndex("by_listingId", q => q.eq("listingId", args.listingId!)).collect() : await ctx.db.query("inquiries").collect();
-    const allowed = await Promise.all(records.map(async r => await canRead(ctx, identity, r) ? r : null));
-    return allowed.filter(r => r !== null);
+    if (args.listingId) {
+      const records = await ctx.db
+        .query("inquiries")
+        .withIndex("by_listingId", (q) => q.eq("listingId", args.listingId!))
+        .collect();
+      const allowed = await Promise.all(records.map(async (r) => (await canRead(ctx, identity, r) ? r : null)));
+      return allowed.filter((r) => r !== null);
+    }
+
+    const [mine, ownedLeases, landlordLeases] = await Promise.all([
+      ctx.db.query("inquiries").withIndex("by_userId", (q) => q.eq("userId", identity.subject)).collect(),
+      ctx.db.query("leases").withIndex("by_owner", (q) => q.eq("ownerId", identity.subject)).collect(),
+      ctx.db.query("leases").withIndex("by_landlord_user", (q) => q.eq("landlordUserId", identity.subject)).collect(),
+    ]);
+    const leaseIds = [...new Set([...ownedLeases, ...landlordLeases].map((lease) => String(lease._id)))];
+    const listingInquiries = await Promise.all(
+      leaseIds.map((listingId) =>
+        ctx.db.query("inquiries").withIndex("by_listingId", (q) => q.eq("listingId", listingId)).collect(),
+      ),
+    );
+    const deduped = new Map<string, any>();
+    for (const row of [...mine, ...listingInquiries.flat()]) {
+      deduped.set(String(row._id), row);
+    }
+    const allowed = await Promise.all([...deduped.values()].map(async (r) => (await canRead(ctx, identity, r) ? r : null)));
+    return allowed.filter((r) => r !== null);
   },
 });
 export const sendInquiry = mutation({

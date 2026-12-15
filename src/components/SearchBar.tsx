@@ -47,15 +47,24 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const mobileSearchRef = useRef<HTMLDialogElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close active dropdown on click outside
+  // Close active dropdown on click outside or Escape
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setActiveDropdown(null);
       }
     }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setActiveDropdown(null);
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const roomTypeOptions = [
@@ -113,8 +122,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <div className="relative flex-1">
           <button
             type="button"
+            aria-expanded={activeDropdown === 'where'}
+            aria-controls="search-dropdown-where"
             onClick={() => setActiveDropdown(activeDropdown === 'where' ? null : 'where')}
-            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center ${
+            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
               activeDropdown === 'where' ? 'bg-slate-100/80' : 'hover:bg-slate-50'
             }`}
           >
@@ -127,8 +138,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </button>
 
           {activeDropdown === 'where' && (
-            <div className="absolute left-0 top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 z-50 animate-in fade-in slide-in-from-top-2">
-              <div className="text-[11px] font-semibold text-slate-400 px-3 py-1.5 uppercase">
+            <div id="search-dropdown-where" className="absolute left-0 top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 z-50 animate-in fade-in slide-in-from-top-2">
+              <div className="text-[11px] font-semibold text-slate-600 px-3 py-1.5 uppercase">
                 {strings.searchWhere}
               </div>
               <button
@@ -144,7 +155,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 }`}
               >
                 <span>{strings.searchWhereAny}</span>
-                {(searchState.city === 'All Poland' || !searchState.city) && <Check className="w-4 h-4 text-indigo-600" />}
+                {(searchState.city === 'All Poland' || !searchState.city) && <Check className="w-4 h-4 text-indigo-600" aria-hidden="true" />}
               </button>
               <div className="my-1 border-t border-slate-100" />
               {ENABLED_CITIES.map((c) => (
@@ -163,11 +174,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 >
                   <div className="flex flex-col">
                     <span className="font-semibold">{c.name}</span>
-                    <span className="text-[10px] text-slate-400 truncate max-w-[200px]">
+                    <span className="text-[11px] text-slate-600 truncate max-w-[200px]">
                       {c.neighborhoods.slice(0, 3).join(', ')}
                     </span>
                   </div>
-                  {searchState.city === c.name && <Check className="w-4 h-4 text-indigo-600" />}
+                  {searchState.city === c.name && <Check className="w-4 h-4 text-indigo-600" aria-hidden="true" />}
                 </button>
               ))}
             </div>
@@ -178,8 +189,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <div className="relative flex-1">
           <button
             type="button"
+            aria-expanded={activeDropdown === 'date'}
+            aria-controls="search-dropdown-date"
             onClick={() => setActiveDropdown(activeDropdown === 'date' ? null : 'date')}
-            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center ${
+            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
               activeDropdown === 'date' ? 'bg-slate-100/80' : 'hover:bg-slate-50'
             }`}
           >
@@ -192,7 +205,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </button>
 
           {activeDropdown === 'date' && (
-            <div className="absolute left-0 top-full mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 z-50 animate-in fade-in slide-in-from-top-2">
+            <div id="search-dropdown-date" className="absolute left-0 top-full mt-2 w-80 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 z-50 animate-in fade-in slide-in-from-top-2">
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
                 <span className="text-xs font-bold text-slate-900">
                   {locale === 'pl' ? 'Wybierz datę' : 'Select move-in date'}
@@ -235,8 +248,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <div className="relative flex-1">
           <button
             type="button"
+            aria-expanded={activeDropdown === 'type'}
+            aria-controls="search-dropdown-type"
             onClick={() => setActiveDropdown(activeDropdown === 'type' ? null : 'type')}
-            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center ${
+            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
               activeDropdown === 'type' ? 'bg-slate-100/80' : 'hover:bg-slate-50'
             }`}
           >
@@ -251,8 +266,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </button>
 
           {activeDropdown === 'type' && (
-            <div className="absolute left-0 top-full mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 z-50 animate-in fade-in slide-in-from-top-2">
-              <div className="text-[11px] font-semibold text-slate-400 px-3 py-1.5 uppercase">
+            <div id="search-dropdown-type" className="absolute left-0 top-full mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl p-3 z-50 animate-in fade-in slide-in-from-top-2">
+              <div className="text-[11px] font-semibold text-slate-600 px-3 py-1.5 uppercase">
                 {strings.searchRoomType}
               </div>
               {roomTypeOptions.map((opt) => (
@@ -271,7 +286,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 >
                   <span>{opt.label}</span>
                   {((searchState.roomType === opt.val) || (!searchState.roomType && opt.val === 'All room types')) && (
-                    <Check className="w-4 h-4 text-indigo-600" />
+                    <Check className="w-4 h-4 text-indigo-600" aria-hidden="true" />
                   )}
                 </button>
               ))}
@@ -283,8 +298,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <div className="relative flex-1">
           <button
             type="button"
+            aria-expanded={activeDropdown === 'budget'}
+            aria-controls="search-dropdown-budget"
             onClick={() => setActiveDropdown(activeDropdown === 'budget' ? null : 'budget')}
-            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center ${
+            className={`w-full text-left px-3 md:px-4 lg:px-5 py-2.5 rounded-full transition-colors flex flex-col justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
               activeDropdown === 'budget' ? 'bg-slate-100/80' : 'hover:bg-slate-50'
             }`}
           >
@@ -297,7 +314,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           </button>
 
           {activeDropdown === 'budget' && (
-            <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 z-50 animate-in fade-in slide-in-from-top-2">
+            <div id="search-dropdown-budget" className="absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-4 z-50 animate-in fade-in slide-in-from-top-2">
               <div className="text-xs font-bold text-slate-900 mb-2">
                 {locale === 'pl' ? 'Miesięczny budżet (PLN)' : 'Monthly budget (PLN)'}
               </div>
@@ -314,10 +331,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     className="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-slate-900"
                   />
                 </label>
-                <span className="font-bold text-indigo-600">{locale === 'pl' ? 'Do' : 'Up to'} PLN {searchState.maxRent}</span>
+                <span className="font-bold text-indigo-700">{locale === 'pl' ? 'Do' : 'Up to'} PLN {searchState.maxRent}</span>
               </div>
               <input
                 type="range"
+                aria-label={locale === 'pl' ? 'Maksymalny budżet miesięczny (PLN)' : 'Maximum monthly budget (PLN)'}
                 min={1000}
                 max={5000}
                 step={100}
@@ -504,6 +522,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             </label>
             <input
               type="range"
+              aria-label={locale === 'pl' ? 'Maksymalny budżet miesięczny (PLN)' : 'Maximum monthly budget (PLN)'}
               min={1000}
               max={5000}
               step={100}

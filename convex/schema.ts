@@ -255,8 +255,13 @@ export default defineSchema({
     parentPropertyId: v.optional(v.id('properties')),
     countryCode: v.string(),
     city: v.string(),
+    district: v.optional(v.string()),
+    title: v.optional(v.string()),
     addressLine1: v.string(),
     postalCode: v.optional(v.string()),
+    roomType: v.optional(v.string()),
+    areaM2: v.optional(v.number()),
+    floor: v.optional(v.number()),
     addressFingerprint: v.string(),
     status: v.union(v.literal('active'), v.literal('archived'), v.literal('conflict')),
     verificationStatus: v.union(v.literal('unverified'), v.literal('pending'), v.literal('verified')),
@@ -331,9 +336,19 @@ export default defineSchema({
     publisherUserId: v.string(),
     status: v.union(v.literal('draft'), v.literal('published'), v.literal('paused'), v.literal('expired'), v.literal('closed')),
     title: v.string(),
+    city: v.optional(v.string()),
+    roomType: v.optional(v.string()),
+    areaM2: v.optional(v.number()),
     availableFrom: v.string(),
+    leaseEndDate: v.optional(v.string()),
     rentMinor: v.number(),
+    czynszMinor: v.optional(v.number()),
     depositMinor: v.number(),
+    billsMode: v.optional(v.union(v.literal('included'), v.literal('fixed'), v.literal('usage'))),
+    fixedBillsMinor: v.optional(v.number()),
+    isFurnished: v.optional(v.boolean()),
+    meldunekAllowed: v.optional(v.boolean()),
+    advertisingPermission: v.optional(v.boolean()),
     currency: v.string(),
     photos: v.array(v.string()),
     legacyLeaseId: v.optional(v.id('leases')),
@@ -389,6 +404,133 @@ export default defineSchema({
     .index('by_resource', ['resourceType', 'resourceId'])
     .index('by_actor', ['actorId']),
 
+  // Operational Property OS records (relok8.io)
+  maintenanceRequests: defineTable({
+    propertyId: v.id('properties'),
+    tenancyId: v.optional(v.id('tenancies')),
+    reportedByUserId: v.string(),
+    assignedToUserId: v.optional(v.string()),
+    title: v.string(),
+    description: v.string(),
+    category: v.union(
+      v.literal('plumbing'),
+      v.literal('electrical'),
+      v.literal('heating'),
+      v.literal('appliances'),
+      v.literal('access'),
+      v.literal('general')
+    ),
+    priority: v.union(v.literal('low'), v.literal('medium'), v.literal('high'), v.literal('urgent')),
+    status: v.union(v.literal('open'), v.literal('in_progress'), v.literal('scheduled'), v.literal('resolved'), v.literal('closed')),
+    resolutionNotes: v.optional(v.string()),
+    resolvedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_property', ['propertyId'])
+    .index('by_tenancy', ['tenancyId'])
+    .index('by_reporter', ['reportedByUserId'])
+    .index('by_status', ['status']),
+
+  // Privacy-isolated tenancy and property documents (relok8.io)
+  propertyDocuments: defineTable({
+    propertyId: v.id('properties'),
+    tenancyId: v.optional(v.id('tenancies')),
+    uploadedByUserId: v.string(),
+    kind: v.union(
+      v.literal('lease_agreement'),
+      v.literal('cesja_addendum'),
+      v.literal('handover_protocol'),
+      v.literal('inventory'),
+      v.literal('receipt'),
+      v.literal('other')
+    ),
+    title: v.string(),
+    storageUrl: v.optional(v.string()),
+    notes: v.optional(v.string()),
+    visibility: v.union(v.literal('landlord_only'), v.literal('tenant_only'), v.literal('tenancy_parties')),
+    createdAt: v.number(),
+  })
+    .index('by_property', ['propertyId'])
+    .index('by_tenancy', ['tenancyId'])
+    .index('by_uploader', ['uploadedByUserId']),
+
+  // Double-entry / scheduled financial ledger foundation for Relok8 Pay
+  paymentLedgerEntries: defineTable({
+    propertyId: v.id('properties'),
+    tenancyId: v.optional(v.id('tenancies')),
+    payerUserId: v.optional(v.string()),
+    recipientUserId: v.optional(v.string()),
+    kind: v.union(
+      v.literal('reservation_fee'),
+      v.literal('landlord_subscription'),
+      v.literal('rent'),
+      v.literal('deposit'),
+      v.literal('adjustment')
+    ),
+    direction: v.union(v.literal('debit'), v.literal('credit')),
+    amountMinor: v.number(),
+    currency: v.string(),
+    status: v.union(v.literal('scheduled'), v.literal('awaiting_provider'), v.literal('recorded'), v.literal('settled'), v.literal('void')),
+    dueDate: v.optional(v.string()),
+    description: v.string(),
+    idempotencyKey: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_property', ['propertyId'])
+    .index('by_tenancy', ['tenancyId'])
+    .index('by_payer', ['payerUserId'])
+    .index('by_idempotency', ['idempotencyKey']),
+
+  // Developer ecosystem (relok8.tech): hashed API keys and outbound webhooks
+  apiKeys: defineTable({
+    ownerUserId: v.string(),
+    name: v.string(),
+    keyPrefix: v.string(),
+    keyHash: v.string(),
+    scopes: v.array(v.string()),
+    environment: v.union(v.literal('sandbox'), v.literal('live')),
+    status: v.union(v.literal('active'), v.literal('revoked')),
+    lastUsedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    revokedAt: v.optional(v.number()),
+  })
+    .index('by_owner', ['ownerUserId'])
+    .index('by_key_hash', ['keyHash']),
+
+  webhookEndpoints: defineTable({
+    ownerUserId: v.string(),
+    url: v.string(),
+    description: v.optional(v.string()),
+    events: v.array(v.string()),
+    signingSecretHash: v.string(),
+    signingSecretPreview: v.string(),
+    status: v.union(v.literal('active'), v.literal('disabled')),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_owner', ['ownerUserId'])
+    .index('by_status', ['status']),
+
+  webhookDeliveries: defineTable({
+    endpointId: v.id('webhookEndpoints'),
+    ownerUserId: v.string(),
+    eventId: v.string(),
+    eventType: v.string(),
+    payload: v.string(),
+    signature: v.string(),
+    status: v.union(v.literal('queued'), v.literal('delivered'), v.literal('failed')),
+    attempts: v.number(),
+    httpStatus: v.optional(v.number()),
+    errorMessage: v.optional(v.string()),
+    createdAt: v.number(),
+    deliveredAt: v.optional(v.number()),
+  })
+    .index('by_endpoint', ['endpointId'])
+    .index('by_owner', ['ownerUserId'])
+    .index('by_status', ['status']),
+
 // Convex is the only data backend.
   inquiries: defineTable({
     listingId: v.string(),
@@ -435,7 +577,7 @@ export default defineSchema({
     }),
     expiresAt: v.number(),
     createdAt: v.number(),
-  }),
+  }).index("by_listingId", ["listingId"]),
 
 // Convex is the only data backend.
   escrowTransactions: defineTable({
@@ -472,7 +614,10 @@ export default defineSchema({
       requiresConfirmation: v.boolean(),
     }))),
     timestamp: v.number(),
-  }),
+  })
+    .index("by_user", ["userId"])
+    .index("by_listing_user", ["listingId", "userId"])
+    .index("by_listing", ["listingId"]),
 
   aiRuns: defineTable({
     listingId: v.optional(v.string()),

@@ -3,6 +3,7 @@ import { ENABLED_CITIES } from '../data/cities';
 import { SupportedLocale } from '../utils/formatters';
 import { t } from '../utils/translations';
 import { navigateTo, navigateToCity } from '../utils/router';
+import { corporateDestination } from '../utils/domains';
 
 interface FooterProps {
   onOpenReportListing?: () => void;
@@ -15,6 +16,7 @@ export const Footer: React.FC<FooterProps> = ({
   locale = 'en'
 }) => {
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
+  const companyDest = corporateDestination('', locale === 'pl' ? 'pl' : 'en');
 
   const handleLink = (path: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -31,9 +33,9 @@ export const Footer: React.FC<FooterProps> = ({
           
           {/* Column 1: Find a room (one link per enabled city, "Rooms in {City}") */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               {strings.footerColFindRoom}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               {ENABLED_CITIES.map((city) => (
                 <li key={city.slug}>
@@ -54,9 +56,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Column 2: Leaving early? */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               {strings.footerColLeaving}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               <li>
                 <a
@@ -90,9 +92,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Column 3: Help and safety */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               {strings.footerColHelp}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               <li>
                 <a
@@ -155,9 +157,9 @@ export const Footer: React.FC<FooterProps> = ({
 
           {/* Column 4: Company */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
               {strings.footerColCompany}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               <li>
                 <a
@@ -196,6 +198,22 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <a
+                  href={companyDest.href}
+                  target={companyDest.external ? '_blank' : undefined}
+                  rel={companyDest.external ? 'noopener noreferrer' : undefined}
+                  onClick={(e) => {
+                    if (!companyDest.external) {
+                      e.preventDefault();
+                      navigateTo(companyDest.href);
+                    }
+                  }}
+                  className="text-slate-600 hover:text-indigo-600 transition-colors flex items-center min-h-11 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  {locale === 'pl' ? 'Firma i wizja' : 'Company & vision'}
+                </a>
+              </li>
+              <li>
+                <a
                   href={`${locale === 'pl' ? '/pl' : ''}/legal/cookies`}
                   onClick={(e) => handleLink('/legal/cookies', e)}
                   className="text-slate-600 hover:text-indigo-600 transition-colors flex items-center min-h-11 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
@@ -209,22 +227,22 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         {/* Short Legal Notice (§4.6 and §9) */}
-        <div className="pt-6 border-t border-slate-200/80 text-[11px] text-slate-500 leading-relaxed">
+        <div className="pt-6 border-t border-slate-200/80 text-xs text-slate-600 leading-relaxed">
           <p>{strings.footerLegalNotice}</p>
-          <p className="mt-1 text-slate-600">
+          <p className="mt-1 text-slate-700">
             Relok8 · Peer-to-peer rental transitions for local and international movers in Poland · Direct tenant and landlord matching · info@relok8.online
           </p>
         </div>
 
         {/* Bottom Bar: Copyright, Language, Currency */}
-        <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
           <div>
             © 2026 Relok8. {strings.allRightsReserved}
           </div>
           <div className="flex items-center gap-4">
-            <span className="font-semibold text-slate-700">PLN (zł)</span>
-            <span className="text-slate-300">·</span>
-            <span className="font-semibold text-slate-700">
+            <span className="font-semibold text-slate-800">PLN (zł)</span>
+            <span className="text-slate-400" aria-hidden="true">·</span>
+            <span className="font-semibold text-slate-800">
               {locale === 'pl' ? 'Polski' : 'English'}
             </span>
           </div>

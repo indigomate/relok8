@@ -9,7 +9,7 @@ import { DEFAULT_REWARD_CONFIG, DEFAULT_INSURANCE_CONFIG } from "../src/types/re
 import { rememberEmailContact } from './lib/emailContacts';
 import { createLandlordInvitation } from './lib/landlordInvitations';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
-import { bindVerifiedLandlordToProperty, syncPropertyDNAFromLease } from './lib/propertyWrite';
+import { archivePropertyForDeletedLease, syncLegacyLeaseToPropertyV2 } from './lib/propertySync';
 
 const text = (value: unknown, max = 10000): string => {
   if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error('Invalid text');
@@ -35,9 +35,6 @@ function allow(lease: any, identity: any, role?: string) {
 }
 async function record(ctx: any, kind: string, key: string) {
   return ctx.db.query('domainRecords').withIndex('by_key', (q: any) => q.eq('kind', kind).eq('key', key)).unique();
-}
-async function records(ctx: any, kind: string): Promise<any[]> {
-  return ctx.db.query('domainRecords').withIndex('by_kind', (q: any) => q.eq('kind', kind)).collect();
 }
 async function put(ctx: any, kind: string, key: string, ownerId: string, data: any, placeId?: string) {
   const existing = await record(ctx, kind, key);
@@ -160,14 +157,37 @@ export const read = query({
       case 'currentUser': {
         const settings = (await record(ctx, 'settings', identity.subject))?.data || {};
         const profile = await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', identity.subject)).unique();
-        const leases = await ctx.db.query('leases').collect();
-        const role = leases.some(l => landlord(l, identity)) ? 'landlord' : leases.some(l => owns(l, identity)) ? 'tenant' : 'prospect';
+        const landlordLease = await ctx.db
+          .query('leases')
+          .withIndex('by_landlord_user', (q: any) => q.eq('landlordUserId', identity.subject))
+          .first();
+        const ownedLease = landlordLease
+          ? null
+          : await ctx.db.query('leases').withIndex('by_owner', (q: any) => q.eq('ownerId', identity.subject)).first();
+        const role = landlordLease ? 'landlord' : ownedLease ? 'tenant' : 'prospect';
         return { id: identity.subject, name: usableName(profile?.fullName) || usableName(identity.name) || 'Add your name', email: identity.email || '', avatar: identity.pictureUrl || '', role, isVerified: profile?.isVerified === true, isAvailable: true, ...settings };
       }
       case 'places': {
-        const leases = await ctx.db.query('leases').collect();
-        const prospectPlaces = input.includeProspects ? new Set((await ctx.db.query('domainRecords').withIndex('by_owner', q => q.eq('kind', 'thread').eq('ownerId', identity.subject)).collect()).map(r => r.placeId)) : new Set<string>();
-        return leases.filter(l => owns(l, identity) || landlord(l, identity) || prospectPlaces.has(l._id)).map(l => toPlace(l, identity)).filter(p => (!input.city || p.city === input.city) && (!input.status || p.status === input.status));
+        const [ownedLeases, landlordLeases, prospectThreadRows] = await Promise.all([
+          ctx.db.query('leases').withIndex('by_owner', (q: any) => q.eq('ownerId', identity.subject)).collect(),
+          ctx.db.query('leases').withIndex('by_landlord_user', (q: any) => q.eq('landlordUserId', identity.subject)).collect(),
+          input.includeProspects
+            ? ctx.db.query('domainRecords').withIndex('by_owner', (q: any) => q.eq('kind', 'thread').eq('ownerId', identity.subject)).collect()
+            : Promise.resolve([]),
+        ]);
+        const leaseById = new Map<string, any>();
+        for (const l of [...ownedLeases, ...landlordLeases]) {
+          leaseById.set(String(l._id), l);
+        }
+        for (const threadRow of prospectThreadRows) {
+          if (!threadRow.placeId || leaseById.has(threadRow.placeId)) continue;
+          const normalizedId = ctx.db.normalizeId('leases', threadRow.placeId);
+          const prospectLease = normalizedId ? await ctx.db.get(normalizedId) : null;
+          if (prospectLease) leaseById.set(String(prospectLease._id), prospectLease);
+        }
+        return [...leaseById.values()]
+          .map((l) => toPlace(l, identity))
+          .filter((p) => (!input.city || p.city === input.city) && (!input.status || p.status === input.status));
       }
       case 'place': {
         const lease = await leaseFor(ctx, text(input.id, 100));
@@ -175,29 +195,64 @@ export const read = query({
         return toPlace(lease, identity);
       }
       case 'threads': {
-        const rows = await records(ctx, 'thread');
-        const profiles = await ctx.db.query('profiles').collect();
-        const names = new Map(profiles.map((profile) => [profile.userId, profile.fullName]));
-        const result = [];
-        for (const row of rows) {
+        const [prospectThreads, ownedLeases] = await Promise.all([
+          ctx.db.query('domainRecords').withIndex('by_owner', (q: any) => q.eq('kind', 'thread').eq('ownerId', identity.subject)).collect(),
+          ctx.db.query('leases').withIndex('by_owner', (q: any) => q.eq('ownerId', identity.subject)).collect(),
+        ]);
+        const ownedLeaseMap = new Map<string, any>(ownedLeases.map((lease) => [String(lease._id), lease]));
+        const ownerThreadsNested = await Promise.all(
+          ownedLeases.map((lease) =>
+            ctx.db.query('domainRecords').withIndex('by_place', (q: any) => q.eq('kind', 'thread').eq('placeId', lease._id)).collect(),
+          ),
+        );
+        const rowsByKey = new Map<string, any>();
+        for (const row of [...prospectThreads, ...ownerThreadsNested.flat()]) {
+          rowsByKey.set(row.key, row);
+        }
+        const visibleRows: Array<{ row: any; lease: any }> = [];
+        for (const row of rowsByKey.values()) {
           if (input.placeId && row.placeId !== input.placeId) continue;
-          const lease = await leaseFor(ctx, row.placeId);
+          const lease = row.placeId ? ownedLeaseMap.get(String(row.placeId)) || (await leaseFor(ctx, row.placeId)) : null;
+          if (!lease) continue;
           if ((row.ownerId === identity.subject || owns(lease, identity)) && !hiddenFor(row.data, identity.subject)) {
-            result.push({ ...withoutVisibility(row.data), prospectName: names.get(row.data.prospectId) || row.data.prospectName });
+            visibleRows.push({ row, lease });
           }
         }
-        return result.sort((a, b) => b.lastMessageAt - a.lastMessageAt);
+        const prospectIds = [...new Set(visibleRows.map(({ row }) => row.data?.prospectId).filter(Boolean))];
+        const profiles = await Promise.all(
+          prospectIds.map((prospectId) =>
+            ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', prospectId)).unique(),
+          ),
+        );
+        const names = new Map(profiles.filter(Boolean).map((profile: any) => [profile.userId, profile.fullName]));
+        return visibleRows
+          .map(({ row }) => ({
+            ...withoutVisibility(row.data),
+            prospectName: names.get(row.data.prospectId) || row.data.prospectName,
+          }))
+          .sort((a, b) => b.lastMessageAt - a.lastMessageAt);
       }
       case 'thread': {
         const { row } = await authorizedThread(ctx, text(input.id, 100), identity);
-        const profiles = await ctx.db.query('profiles').collect();
-        const profile = profiles.find((item) => item.userId === row.data.prospectId);
+        const profile = row.data.prospectId
+          ? await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', row.data.prospectId)).unique()
+          : null;
         return { ...withoutVisibility(row.data), prospectName: profile?.fullName || row.data.prospectName };
       }
       case 'messages': {
         const { row, lease } = await authorizedThread(ctx, text(input.threadId, 100), identity);
-        const profile = await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', row.data.prospectId)).unique();
-        const messages = (await records(ctx, 'message')).filter(r => r.data.threadId === row.key && !hiddenFor(r.data, identity.subject)).map(r => r.data).sort((a, b) => a.createdAt - b.createdAt);
+        const profile = row.data.prospectId
+          ? await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', row.data.prospectId)).unique()
+          : null;
+        const messages = (
+          await ctx.db
+            .query('domainRecords')
+            .withIndex('by_place', (q: any) => q.eq('kind', 'message').eq('placeId', lease._id))
+            .collect()
+        )
+          .filter((r) => r.data.threadId === row.key && !hiddenFor(r.data, identity.subject))
+          .map((r) => r.data)
+          .sort((a, b) => a.createdAt - b.createdAt);
         return messagesWithAuthorNames(ctx, messages, lease, profile?.fullName || row.data.prospectName);
       }
       case 'roomMessages': {
@@ -395,7 +450,17 @@ export const write = mutation({
     if (operation === 'requestExit') { allow(lease, identity, 'tenant'); if (!/^\d{4}-\d{2}-\d{2}$/.test(input.leaveDate) || Number.isNaN(Date.parse(input.leaveDate))) throw new Error('Invalid leave date'); if (state.status === 'exit_requested') throw new Error('Exit already requested'); state.status = 'exit_requested'; state.leaveDate = input.leaveDate; state.exitNotes = typeof input.notes === 'string' ? text(input.notes, 2000) : ''; }
     else if (operation === 'cancelExit') { allow(lease, identity, 'tenant'); if (state.status !== 'exit_requested') throw new Error('No pending exit'); state.status = 'occupied'; }
     else if (operation === 'decideExit') { allow(lease, identity, 'landlord'); if (state.status !== 'exit_requested') throw new Error('No pending exit'); if (!['approve','decline','suggest_date'].includes(input.decision)) throw new Error('Invalid decision'); state.status = input.decision === 'approve' ? 'available_for_takeover' : 'occupied'; if (input.decision === 'suggest_date') { if (!/^\d{4}-\d{2}-\d{2}$/.test(input.reasonOrDate)) throw new Error('Invalid date'); state.leaveDate = input.reasonOrDate; } }
-    else if (operation === 'approveReplacement') { allow(lease, identity, 'landlord'); const thread = (await records(ctx, 'thread')).find(r => r.placeId === lease._id && r.ownerId === input.prospectId); if (!thread) throw new Error('Prospect has not requested this place'); state.replacementProspectId = thread.ownerId; state.status = 'reserved'; }
+    else if (operation === 'approveReplacement') {
+      allow(lease, identity, 'landlord');
+      const placeThreads = await ctx.db
+        .query('domainRecords')
+        .withIndex('by_place', (q: any) => q.eq('kind', 'thread').eq('placeId', lease._id))
+        .collect();
+      const thread = placeThreads.find((r) => r.ownerId === input.prospectId);
+      if (!thread) throw new Error('Prospect has not requested this place');
+      state.replacementProspectId = thread.ownerId;
+      state.status = 'reserved';
+    }
     else if (operation === 'checklist') { allow(lease, identity); const checks = { ...(state.handoverChecklist || {}) }; for (const key of ['agreementSigned','depositTransferred','keysHandedOver','meldunekCompleted']) if (key in input.checklist) { if (typeof input.checklist[key] !== 'boolean') throw new Error('Invalid checklist'); checks[key] = input.checklist[key]; } state.handoverChecklist = checks; }
     else if (operation === 'updatePlace') {
       allow(lease, identity, 'tenant'); const data = input.updates;
@@ -420,10 +485,12 @@ export const write = mutation({
         if (!validLeaseDates(patch.moveInDate ?? lease.moveInDate, patch.leaseEndDate ?? lease.leaseEndDate) || leaseHasEnded(patch.leaseEndDate ?? lease.leaseEndDate)) throw new Error('Lease end must be after the proposed takeover date and must not have passed');
       }
       await ctx.db.patch(lease._id, patch);
-      const updatedLease = await ctx.db.get(lease._id);
-      if (!updatedLease) throw new Error('Place could not be updated');
-      await syncPropertyDNAFromLease(ctx, updatedLease);
-      return toPlace(updatedLease, identity);
+      await syncLegacyLeaseToPropertyV2(ctx, lease._id, {
+        actorId: identity.subject,
+        action: 'property_updated',
+        source: 'domain_update_place',
+      });
+      return toPlace(await ctx.db.get(lease._id), identity);
     }
     else if (operation === 'shareAnnouncement') { allow(lease, identity); const announcement = { id: `announcement-${lease._id}`, placeId: lease._id, text: `${lease.title} in ${lease.city}. Contact the tenant for availability and terms.`, channel: 'whatsapp', status: 'drafted', createdAt: now }; return { channelUrl: `https://wa.me/?text=${encodeURIComponent(announcement.text)}`, announcement }; }
     else throw new Error('Unknown mutation');
@@ -436,17 +503,24 @@ export const write = mutation({
 });
 
 export async function removeLease(ctx: any, lease: any) {
+  await archivePropertyForDeletedLease(ctx, lease._id, lease.ownerId);
   await ctx.db.delete(lease._id);
-  for (const row of await ctx.db.query('domainRecords').withIndex('by_place', (q: any) => q.eq('kind', 'thread').eq('placeId', lease._id)).collect()) await ctx.db.delete(row._id);
-  for (const row of await ctx.db.query('domainRecords').collect()) if (row.placeId === lease._id) await ctx.db.delete(row._id);
+  const placeRecordKinds = ['thread', 'room-thread', 'message', 'application', 'invitation', 'workflow-event', 'notification', 'report'];
+  for (const kind of placeRecordKinds) {
+    for (const row of await ctx.db.query('domainRecords').withIndex('by_place', (q: any) => q.eq('kind', kind).eq('placeId', lease._id)).collect()) {
+      await ctx.db.delete(row._id);
+    }
+  }
   for (const row of await ctx.db.query('favorites').withIndex('by_listingId', (q: any) => q.eq('listingId', lease._id)).collect()) await ctx.db.delete(row._id);
   for (const row of await ctx.db.query('inquiries').withIndex('by_listingId', (q: any) => q.eq('listingId', lease._id)).collect()) await ctx.db.delete(row._id);
-  for (const row of await ctx.db.query('aiMessages').collect()) if (row.listingId === lease._id) await ctx.db.delete(row._id);
-  const remaining = await ctx.db.query('leases').collect();
-  for (const url of lease.images || []) {
-    if (remaining.some((other: any) => other.images?.includes(url))) continue;
-    const upload = await ctx.db.query('uploads').withIndex('by_url', (q: any) => q.eq('url', url)).unique();
-    if (upload && upload.ownerId === lease.ownerId) { await ctx.storage.delete(upload.storageId); await ctx.db.delete(upload._id); }
+  for (const row of await ctx.db.query('aiMessages').withIndex('by_listing', (q: any) => q.eq('listingId', lease._id)).collect()) await ctx.db.delete(row._id);
+  if (lease.images?.length) {
+    const remaining = await ctx.db.query('leases').collect();
+    for (const url of lease.images) {
+      if (remaining.some((other: any) => other.images?.includes(url))) continue;
+      const upload = await ctx.db.query('uploads').withIndex('by_url', (q: any) => q.eq('url', url)).unique();
+      if (upload && upload.ownerId === lease.ownerId) { await ctx.storage.delete(upload.storageId); await ctx.db.delete(upload._id); }
+    }
   }
 }
 
@@ -493,8 +567,12 @@ export const acceptInvitationInternal = internalMutation({
     const contact = await rememberEmailContact(ctx, { ...identity, email: recipient, emailVerified: true }, args.locale);
     if (!contact) throw new Error('Verified active account required');
     await ctx.db.patch(lease._id, { landlordUserId: args.subject, landlordContactEmail: recipient, landlordEmailPending: false });
-    await bindVerifiedLandlordToProperty(ctx, { ...lease, landlordUserId: args.subject }, args.subject);
     await ctx.db.patch(row._id, { data: { ...row.data, acceptedAt: now, acceptedBy: args.subject, status: 'authorized' } });
+    await syncLegacyLeaseToPropertyV2(ctx, lease._id, {
+      actorId: args.subject,
+      action: 'landlord_relationship_authorized',
+      source: 'landlord_invitation_accept',
+    });
     return { success: true };
   },
 });

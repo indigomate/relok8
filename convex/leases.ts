@@ -8,7 +8,12 @@ import { v } from "convex/values";
 import { appOrigin } from './lib/appUrl';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
 import { createLandlordInvitation, normalizeLandlordEmail } from './lib/landlordInvitations';
-import { createPropertyDNAForLease } from './lib/propertyWrite';
+import { syncLegacyLeaseToPropertyV2 } from './lib/propertySync';
+
+async function getLeaseByStringId(ctx: any, rawId: string) {
+  const id = ctx.db.normalizeId("leases", rawId);
+  return id ? await ctx.db.get(id) : null;
+}
 
 /**
  * Fetch all lease takeover listings, with optional city & roomType filtering.
@@ -144,8 +149,6 @@ export const create = mutation({
     });
     const lease = await ctx.db.get(leaseId);
     if (!lease) throw new Error('Listing could not be created');
-    // Keep the legacy listing and Property DNA records in one Convex transaction.
-    await createPropertyDNAForLease(ctx, lease);
     if (landlordContactEmail) {
       await createLandlordInvitation(ctx, {
         lease,
@@ -193,6 +196,11 @@ export const create = mutation({
         scheduleDelivery: !contact.email.endsWith('.test'),
       });
     }
+    await syncLegacyLeaseToPropertyV2(ctx, leaseId, {
+      actorId: identity.subject,
+      action: 'property_created',
+      source: 'leases_create',
+    });
     return leaseId;
   },
 });
@@ -209,10 +217,7 @@ export const reserve = mutation({
   handler: async (ctx, args) => {
     const identity = await requireSelf(ctx, args.userId);
     await consume(ctx, identity, "reserve", 10);
-    const lease = await ctx.db
-      .query("leases")
-      .filter((q) => q.eq(q.field("_id"), args.leaseId))
-      .first();
+    const lease = await getLeaseByStringId(ctx, args.leaseId);
 
     if (!lease) {
       throw new Error(`Lease ${args.leaseId} not found`);
@@ -256,10 +261,7 @@ export const release = mutation({
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
     await consume(ctx, identity, "takeover", 10);
-    const lease = await ctx.db
-      .query("leases")
-      .filter((q) => q.eq(q.field("_id"), args.leaseId))
-      .first();
+    const lease = await getLeaseByStringId(ctx, args.leaseId);
 
     if (!lease) return false;
 
@@ -284,10 +286,7 @@ export const deleteLease = mutation({
     id: v.string(),
   },
   handler: async (ctx, args) => {
-    const lease = await ctx.db
-      .query("leases")
-      .filter((q) => q.eq(q.field("_id"), args.id))
-      .first();
+    const lease = await getLeaseByStringId(ctx, args.id);
 
     if (lease) {
       await requireOwner(ctx, lease);
@@ -309,10 +308,11 @@ export const getByLandlordEmail = query({
     const identity = await requireIdentity(ctx);
     if (identity.emailVerified !== true || !identity.email || identity.email.toLowerCase() !== args.email.trim().toLowerCase()) return [];
     if (!args.email) return [];
-    const leases = await ctx.db.query("leases").collect();
-    return leases.filter(
-      (l) => isLandlord(l, identity)
-    );
+    const leases = await ctx.db
+      .query("leases")
+      .withIndex("by_landlord_user", (q) => q.eq("landlordUserId", identity.subject))
+      .collect();
+    return leases.filter((l) => isLandlord(l, identity));
   },
 });
 
@@ -325,10 +325,7 @@ export const approveTakeover = mutation({
     reason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const lease = await ctx.db
-      .query("leases")
-      .filter((q) => q.eq(q.field("_id"), args.leaseId))
-      .first();
+    const lease = await getLeaseByStringId(ctx, args.leaseId);
 
     if (!lease) {
       throw new Error(`Lease ${args.leaseId} not found`);
@@ -347,7 +344,7 @@ export const approveTakeover = mutation({
     // Also update any matching reservation for this lease
     const reservation = await ctx.db
       .query("reservations")
-      .filter((q) => q.eq(q.field("listingId"), args.leaseId))
+      .withIndex("by_listingId", (q) => q.eq("listingId", args.leaseId))
       .first();
 
     if (reservation) {
@@ -359,7 +356,7 @@ export const approveTakeover = mutation({
     // Also update pending inquiries for this listing to handover_agreed
     const inquiries = await ctx.db
       .query("inquiries")
-      .filter((q) => q.eq(q.field("listingId"), args.leaseId))
+      .withIndex("by_listingId", (q) => q.eq("listingId", args.leaseId))
       .collect();
 
     for (const inq of inquiries) {
@@ -369,6 +366,12 @@ export const approveTakeover = mutation({
         });
       }
     }
+
+    await syncLegacyLeaseToPropertyV2(ctx, lease._id, {
+      actorId: lease.landlordUserId,
+      action: 'takeover_approved',
+      source: 'leases_approve_takeover',
+    });
 
     return {
       success: true,
@@ -388,10 +391,7 @@ export const rejectTakeover = mutation({
     reason: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const lease = await ctx.db
-      .query("leases")
-      .filter((q) => q.eq(q.field("_id"), args.leaseId))
-      .first();
+    const lease = await getLeaseByStringId(ctx, args.leaseId);
 
     if (!lease) {
       throw new Error(`Lease ${args.leaseId} not found`);
@@ -411,7 +411,7 @@ export const rejectTakeover = mutation({
     // Update reservation if exists
     const reservation = await ctx.db
       .query("reservations")
-      .filter((q) => q.eq(q.field("listingId"), args.leaseId))
+      .withIndex("by_listingId", (q) => q.eq("listingId", args.leaseId))
       .first();
 
     if (reservation) {
@@ -419,6 +419,12 @@ export const rejectTakeover = mutation({
         status: "CANCELLED",
       });
     }
+
+    await syncLegacyLeaseToPropertyV2(ctx, lease._id, {
+      actorId: lease.landlordUserId,
+      action: 'takeover_rejected',
+      source: 'leases_reject_takeover',
+    });
 
     return {
       success: true,
@@ -445,10 +451,7 @@ export const requestTakeover = mutation({
     await consume(ctx, identity, "takeover", 10);
     const message = args.message?.trim();
     if ((message && message.length > 10_000) || (args.studentPhone && (!/^\+?[0-9 ()-]{7,25}$/.test(args.studentPhone) || args.studentPhone.length > 25))) throw new Error('Invalid takeover request');
-    const lease = await ctx.db
-      .query("leases")
-      .filter((q) => q.eq(q.field("_id"), args.leaseId))
-      .first();
+    const lease = await getLeaseByStringId(ctx, args.leaseId);
 
     if (!lease) throw new Error("Lease not found");
 
@@ -523,7 +526,11 @@ export const clearAllLeases = mutation({
 
 export const mine = query({ args: {}, handler: async (ctx) => {
   const identity = await requireIdentity(ctx);
-  return (await ctx.db.query('leases').collect()).filter(lease => lease.ownerId === identity.subject).map(publicListing);
+  const owned = await ctx.db
+    .query('leases')
+    .withIndex('by_owner', (q) => q.eq('ownerId', identity.subject))
+    .collect();
+  return owned.map(publicListing);
 } });
 
 export const assignOwner = mutation({ args: { leaseId: v.id('leases'), ownerId: v.string() }, handler: async (ctx, args) => {
@@ -532,4 +539,9 @@ export const assignOwner = mutation({ args: { leaseId: v.id('leases'), ownerId: 
   const lease = await ctx.db.get(args.leaseId);
   if (!lease || lease.ownerId) throw new Error('Only ownerless legacy listings can be assigned');
   await ctx.db.patch(lease._id, { ownerId: args.ownerId });
+  await syncLegacyLeaseToPropertyV2(ctx, lease._id, {
+    actorId: args.ownerId,
+    action: 'legacy_owner_assigned',
+    source: 'leases_assign_owner',
+  });
 } });

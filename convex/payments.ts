@@ -21,8 +21,27 @@ export const getLandlordPaymentReadiness = query({
   args: {},
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
-    const property = await ctx.db.query('leases').withIndex('by_landlord_user', q => q.eq('landlordUserId', identity.subject)).first();
-    if (!property) throw new Error('No authorized landlord property');
+    const legacyProperty = await ctx.db
+      .query('leases')
+      .withIndex('by_landlord_user', (q) => q.eq('landlordUserId', identity.subject))
+      .first();
+    const now = Date.now();
+    const v2LandlordRel = legacyProperty
+      ? null
+      : (
+          await ctx.db
+            .query('propertyRelationships')
+            .withIndex('by_user', (q) => q.eq('userId', identity.subject))
+            .collect()
+        ).find(
+          (rel) =>
+            rel.status === 'active' &&
+            !rel.revokedAt &&
+            rel.validFrom <= now &&
+            (!rel.validTo || rel.validTo > now) &&
+            ['landlord', 'manager', 'representative'].includes(rel.relationshipType),
+        );
+    if (!legacyProperty && !v2LandlordRel) throw new Error('No authorized landlord property');
     return {
       currency: RELOK8_LAUNCH_PRICING.currency,
       checkoutEnabled: false,

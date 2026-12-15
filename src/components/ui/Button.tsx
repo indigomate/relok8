@@ -1,14 +1,23 @@
 import React from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { classNames } from './classNames';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger' | 'dark';
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300',
-  secondary: 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:text-slate-400',
-  ghost: 'border-transparent bg-transparent text-slate-700 hover:bg-slate-100 disabled:text-slate-400',
-  danger: 'border-transparent bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
+  primary:
+    'border-transparent bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)] active:bg-[var(--color-primary-active)] shadow-[var(--shadow-xs)]',
+  secondary:
+    'border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-bg-subtle)]',
+  tertiary:
+    'border-[var(--color-info-border)] bg-[var(--color-secondary)] text-[var(--color-primary-text)] hover:bg-[var(--color-secondary-hover)]',
+  ghost:
+    'border-transparent bg-transparent text-[var(--color-text-muted)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text)]',
+  danger:
+    'border-transparent bg-[var(--color-danger)] text-[var(--color-on-primary)] hover:bg-[var(--color-danger-hover)] shadow-[var(--shadow-xs)]',
+  dark:
+    'border-transparent bg-[var(--color-brand-navy)] text-[var(--color-brand-white)] hover:bg-slate-800 shadow-[var(--shadow-xs)]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -21,29 +30,41 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
+  loading?: boolean;
+  loadingText?: string;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button({
-  variant = 'primary',
-  size = 'md',
-  fullWidth = false,
-  leadingIcon,
-  trailingIcon,
-  className,
-  children,
-  type = 'button',
-  ...props
-}, ref) {
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'primary',
+    size = 'md',
+    fullWidth = false,
+    loading = false,
+    loadingText,
+    leadingIcon,
+    trailingIcon,
+    className,
+    children,
+    disabled,
+    type = 'button',
+    ...props
+  },
+  ref,
+) {
+  const isDisabled = disabled || loading;
+
   return (
     <button
       ref={ref}
       type={type}
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
       className={classNames(
-        'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] border font-semibold transition-colors',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2',
-        'disabled:cursor-not-allowed disabled:opacity-70',
+        'inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] border font-semibold whitespace-nowrap transition-colors cursor-pointer',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2',
+        'disabled:cursor-not-allowed disabled:opacity-60',
         variantClasses[variant],
         sizeClasses[size],
         fullWidth && 'w-full',
@@ -51,9 +72,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       )}
       {...props}
     >
-      {leadingIcon && <span aria-hidden="true" className="shrink-0">{leadingIcon}</span>}
-      {children}
-      {trailingIcon && <span aria-hidden="true" className="shrink-0">{trailingIcon}</span>}
+      {loading ? (
+        <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
+      ) : (
+        leadingIcon && <span aria-hidden="true" className="shrink-0 inline-flex">{leadingIcon}</span>
+      )}
+      <span>{loading && loadingText ? loadingText : children}</span>
+      {!loading && trailingIcon && (
+        <span aria-hidden="true" className="shrink-0 inline-flex">{trailingIcon}</span>
+      )}
     </button>
   );
 });

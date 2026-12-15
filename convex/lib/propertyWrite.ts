@@ -56,10 +56,15 @@ export async function createPropertyDNAForLease(ctx: any, lease: any) {
     kind: 'rental_unit',
     countryCode: 'PL',
     city: lease.city,
+    ...(lease.district ? { district: lease.district } : {}),
+    title: lease.title,
     addressLine1: lease.address,
+    roomType: lease.roomType,
+    areaM2: lease.areaM2,
+    ...(typeof lease.floor === 'number' ? { floor: lease.floor } : {}),
     addressFingerprint: fingerprint,
     status: possibleDuplicates.length ? 'conflict' : 'active',
-    verificationStatus: 'unverified',
+    verificationStatus: lease.landlordUserId ? 'verified' : 'unverified',
     legacyLeaseId: lease._id,
     createdBy: lease.ownerId || 'legacy-migration',
     createdAt: now,
@@ -129,15 +134,28 @@ export async function createPropertyDNAForLease(ctx: any, lease: any) {
     });
   }
 
+  const czynszMinor = typeof lease.czynszAdmin === 'number' ? minorUnits(lease.czynszAdmin) : undefined;
+  const fixedBillsMinor = typeof lease.fixedBillsPLN === 'number' ? minorUnits(lease.fixedBillsPLN) : undefined;
+
   const listingId = await ctx.db.insert('propertyListings', {
     propertyId,
     tenancyId,
     publisherUserId: lease.ownerId || 'legacy-migration',
     status: legacyListingStatus(lease.status),
     title: lease.title,
+    city: lease.city,
+    roomType: lease.roomType,
+    areaM2: lease.areaM2,
     availableFrom: lease.moveInDate,
+    leaseEndDate: lease.leaseEndDate,
     rentMinor: minorUnits(lease.monthlyRent),
+    ...(czynszMinor !== undefined ? { czynszMinor } : {}),
     depositMinor: minorUnits(lease.deposit),
+    ...(lease.billsMode ? { billsMode: lease.billsMode } : {}),
+    ...(fixedBillsMinor !== undefined ? { fixedBillsMinor } : {}),
+    ...(typeof lease.isFurnished === 'boolean' ? { isFurnished: lease.isFurnished } : {}),
+    ...(typeof lease.meldunekAllowed === 'boolean' ? { meldunekAllowed: lease.meldunekAllowed } : {}),
+    advertisingPermission: (lease.placeState as any)?.advertisingPermission === true,
     currency: 'PLN',
     photos: lease.images || [],
     legacyLeaseId: lease._id,
@@ -278,6 +296,15 @@ export async function bindVerifiedLandlordToProperty(ctx: any, lease: any, landl
     metadata: { legacyLeaseId: String(lease._id) },
     createdAt: now,
   });
+
+  const updatedLease = await ctx.db.get(lease._id);
+  if (updatedLease && resolvedMapping) {
+    await ctx.db.patch(resolvedMapping._id, {
+      sourceHash: await legacyLeaseSourceHash(updatedLease),
+      status: 'mapped',
+      updatedAt: now,
+    });
+  }
 
   return { propertyId };
 }
@@ -444,9 +471,17 @@ export async function syncPropertyDNAFromLease(ctx: any, lease: any) {
     .collect();
   const hasDuplicate = duplicateProperties.some((candidate: any) => candidate._id !== propertyId);
 
+  const czynszMinor = typeof lease.czynszAdmin === 'number' ? minorUnits(lease.czynszAdmin) : undefined;
+  const fixedBillsMinor = typeof lease.fixedBillsPLN === 'number' ? minorUnits(lease.fixedBillsPLN) : undefined;
+
   await ctx.db.patch(propertyId, {
     city: lease.city,
+    ...(lease.district ? { district: lease.district } : {}),
+    title: lease.title,
     addressLine1: lease.address,
+    roomType: lease.roomType,
+    areaM2: lease.areaM2,
+    ...(typeof lease.floor === 'number' ? { floor: lease.floor } : {}),
     addressFingerprint: fingerprint,
     status: hasDuplicate ? 'conflict' : property.status,
     updatedAt: Date.now(),
@@ -461,9 +496,19 @@ export async function syncPropertyDNAFromLease(ctx: any, lease: any) {
     await ctx.db.patch(latestListing._id, {
       status: legacyListingStatus(lease.status),
       title: lease.title,
+      city: lease.city,
+      roomType: lease.roomType,
+      areaM2: lease.areaM2,
       availableFrom: lease.moveInDate,
+      leaseEndDate: lease.leaseEndDate,
       rentMinor: minorUnits(lease.monthlyRent),
+      ...(czynszMinor !== undefined ? { czynszMinor } : {}),
       depositMinor: minorUnits(lease.deposit),
+      ...(lease.billsMode ? { billsMode: lease.billsMode } : {}),
+      ...(fixedBillsMinor !== undefined ? { fixedBillsMinor } : {}),
+      ...(typeof lease.isFurnished === 'boolean' ? { isFurnished: lease.isFurnished } : {}),
+      ...(typeof lease.meldunekAllowed === 'boolean' ? { meldunekAllowed: lease.meldunekAllowed } : {}),
+      advertisingPermission: (lease.placeState as any)?.advertisingPermission === true,
       photos: lease.images || [],
       updatedAt: Date.now(),
     });

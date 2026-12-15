@@ -14,7 +14,10 @@ const suggestedAction = v.object({
 });
 export const getListingMessages = query({ args: { listingId: v.string() }, handler: async (ctx, args) => {
   const identity = await requireIdentity(ctx);
-  return ctx.db.query('aiMessages').filter(q => q.and(q.eq(q.field('listingId'), args.listingId), q.eq(q.field('userId'), identity.subject))).collect();
+  return ctx.db
+    .query('aiMessages')
+    .withIndex('by_listing_user', q => q.eq('listingId', args.listingId).eq('userId', identity.subject))
+    .collect();
 } });
 export const sendMessage = mutation({ args: { listingId: v.string(), sender: v.string(), content: v.string(), functionExecuted: v.optional(v.string()) }, handler: async () => { throw new Error('Direct assistant message writes are disabled'); } });
 export const generateAIProxyResponse = action({ args: { listingId: v.string(), userPrompt: v.string(), locale: v.optional(v.string()) }, handler: async (ctx, args): Promise<{ sender: string; content: string; timestamp: number; sources: Array<{ id: string; label: string; url?: string; kind: 'official' | 'internal' }> }> => {
@@ -24,7 +27,10 @@ export const generateAIProxyResponse = action({ args: { listingId: v.string(), u
 
 export const mine = query({ args: {}, handler: async ctx => {
   const identity = await requireIdentity(ctx);
-  return ctx.db.query('aiMessages').filter(q => q.eq(q.field('userId'), identity.subject)).collect();
+  return ctx.db
+    .query('aiMessages')
+    .withIndex('by_user', q => q.eq('userId', identity.subject))
+    .collect();
 } });
 export const saveExchange = internalMutation({ args: {
   listingId: v.string(), prompt: v.string(), answer: v.string(), sources: v.optional(v.array(source)),

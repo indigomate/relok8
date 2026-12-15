@@ -1,7 +1,21 @@
 import { getCityBySlug } from '../data/cities';
+import { resolveDomainFromHost } from './domains';
 
-type RouteType =
+export type RouteType =
   | 'home'
+  | 'os'
+  | 'developers'
+  | 'company'
+  | 'company-vision'
+  | 'company-platform'
+  | 'company-property-dna'
+  | 'company-tenant-os'
+  | 'company-landlord-os'
+  | 'company-onlo'
+  | 'company-payments'
+  | 'company-technology'
+  | 'company-about'
+  | 'company-contact'
   | 'city'
   | 'listing-detail'
   | 'leave-your-lease'
@@ -28,6 +42,10 @@ type RouteType =
   | 'privacy'
   | 'cookies';
 
+export function isCompanyRouteType(type: RouteType | string): boolean {
+  return type === 'company' || type.startsWith('company-');
+}
+
 export interface ParsedRoute {
   type: RouteType;
   locale: 'en' | 'pl';
@@ -53,7 +71,12 @@ function slugify(text: string): string {
 /**
  * Parses real pathname and search query, handling hash redirects seamlessly
  */
-export function parseRoute(pathname: string = window.location.pathname, hash: string = window.location.hash, search: string = window.location.search): ParsedRoute {
+export function parseRoute(
+  pathname: string = window.location.pathname,
+  hash: string = window.location.hash,
+  search: string = window.location.search,
+  hostname: string = typeof window !== 'undefined' ? window.location.hostname : '',
+): ParsedRoute {
   // If an old hash route is present (e.g. #/krakow/rooms, #/saved, #/listing/rel-01), redirect to clean path
   // CRITICAL: NEVER intercept or rewrite Clerk internal auth hashes (#/factor-one, #/factor-two, #/sso-callback, #/verify)
   if (hash && hash.startsWith('#/')) {
@@ -102,9 +125,50 @@ export function parseRoute(pathname: string = window.location.pathname, hash: st
     return { type: 'home', locale, path: pathname, searchParams };
   }
 
-  // Root / or /pl
+  const hostDomain = resolveDomainFromHost(hostname);
+
+  // Root / or /pl (supports dedicated hostnames relok8.io and relok8.tech)
   if (!first) {
+    if (hostDomain === 'io') return { type: 'os', locale, path: pathname, searchParams };
+    if (hostDomain === 'tech') return { type: 'company', locale, path: pathname, searchParams };
     return { type: 'home', locale, path: pathname, searchParams };
+  }
+
+  // Corporate site (relok8.tech): works under /company/* in unified dev/online host AND at root paths on relok8.tech
+  const matchCompanySubroute = (sub1: string, sub2: string): RouteType | null => {
+    if (!sub1) return 'company';
+    if (sub1 === 'vision') return 'company-vision';
+    if (sub1 === 'platform') {
+      if (!sub2) return 'company-platform';
+      if (sub2 === 'property-dna') return 'company-property-dna';
+      if (sub2 === 'tenant-os') return 'company-tenant-os';
+      if (sub2 === 'landlord-os') return 'company-landlord-os';
+      if (sub2 === 'onlo') return 'company-onlo';
+      if (sub2 === 'payments') return 'company-payments';
+      return 'company-platform';
+    }
+    if (sub1 === 'technology') return 'company-technology';
+    if (sub1 === 'about') return 'company-about';
+    if (sub1 === 'contact') return 'company-contact';
+    return null;
+  };
+
+  if (first === 'company') {
+    const matched = matchCompanySubroute(second, (segments[2] || '').toLowerCase());
+    return { type: matched || 'company', locale, path: pathname, searchParams };
+  }
+
+  if (hostDomain === 'tech' && ['vision', 'platform', 'technology', 'about', 'contact'].includes(first)) {
+    const matched = matchCompanySubroute(first, second);
+    if (matched) return { type: matched, locale, path: pathname, searchParams };
+  }
+
+  // Relok8 OS (relok8.io) and Developer Ecosystem (relok8.tech) path routes
+  if (first === 'os' || first === 'io') {
+    return { type: 'os', locale, path: pathname, searchParams };
+  }
+  if (first === 'developers' || first === 'developer' || first === 'tech' || first === 'api-docs') {
+    return { type: 'developers', locale, path: pathname, searchParams };
   }
 
   // Authentication deep links (/sign-up, /sign-in, /login, /register)

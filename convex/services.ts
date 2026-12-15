@@ -376,7 +376,20 @@ async function runOnloAgent(ctx: any, args: {
   }
   if (toolNames.includes('calculate_known_monthly_cost')) toolResults.calculate_known_monthly_cost = knownMonthlyCost(facts);
   if (toolNames.includes('get_handover_checklist')) toolResults.get_handover_checklist = handoverChecklist(args.locale);
-  if (toolNames.includes('get_application_status')) toolResults.get_application_status = args.applicationStatus ?? 'No verified application status was supplied.';
+  if (toolNames.includes('get_application_status')) {
+    if (args.applicationStatus !== undefined) {
+      toolResults.get_application_status = args.applicationStatus;
+    } else {
+      try {
+        toolResults.get_application_status = await ctx.runQuery(
+          (internal as any).httpApi.onloUserApplicationSummary,
+          { userId: args.userId },
+        );
+      } catch {
+        toolResults.get_application_status = 'No verified application status was found for this account.';
+      }
+    }
+  }
   if (toolNames.includes('summarise_conversation')) toolResults.summarise_conversation = (args.conversation || []).slice(-12);
 
   const priorContext = context?.messages?.length

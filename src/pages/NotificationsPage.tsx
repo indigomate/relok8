@@ -1,13 +1,38 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ArrowLeft, Bell, Share2, Heart, MessageSquare, FileText, Home, CheckCircle2, Clock3, Mail, Settings2, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Bell,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Heart,
+  Home,
+  Mail,
+  MessageSquare,
+  Settings2,
+  Share2,
+} from 'lucide-react';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { ENABLED_CITIES } from '../data/cities';
-import { SupportedLocale } from '../utils/formatters';
-import { Notification } from '../types/relok8';
-import { getNotifications, markNotificationRead, hideNotification, restoreNotification } from '../lib/api';
 import { SwipeToDelete } from '../components/SwipeToDelete';
 import { UndoAction, UndoToast } from '../components/UndoToast';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Dialog,
+  EmptyState,
+  FormField,
+  IconButton,
+  Input,
+  Select,
+  StatusMessage,
+  Surface,
+} from '../components/ui';
+import { ENABLED_CITIES } from '../data/cities';
+import { getNotifications, hideNotification, markNotificationRead, restoreNotification } from '../lib/api';
+import { Notification } from '../types/relok8';
+import { SupportedLocale } from '../utils/formatters';
 
 interface NotificationsPageProps {
   onBack: () => void;
@@ -23,14 +48,14 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   onBack,
   locale = 'en',
   onOpenListing,
-  onRequireLogin
+  onRequireLogin,
 }) => {
-  const preferencesDialog = React.useRef<HTMLDialogElement>(null);
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [activeFilter, setActiveFilter] = useState<NotificationCategory>('all');
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const clearUndo = useCallback(() => setUndoAction(null), []);
-  
+
   const { isAuthenticated } = useConvexAuth();
   const whatsappPreferences = useQuery(api.whatsapp.getPreferences, isAuthenticated ? {} : 'skip');
   const recentWhatsappDeliveries = useQuery(api.whatsapp.getRecentDeliveries, isAuthenticated ? {} : 'skip');
@@ -80,7 +105,11 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
 
   const handleEmailSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!isAuthenticated) { preferencesDialog.current?.close(); onRequireLogin?.(); return; }
+    if (!isAuthenticated) {
+      setPreferencesOpen(false);
+      onRequireLogin?.();
+      return;
+    }
     setEmailSaving(true);
     setEmailStatus(null);
     try {
@@ -96,7 +125,9 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       });
       setEmailStatus(locale === 'pl' ? 'Ustawienia e-mail zapisane.' : 'Email preferences saved.');
     } catch (error) {
-      setEmailStatus(error instanceof Error ? error.message : (locale === 'pl' ? 'Nie udało się zapisać ustawień.' : 'Could not save email preferences.'));
+      setEmailStatus(
+        error instanceof Error ? error.message : locale === 'pl' ? 'Nie udało się zapisać ustawień.' : 'Could not save email preferences.',
+      );
     } finally {
       setEmailSaving(false);
     }
@@ -105,7 +136,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   const handleWhatsappSave = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isAuthenticated) {
-      preferencesDialog.current?.close();
+      setPreferencesOpen(false);
       onRequireLogin?.();
       return;
     }
@@ -127,14 +158,12 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       setWhatsappPhone('');
       setWhatsappStatus({
         kind: 'success',
-        message: locale === 'pl'
-          ? 'Zapisano wybrane powiadomienia WhatsApp.'
-          : 'Your WhatsApp notification choices are saved.',
+        message: locale === 'pl' ? 'Zapisano wybrane powiadomienia WhatsApp.' : 'Your WhatsApp notification choices are saved.',
       });
     } catch (error) {
       setWhatsappStatus({
         kind: 'error',
-        message: error instanceof Error ? error.message : (locale === 'pl' ? 'Nie udało się zapisać alertu.' : 'Could not save the alert.'),
+        message: error instanceof Error ? error.message : locale === 'pl' ? 'Nie udało się zapisać alertu.' : 'Could not save the alert.',
       });
     } finally {
       setWhatsappSaving(false);
@@ -174,14 +203,16 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   const handleMarkAsRead = async (id: string) => {
     try {
       await markNotificationRead(id);
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, readAt: Date.now() } : n));
-    } catch (e) {}
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, readAt: Date.now() } : n)));
+    } catch {
+      // Ignore transient mark-read failures
+    }
   };
 
   const handleMarkAllAsRead = async () => {
-    const unread = notifications.filter(n => !n.readAt);
-    await Promise.all(unread.map(n => markNotificationRead(n.id).catch(() => {})));
-    setNotifications(prev => prev.map(n => ({ ...n, readAt: Date.now() })));
+    const unread = notifications.filter((n) => !n.readAt);
+    await Promise.all(unread.map((n) => markNotificationRead(n.id).catch(() => {})));
+    setNotifications((prev) => prev.map((n) => ({ ...n, readAt: Date.now() })));
   };
 
   const handleDelete = async (notification: Notification) => {
@@ -194,7 +225,9 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
         message: locale === 'pl' ? 'Powiadomienie zostało usunięte.' : 'Notification deleted.',
         onUndo: async () => {
           await restoreNotification(notification.id);
-          setNotifications((current) => [...current.filter((item) => item.id !== notification.id), notification].sort((a, b) => b.createdAt - a.createdAt));
+          setNotifications((current) =>
+            [...current.filter((item) => item.id !== notification.id), notification].sort((a, b) => b.createdAt - a.createdAt),
+          );
         },
       });
     } catch {
@@ -202,9 +235,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     }
   };
 
-  // Filtered notifications
   const filteredNotifications = useMemo(() => {
-    return notifications.filter(n => {
+    return notifications.filter((n) => {
       if (activeFilter === 'all') return true;
       if (activeFilter === 'saved') {
         return n.type === 'saved_available' || (n.body && n.body.toLowerCase().includes('saved'));
@@ -219,158 +251,189 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     });
   }, [notifications, activeFilter]);
 
-  const unreadCount = notifications.filter(n => !n.readAt).length;
+  const unreadCount = notifications.filter((n) => !n.readAt).length;
 
   return (
-    <main className="r8-notifications flex-1 w-full bg-slate-50 text-slate-900 text-left pb-24">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
-        <button type="button" onClick={onBack} className="inline-flex items-center gap-2 min-h-11 text-sm text-slate-600 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600"><ArrowLeft size={18}/>{locale === 'pl' ? 'Wróć' : 'Back'}</button>
+    <main className="r8-notifications flex-1 w-full bg-[var(--color-bg)] text-[var(--color-text)] text-left pb-24">
+      <div className="max-w-[var(--container-workspace)] mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+        <Button variant="ghost" size="md" leadingIcon={<ArrowLeft size={18} />} onClick={onBack}>
+          {locale === 'pl' ? 'Wróć' : 'Back'}
+        </Button>
+
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0"><h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{locale === 'pl' ? 'Powiadomienia' : 'Notifications'}</h1><p className="mt-2 text-sm text-slate-600">{locale === 'pl' ? 'Bądź na bieżąco z aktywnością najmu.' : 'Stay up to date with your rental activity.'}</p></div>
-          <button type="button" onClick={() => preferencesDialog.current?.showModal()} aria-label={locale === 'pl' ? 'Ustawienia powiadomień' : 'Notification settings'} className="shrink-0 w-11 h-11 rounded-xl border border-slate-200 bg-white grid place-items-center focus-visible:ring-2 focus-visible:ring-indigo-600"><Settings2 size={20}/></button>
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text)]">
+              {locale === 'pl' ? 'Powiadomienia' : 'Notifications'}
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
+              {locale === 'pl' ? 'Bądź na bieżąco z aktywnością najmu.' : 'Stay up to date with your rental activity.'}
+            </p>
+          </div>
+          <IconButton
+            variant="outline"
+            size="md"
+            label={locale === 'pl' ? 'Ustawienia powiadomień' : 'Notification settings'}
+            onClick={() => setPreferencesOpen(true)}
+            className="shrink-0"
+          >
+            <Settings2 size={20} />
+          </IconButton>
         </div>
+
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
           {[
             { label: locale === 'pl' ? 'Nieprzeczytane' : 'Unread', count: unreadCount, Icon: Bell },
-            { label: locale === 'pl' ? 'Wiadomości' : 'Messages', count: notifications.filter(n => n.type === 'message').length, Icon: MessageSquare },
-            { label: locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms', count: notifications.filter(n => n.type === 'saved_available').length, Icon: Heart },
-          ].map(({label,count,Icon}) => <div key={label} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5"><Icon size={20} className="text-indigo-600"/><div className="mt-3 text-2xl font-bold tabular-nums">{count}</div><div className="text-xs sm:text-sm text-slate-600 break-words">{label}</div></div>)}
+            { label: locale === 'pl' ? 'Wiadomości' : 'Messages', count: notifications.filter((n) => n.type === 'message').length, Icon: MessageSquare },
+            { label: locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms', count: notifications.filter((n) => n.type === 'saved_available').length, Icon: Heart },
+          ].map(({ label, count, Icon }) => (
+            <Surface key={label} padding="sm" elevation="xs" className="min-w-0 sm:p-5">
+              <Icon size={20} className="text-[var(--color-primary)]" aria-hidden="true" />
+              <div className="mt-3 text-2xl font-bold tnum text-[var(--color-text)]">{count}</div>
+              <div className="text-xs sm:text-sm text-[var(--color-text-muted)] break-words">{label}</div>
+            </Surface>
+          ))}
         </div>
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-          <div className="shrink-0 rounded-xl bg-emerald-50 text-emerald-700 p-3"><Share2 size={20}/></div>
-          <div className="min-w-0 flex-1"><h2 className="text-sm font-semibold">{locale === 'pl' ? 'Nie przegap aktualizacji' : 'Never miss an update'}</h2><p className="text-xs sm:text-sm text-slate-600">{locale === 'pl' ? 'Zarządzaj alertami WhatsApp i e-mail.' : 'Manage your WhatsApp and email alerts.'}</p></div>
-          <button type="button" onClick={() => preferencesDialog.current?.showModal()} className="shrink-0 min-h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Ustawienia' : 'Manage'}</button>
-        </div>
+
+        <Surface padding="sm" elevation="xs" className="flex items-center gap-3 sm:p-4">
+          <div className="shrink-0 rounded-xl bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success-border)] p-3">
+            <Share2 size={20} aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold text-[var(--color-text)]">
+              {locale === 'pl' ? 'Nie przegap aktualizacji' : 'Never miss an update'}
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--color-text-muted)]">
+              {locale === 'pl' ? 'Zarządzaj alertami WhatsApp i e-mail.' : 'Manage your WhatsApp and email alerts.'}
+            </p>
+          </div>
+          <Button variant="secondary" onClick={() => setPreferencesOpen(true)} className="shrink-0 text-[var(--color-primary-text)]">
+            {locale === 'pl' ? 'Ustawienia' : 'Manage'}
+          </Button>
+        </Surface>
+
         <section aria-label={locale === 'pl' ? 'Aktywność' : 'Activity'} className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-lg font-semibold">{locale === 'pl' ? 'Aktywność' : 'Activity'}</h2><p className="mt-1 text-xs text-slate-500 sm:hidden">{locale === 'pl' ? 'Przesuń w lewo, aby wyświetlić opcje.' : 'Swipe left for actions.'}</p></div>{unreadCount > 0 && <button type="button" onClick={handleMarkAllAsRead} className="min-h-11 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600">{locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read'}</button>}</div>
-            {/* Filter Tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
-                <button
-                  type="button"
-                  aria-pressed={activeFilter === 'all'} onClick={() => setActiveFilter('all')}
-                  className={`min-h-11 px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-600 ${
-                    activeFilter === 'all'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {locale === 'pl' ? 'Wszystkie' : 'All'}
-                  {notifications.length > 0 && (
-                    <span className="ml-1.5 text-[11px] text-slate-400 font-normal">
-                      ({notifications.length})
-                    </span>
-                  )}
-                </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-[var(--color-text)]">
+                {locale === 'pl' ? 'Aktywność' : 'Activity'}
+              </h2>
+              <p className="mt-1 text-xs text-[var(--color-text-muted)] sm:hidden">
+                {locale === 'pl' ? 'Przesuń w lewo, aby wyświetlić opcje.' : 'Swipe left for actions.'}
+              </p>
+            </div>
+            {unreadCount > 0 && (
+              <Button variant="ghost" onClick={handleMarkAllAsRead} className="text-[var(--color-primary-text)]">
+                {locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read'}
+              </Button>
+            )}
+          </div>
 
-                <button
-                  type="button"
-                  aria-pressed={activeFilter === 'saved'} onClick={() => setActiveFilter('saved')}
-                  className={`min-h-11 px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-600 ${
-                    activeFilter === 'saved'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms'}
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={activeFilter === 'inquiries'} onClick={() => setActiveFilter('inquiries')}
-                  className={`min-h-11 px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-600 ${
-                    activeFilter === 'inquiries'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {locale === 'pl' ? 'Zapytania' : 'Inquiries'}
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={activeFilter === 'approvals'} onClick={() => setActiveFilter('approvals')}
-                  className={`min-h-11 px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-600 ${
-                    activeFilter === 'approvals'
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {locale === 'pl' ? 'Zgody i umowy' : 'Approvals'}
-                </button>
-              </div>
-
-              <span className="text-xs text-slate-400">
-                {unreadCount > 0 ? (
-                  <span className="font-semibold text-indigo-600">
-                    {unreadCount} {locale === 'pl' ? 'nieprzeczytane' : 'unread'}
-                  </span>
-                ) : (
-                  locale === 'pl' ? 'Wszystko przeczytane' : 'All caught up'
-                )}
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
+              {(
+                [
+                  { id: 'all', label: locale === 'pl' ? 'Wszystkie' : 'All', count: notifications.length },
+                  { id: 'saved', label: locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms' },
+                  { id: 'inquiries', label: locale === 'pl' ? 'Zapytania' : 'Inquiries' },
+                  { id: 'approvals', label: locale === 'pl' ? 'Zgody i umowy' : 'Approvals' },
+                ] as const
+              ).map((tab) => {
+                const active = activeFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setActiveFilter(tab.id)}
+                    className={`min-h-11 px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+                      active
+                        ? 'bg-white text-[var(--color-text)] shadow-2xs'
+                        : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    {tab.label}
+                    {'count' in tab && tab.count > 0 && (
+                      <span className="ml-1.5 text-xs text-[var(--color-text-subtle)] font-normal tnum">
+                        ({tab.count})
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Notifications Feed */}
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden divide-y divide-slate-100">
-              {filteredNotifications.length === 0 ? (
-                <div className="py-16 px-6 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
-                    <Bell className="w-6 h-6 stroke-[1.8]" />
-                  </div>
-                  <h3 className="text-sm font-bold text-slate-800">
-                    {locale === 'pl' ? 'Brak powiadomień w tej kategorii' : 'No notifications in this category'}
-                  </h3>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                    {activeFilter === 'saved'
-                      ? (locale === 'pl' ? 'Zapisz pokój na liście, aby otrzymywać powiadomienia o jego dostępności.' : 'Save rooms to your wishlist to get immediate takeover alerts.')
-                      : (locale === 'pl' ? 'Wszystkie najnowsze wiadomości i alerty będą widoczne w tym miejscu.' : 'New messages, takeover approvals, and saved room updates will appear here.')}
-                  </p>
-                </div>
+            <span className="text-xs text-[var(--color-text-muted)]">
+              {unreadCount > 0 ? (
+                <span className="font-semibold text-[var(--color-primary-text)] tnum">
+                  {unreadCount} {locale === 'pl' ? 'nieprzeczytane' : 'unread'}
+                </span>
               ) : (
-                filteredNotifications.map((n) => {
-                  const isUnread = !n.readAt;
-                  return (
-                    <SwipeToDelete
-                      key={n.id}
-                      deleteLabel={locale === 'pl' ? 'Usuń' : 'Delete'}
-                      onDelete={() => handleDelete(n)}
-                      contentClassName={isUnread ? 'bg-indigo-50' : 'bg-white'}
-                    >
+                locale === 'pl' ? 'Wszystko przeczytane' : 'All caught up'
+              )}
+            </span>
+          </div>
+
+          {filteredNotifications.length === 0 ? (
+            <EmptyState
+              icon={<Bell className="w-6 h-6" />}
+              title={locale === 'pl' ? 'Brak powiadomień w tej kategorii' : 'No notifications in this category'}
+              description={
+                activeFilter === 'saved'
+                  ? locale === 'pl'
+                    ? 'Zapisz pokój na liście, aby otrzymywać powiadomienia o jego dostępności.'
+                    : 'Save rooms to your wishlist to get immediate takeover alerts.'
+                  : locale === 'pl'
+                    ? 'Wszystkie najnowsze wiadomości i alerty będą widoczne w tym miejscu.'
+                    : 'New messages, takeover approvals, and saved room updates will appear here.'
+              }
+            />
+          ) : (
+            <Surface padding="none" elevation="xs" className="overflow-hidden divide-y divide-[var(--color-border)]">
+              {filteredNotifications.map((n) => {
+                const isUnread = !n.readAt;
+                return (
+                  <SwipeToDelete
+                    key={n.id}
+                    deleteLabel={locale === 'pl' ? 'Usuń' : 'Delete'}
+                    onDelete={() => handleDelete(n)}
+                    contentClassName={isUnread ? 'bg-[var(--color-secondary)]' : 'bg-[var(--color-surface)]'}
+                  >
                     <div
                       className={`p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-start justify-between gap-3 transition-colors ${
-                        isUnread ? 'bg-indigo-50/30' : 'bg-white hover:bg-slate-50/50'
+                        isUnread ? 'bg-[var(--color-secondary)]/40' : 'bg-[var(--color-surface)] hover:bg-[var(--color-bg-subtle)]'
                       }`}
                     >
                       <div className="flex items-start gap-3.5 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 border ${
-                          n.type === 'saved_available'
-                            ? 'bg-amber-50 text-amber-600 border-amber-200'
-                            : n.type === 'exit_request'
-                            ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                            : 'bg-indigo-50 text-indigo-600 border-indigo-200'
-                        }`}>
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 border ${
+                            n.type === 'saved_available'
+                              ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border-[var(--color-warning-border)]'
+                              : n.type === 'exit_request'
+                                ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]'
+                                : 'bg-[var(--color-secondary)] text-[var(--color-primary-text)] border-[var(--color-info-border)]'
+                          }`}
+                        >
                           {n.type === 'saved_available' ? (
-                            <Home className="w-4 h-4" />
+                            <Home className="w-4 h-4" aria-hidden="true" />
                           ) : n.type === 'exit_request' ? (
-                            <FileText className="w-4 h-4" />
+                            <FileText className="w-4 h-4" aria-hidden="true" />
                           ) : (
-                            <Bell className="w-4 h-4" />
+                            <Bell className="w-4 h-4" aria-hidden="true" />
                           )}
                         </div>
-                        
+
                         <div className="min-w-0">
-                          <div className="text-sm text-slate-900 font-semibold leading-relaxed break-words">
+                          <div className="text-sm text-[var(--color-text)] font-semibold leading-relaxed break-words">
                             {n.body}
                           </div>
-                          <div className="text-xs text-slate-600 mt-1 flex flex-wrap items-center gap-2">
+                          <div className="text-xs text-[var(--color-text-muted)] mt-1 flex flex-wrap items-center gap-2 tnum">
                             <span>{new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                            <span>·</span>
+                            <span aria-hidden="true">·</span>
                             <span>{new Date(n.createdAt).toLocaleDateString()}</span>
                             {isUnread && (
                               <>
-                                <span>·</span>
-                                <span className="font-semibold text-indigo-600">
+                                <span aria-hidden="true">·</span>
+                                <span className="font-semibold text-[var(--color-primary-text)]">
                                   {locale === 'pl' ? 'Nowe' : 'New'}
                                 </span>
                               </>
@@ -381,49 +444,43 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
 
                       <div className="flex items-center gap-2 shrink-0 self-center sm:self-start">
                         {isUnread && (
-                          <button
-                            type="button"
-                            onClick={() => handleMarkAsRead(n.id)}
-                            className="min-h-11 px-2 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition-colors cursor-pointer"
-                          >
+                          <Button variant="ghost" size="md" onClick={() => handleMarkAsRead(n.id)}>
                             {locale === 'pl' ? 'Oznacz' : 'Read'}
-                          </button>
+                          </Button>
                         )}
                         {n.placeId && onOpenListing && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenListing(n.placeId!)}
-                            className="min-h-11 px-3 py-2 text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors cursor-pointer"
-                          >
+                          <Button variant="tertiary" size="md" onClick={() => onOpenListing(n.placeId!)}>
                             {locale === 'pl' ? 'Zobacz pokój' : 'View room'}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
-                    </SwipeToDelete>
-                  );
-                })
-              )}
-            </div>
+                  </SwipeToDelete>
+                );
+              })}
+            </Surface>
+          )}
         </section>
-        <dialog ref={preferencesDialog} aria-labelledby="notification-preferences-title" className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-full sm:max-w-lg overflow-y-auto overscroll-contain bg-slate-50 p-0 shadow-2xl backdrop:bg-slate-900/40">
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-white border-b border-slate-200 px-4 py-3">
-            <h2 id="notification-preferences-title" className="text-lg font-semibold">{locale === 'pl' ? 'Ustawienia powiadomień' : 'Notification settings'}</h2>
-            <button autoFocus type="button" onClick={() => preferencesDialog.current?.close()} aria-label={locale === 'pl' ? 'Zamknij' : 'Close'} className="w-11 h-11 grid place-items-center rounded-xl hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600"><X size={22}/></button>
-          </div>
-          <div className="p-4 sm:p-5 space-y-4">
-            {/* WhatsApp-first apartment digest settings */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-5">
+
+        <Dialog
+          open={preferencesOpen}
+          onClose={() => setPreferencesOpen(false)}
+          title={locale === 'pl' ? 'Ustawienia powiadomień' : 'Notification settings'}
+          closeLabel={locale === 'pl' ? 'Zamknij' : 'Close'}
+          size="md"
+        >
+          <div className="space-y-4">
+            <Surface padding="md" elevation="xs" className="space-y-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                <div className="p-2.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100 shrink-0">
-                  <Share2 className="w-5 h-5" />
-                </div>
+                  <div className="p-2.5 rounded-xl bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success-border)] shrink-0">
+                    <Share2 className="w-5 h-5" aria-hidden="true" />
+                  </div>
                   <div>
-                    <h2 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-[var(--color-text)]">
                       {locale === 'pl' ? 'Powiadomienia WhatsApp' : 'WhatsApp notifications'}
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                    </h3>
+                    <p className="text-xs text-[var(--color-text-muted)] mt-0.5 leading-relaxed">
                       {locale === 'pl'
                         ? 'Wybierz codzienny przegląd mieszkań, powiadomienia o nowych wiadomościach lub oba.'
                         : 'Choose a daily apartment digest, new-message notifications, or both.'}
@@ -431,143 +488,332 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                   </div>
                 </div>
                 {whatsappPreferences?.active && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 px-2.5 py-1 text-[11px] font-bold shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  <Badge tone="success" icon={<CheckCircle2 className="w-3.5 h-3.5" />}>
                     {locale === 'pl' ? 'Aktywny' : 'Active'}
-                  </span>
+                  </Badge>
                 )}
               </div>
 
               {!isAuthenticated ? (
-                <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 space-y-3">
-                  <p className="text-xs leading-5 text-slate-700">
-                    {locale === 'pl' ? 'Zaloguj się, aby połączyć numer WhatsApp z własnymi filtrami mieszkań.' : 'Sign in to connect your WhatsApp number to your apartment filters.'}
+                <Surface tone="primary" padding="md" className="space-y-3">
+                  <p className="text-xs leading-5 text-[var(--color-text)]">
+                    {locale === 'pl'
+                      ? 'Zaloguj się, aby połączyć numer WhatsApp z własnymi filtrami mieszkań.'
+                      : 'Sign in to connect your WhatsApp number to your apartment filters.'}
                   </p>
-                  <button type="button" onClick={() => { preferencesDialog.current?.close(); onRequireLogin?.(); }} className="min-h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => {
+                      setPreferencesOpen(false);
+                      onRequireLogin?.();
+                    }}
+                  >
                     {locale === 'pl' ? 'Zaloguj się' : 'Sign in'}
-                  </button>
-                </div>
+                  </Button>
+                </Surface>
               ) : (
                 <form onSubmit={handleWhatsappSave} className="space-y-4">
                   <fieldset className="space-y-2">
-                    <legend className="text-xs font-bold text-slate-700">{locale === 'pl' ? 'Co wysyłać' : 'What to send'}</legend>
-                    <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer">
-                      <input type="checkbox" checked={whatsappMessagesEnabled} onChange={(event) => setWhatsappMessagesEnabled(event.target.checked)} className="mt-0.5 w-4 h-4 accent-indigo-600" />
-                      <span><span className="block text-xs font-bold text-slate-800">{locale === 'pl' ? 'Nowe wiadomości' : 'New messages'}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{locale === 'pl' ? 'Wyślemy nazwę nadawcy, nazwę ogłoszenia i bezpieczny link. Treść rozmowy pozostaje w Relok8.' : 'We send the sender name, listing name, and a secure link. Message content stays inside Relok8.'}</span></span>
-                    </label>
-                    <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 p-3 cursor-pointer">
-                      <input type="checkbox" checked={whatsappDigestEnabled} onChange={(event) => setWhatsappDigestEnabled(event.target.checked)} className="mt-0.5 w-4 h-4 accent-indigo-600" />
-                      <span><span className="block text-xs font-bold text-slate-800">{locale === 'pl' ? 'Codzienny przegląd mieszkań' : 'Daily apartment digest'}</span><span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{locale === 'pl' ? 'Jedna wiadomość dziennie z nowymi ofertami pasującymi do filtrów.' : 'One daily message with new listings matching your filters.'}</span></span>
-                    </label>
+                    <legend className="text-xs font-bold text-[var(--color-text)]">
+                      {locale === 'pl' ? 'Co wysyłać' : 'What to send'}
+                    </legend>
+                    <Checkbox
+                      id="whatsapp-new-messages"
+                      checked={whatsappMessagesEnabled}
+                      onChange={(event) => setWhatsappMessagesEnabled(event.target.checked)}
+                      label={locale === 'pl' ? 'Nowe wiadomości' : 'New messages'}
+                      description={
+                        locale === 'pl'
+                          ? 'Wyślemy nazwę nadawcy, nazwę ogłoszenia i bezpieczny link. Treść rozmowy pozostaje w Relok8.'
+                          : 'We send the sender name, listing name, and a secure link. Message content stays inside Relok8.'
+                      }
+                    />
+                    <Checkbox
+                      id="whatsapp-daily-digest"
+                      checked={whatsappDigestEnabled}
+                      onChange={(event) => setWhatsappDigestEnabled(event.target.checked)}
+                      label={locale === 'pl' ? 'Codzienny przegląd mieszkań' : 'Daily apartment digest'}
+                      description={
+                        locale === 'pl'
+                          ? 'Jedna wiadomość dziennie z nowymi ofertami pasującymi do filtrów.'
+                          : 'One daily message with new listings matching your filters.'
+                      }
+                    />
                   </fieldset>
-                  <div>
-                    <label htmlFor="whatsapp-phone" className="block text-xs font-bold text-slate-700 mb-1.5">
-                      {locale === 'pl' ? 'Numer WhatsApp' : 'WhatsApp number'}
-                    </label>
-                    <input
+
+                  <FormField
+                    label={locale === 'pl' ? 'Numer WhatsApp' : 'WhatsApp number'}
+                    htmlFor="whatsapp-phone"
+                    hint={locale === 'pl' ? 'Użyj formatu międzynarodowego z kodem kraju.' : 'Use international format with the country code.'}
+                  >
+                    <Input
                       id="whatsapp-phone"
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
                       value={whatsappPhone}
                       onChange={(event) => setWhatsappPhone(event.target.value)}
-                      placeholder={whatsappPreferences ? `${whatsappPreferences.maskedPhone} · ${locale === 'pl' ? 'pozostaw puste, aby zachować' : 'leave blank to keep'}` : '+48 123 456 789'}
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      placeholder={
+                        whatsappPreferences
+                          ? `${whatsappPreferences.maskedPhone} · ${locale === 'pl' ? 'pozostaw puste, aby zachować' : 'leave blank to keep'}`
+                          : '+48 123 456 789'
+                      }
                     />
-                    <p className="mt-1.5 text-[11px] text-slate-500">
-                      {locale === 'pl' ? 'Użyj formatu międzynarodowego z kodem kraju.' : 'Use international format with the country code.'}
-                    </p>
-                  </div>
+                  </FormField>
 
-                  {whatsappDigestEnabled && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="text-xs font-bold text-slate-700">
-                      {locale === 'pl' ? 'Miasto' : 'City'}
-                      <select value={whatsappCity} onChange={(event) => setWhatsappCity(event.target.value)} className="mt-1.5 w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                        <option value="All Poland">{locale === 'pl' ? 'Cała Polska' : 'All Poland'}</option>
-                        {ENABLED_CITIES.map((city) => <option key={city.slug} value={city.name}>{city.name}</option>)}
-                      </select>
-                    </label>
-                    <label className="text-xs font-bold text-slate-700">
-                      {locale === 'pl' ? 'Typ lokalu' : 'Room type'}
-                      <select value={whatsappRoomType} onChange={(event) => setWhatsappRoomType(event.target.value)} className="mt-1.5 w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                        <option value="All room types">{locale === 'pl' ? 'Wszystkie typy' : 'All room types'}</option>
-                        <option value="Private room">{locale === 'pl' ? 'Pokój prywatny' : 'Private room'}</option>
-                        <option value="Studio">Studio</option>
-                        <option value="Shared room">{locale === 'pl' ? 'Pokój współdzielony' : 'Shared room'}</option>
-                        <option value="Entire apartment">{locale === 'pl' ? 'Całe mieszkanie' : 'Entire apartment'}</option>
-                      </select>
-                    </label>
-                    <label className="text-xs font-bold text-slate-700">
-                      {locale === 'pl' ? 'Maksymalny koszt miesięczny' : 'Maximum monthly cost'}
-                      <div className="relative mt-1.5">
-                        <input type="number" min="500" max="100000" step="50" value={whatsappMaxRent} onChange={(event) => setWhatsappMaxRent(event.target.value)} placeholder={locale === 'pl' ? 'Bez limitu' : 'No limit'} className="w-full h-11 px-3 pr-12 rounded-xl border border-slate-200 bg-white text-sm font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">PLN</span>
-                      </div>
-                    </label>
-                    <label className="text-xs font-bold text-slate-700">
-                      {locale === 'pl' ? 'Godzina wysyłki' : 'Delivery time'}
-                      <div className="relative mt-1.5">
-                        <Clock3 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <select value={whatsappHour} onChange={(event) => setWhatsappHour(event.target.value)} className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-200 bg-white text-sm font-normal text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                          {[7, 8, 9, 10, 12, 18, 20].map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, '0')}:00 · Europe/Warsaw</option>)}
-                        </select>
-                      </div>
-                    </label>
-                  </div>}
+                  {whatsappDigestEnabled && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <FormField label={locale === 'pl' ? 'Miasto' : 'City'} htmlFor="whatsapp-city">
+                        <Select
+                          id="whatsapp-city"
+                          value={whatsappCity}
+                          onChange={(event) => setWhatsappCity(event.target.value)}
+                        >
+                          <option value="All Poland">{locale === 'pl' ? 'Cała Polska' : 'All Poland'}</option>
+                          {ENABLED_CITIES.map((city) => (
+                            <option key={city.slug} value={city.name}>
+                              {city.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </FormField>
 
-                  <label className="flex items-start gap-2.5 rounded-xl bg-slate-50 border border-slate-200 p-3 cursor-pointer">
-                    <input type="checkbox" checked={whatsappConsent} onChange={(event) => setWhatsappConsent(event.target.checked)} className="mt-0.5 w-4 h-4 accent-indigo-600" />
-                    <span className="text-[11px] leading-4 text-slate-600">
-                      {locale === 'pl'
-                        ? 'Wyrażam zgodę na wybrane powiadomienia WhatsApp od Relok8. Mogę w każdej chwili odpowiedzieć STOP lub wyłączyć je tutaj.'
-                        : 'I agree to receive the selected WhatsApp notifications from Relok8. I can reply STOP or pause them here at any time.'}
-                    </span>
-                  </label>
+                      <FormField label={locale === 'pl' ? 'Typ lokalu' : 'Room type'} htmlFor="whatsapp-room-type">
+                        <Select
+                          id="whatsapp-room-type"
+                          value={whatsappRoomType}
+                          onChange={(event) => setWhatsappRoomType(event.target.value)}
+                        >
+                          <option value="All room types">{locale === 'pl' ? 'Wszystkie typy' : 'All room types'}</option>
+                          <option value="Private room">{locale === 'pl' ? 'Pokój prywatny' : 'Private room'}</option>
+                          <option value="Studio">Studio</option>
+                          <option value="Shared room">{locale === 'pl' ? 'Pokój współdzielony' : 'Shared room'}</option>
+                          <option value="Entire apartment">{locale === 'pl' ? 'Całe mieszkanie' : 'Entire apartment'}</option>
+                        </Select>
+                      </FormField>
 
-                  {whatsappStatus && (
-                    <div role="status" className={`rounded-xl px-3 py-2.5 text-xs ${whatsappStatus.kind === 'success' ? 'bg-emerald-50 border border-emerald-100 text-emerald-800' : 'bg-rose-50 border border-rose-100 text-rose-800'}`}>
-                      {whatsappStatus.message}
+                      <FormField
+                        label={locale === 'pl' ? 'Maksymalny koszt miesięczny' : 'Maximum monthly cost'}
+                        htmlFor="whatsapp-max-rent"
+                      >
+                        <Input
+                          id="whatsapp-max-rent"
+                          type="number"
+                          min="500"
+                          max="100000"
+                          step="50"
+                          value={whatsappMaxRent}
+                          onChange={(event) => setWhatsappMaxRent(event.target.value)}
+                          placeholder={locale === 'pl' ? 'Bez limitu' : 'No limit'}
+                          trailingAddon="PLN"
+                        />
+                      </FormField>
+
+                      <FormField label={locale === 'pl' ? 'Godzina wysyłki' : 'Delivery time'} htmlFor="whatsapp-hour">
+                        <div className="relative">
+                          <Clock3
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--color-text-subtle)]"
+                          />
+                          <Select
+                            id="whatsapp-hour"
+                            value={whatsappHour}
+                            onChange={(event) => setWhatsappHour(event.target.value)}
+                            className="pl-9"
+                          >
+                            {[7, 8, 9, 10, 12, 18, 20].map((hour) => (
+                              <option key={hour} value={hour}>
+                                {String(hour).padStart(2, '0')}:00 · Europe/Warsaw
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+                      </FormField>
                     </div>
                   )}
 
+                  <Checkbox
+                    id="whatsapp-consent"
+                    checked={whatsappConsent}
+                    onChange={(event) => setWhatsappConsent(event.target.checked)}
+                    label={
+                      locale === 'pl'
+                        ? 'Wyrażam zgodę na wybrane powiadomienia WhatsApp od Relok8. Mogę w każdej chwili odpowiedzieć STOP lub wyłączyć je tutaj.'
+                        : 'I agree to receive the selected WhatsApp notifications from Relok8. I can reply STOP or pause them here at any time.'
+                    }
+                  />
+
+                  {whatsappStatus && (
+                    <StatusMessage tone={whatsappStatus.kind === 'success' ? 'success' : 'error'}>
+                      {whatsappStatus.message}
+                    </StatusMessage>
+                  )}
+
                   <div className="flex flex-col sm:flex-row gap-2">
-                    <button type="submit" disabled={whatsappSaving || !whatsappConsent || (!whatsappDigestEnabled && !whatsappMessagesEnabled)} className="min-h-11 flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 text-white text-xs font-bold cursor-pointer disabled:cursor-not-allowed">
-                      {whatsappSaving ? (locale === 'pl' ? 'Zapisywanie…' : 'Saving…') : whatsappPreferences ? (locale === 'pl' ? 'Zapisz ustawienia' : 'Save settings') : (locale === 'pl' ? 'Włącz powiadomienia' : 'Enable notifications')}
-                    </button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      loading={whatsappSaving}
+                      loadingText={locale === 'pl' ? 'Zapisywanie…' : 'Saving…'}
+                      disabled={!whatsappConsent || (!whatsappDigestEnabled && !whatsappMessagesEnabled)}
+                      className="flex-1"
+                    >
+                      {whatsappPreferences
+                        ? locale === 'pl'
+                          ? 'Zapisz ustawienia'
+                          : 'Save settings'
+                        : locale === 'pl'
+                          ? 'Włącz powiadomienia'
+                          : 'Enable notifications'}
+                    </Button>
                     {whatsappPreferences?.active && (
-                      <button type="button" onClick={handleWhatsappPause} disabled={whatsappSaving} className="min-h-11 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+                      <Button variant="secondary" onClick={handleWhatsappPause} disabled={whatsappSaving}>
                         {locale === 'pl' ? 'Wstrzymaj' : 'Pause'}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
                   {recentWhatsappDeliveries?.[0] && (
-                    <p className="text-[11px] text-slate-500">
-                      {locale === 'pl' ? 'Ostatnia dostawa' : 'Latest delivery'}: <span className="font-semibold text-slate-700 capitalize">{recentWhatsappDeliveries[0].status}</span> · {recentWhatsappDeliveries[0].digestDate}
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      {locale === 'pl' ? 'Ostatnia dostawa' : 'Latest delivery'}:{' '}
+                      <span className="font-semibold text-[var(--color-text)] capitalize">
+                        {recentWhatsappDeliveries[0].status}
+                      </span>{' '}
+                      · {recentWhatsappDeliveries[0].digestDate}
                     </p>
                   )}
-                  <p className="text-[10px] leading-4 text-slate-400">
-                    {locale === 'pl' ? 'Wiadomości są wysyłane przez oficjalny interfejs WhatsApp Business po zatwierdzeniu szablonu Meta.' : 'Messages are sent through the official WhatsApp Business API after Meta approves the message template.'}
+                  <p className="text-xs leading-4 text-[var(--color-text-muted)]">
+                    {locale === 'pl'
+                      ? 'Wiadomości są wysyłane przez oficjalny interfejs WhatsApp Business po zatwierdzeniu szablonu Meta.'
+                      : 'Messages are sent through the official WhatsApp Business API after Meta approves the message template.'}
                   </p>
                 </form>
               )}
-            </div>
+            </Surface>
 
-            <form onSubmit={handleEmailSave} className="p-6 rounded-3xl bg-white border border-slate-200 shadow-2xs space-y-4">
-              <div className="flex items-start gap-3"><div className="p-2.5 rounded-2xl bg-indigo-50 text-indigo-700 border border-indigo-100"><Mail className="w-5 h-5" /></div><div><h3 className="text-sm font-bold text-slate-900">{locale === 'pl' ? 'Alerty e-mail' : 'Email alerts'}</h3><p className="mt-0.5 text-xs leading-5 text-slate-500">{locale === 'pl' ? 'Wybierz wiadomości produktowe i dobrowolny przegląd ofert.' : 'Choose product notifications and the optional property digest.'}</p></div></div>
-              {!isAuthenticated ? <button type="button" onClick={() => { preferencesDialog.current?.close(); onRequireLogin?.(); }} className="min-h-10 w-full rounded-xl bg-indigo-600 text-xs font-bold text-white">{locale === 'pl' ? 'Zaloguj się' : 'Sign in'}</button> : <>
-                <label className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-700"><span>{locale === 'pl' ? 'Nieprzeczytane wiadomości' : 'Unread-message summaries'}</span><input type="checkbox" checked={emailUnread} onChange={(e) => setEmailUnread(e.target.checked)} className="h-4 w-4 accent-indigo-600" /></label>
-                <label className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs font-semibold text-slate-700"><span>{locale === 'pl' ? 'Wygaśnięcie ogłoszenia' : 'Listing-expiry reminders'}</span><input type="checkbox" checked={emailListingReminders} onChange={(e) => setEmailListingReminders(e.target.checked)} className="h-4 w-4 accent-indigo-600" /></label>
-                <label className="flex items-start gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3"><input type="checkbox" checked={emailConsent} onChange={(e) => { setEmailConsent(e.target.checked); if (!e.target.checked) setEmailDigest(false); }} className="mt-0.5 h-4 w-4 accent-indigo-600"/><span className="text-[11px] leading-4 text-slate-600">{locale === 'pl' ? 'Zgadzam się na cotygodniowe oferty oraz maksymalnie dwa przypomnienia o dodaniu własnego ogłoszenia, jeśli jeszcze go nie mam. Zgodę mogę wycofać w każdej chwili.' : 'I agree to weekly property matches and at most two reminders to list my own place if I have not published one. I can withdraw consent at any time.'}</span></label>
-                <label className="flex items-center justify-between gap-3 text-xs font-semibold text-slate-700"><span>{locale === 'pl' ? 'Cotygodniowy przegląd' : 'Weekly property digest'}</span><input type="checkbox" disabled={!emailConsent} checked={emailDigest} onChange={(e) => setEmailDigest(e.target.checked)} className="h-4 w-4 accent-indigo-600 disabled:opacity-40" /></label>
-                {emailConsent && emailDigest && <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"><select value={emailCity} onChange={(e) => setEmailCity(e.target.value)} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs"><option value="">{locale === 'pl' ? 'Cała Polska' : 'All Poland'}</option>{ENABLED_CITIES.map((city) => <option key={city.slug} value={city.name}>{city.name}</option>)}</select><input type="number" min="500" max="100000" value={emailMaxRent} onChange={(e) => setEmailMaxRent(e.target.value)} placeholder={locale === 'pl' ? 'Maks. czynsz' : 'Max rent'} className="h-10 rounded-xl border border-slate-200 px-3 text-xs" /></div>}
-                {emailStatus && <p role="status" className="text-xs font-semibold text-indigo-700">{emailStatus}</p>}
-                <button disabled={emailSaving} className="min-h-10 w-full rounded-xl bg-indigo-600 text-xs font-bold text-white disabled:opacity-50">{emailSaving ? (locale === 'pl' ? 'Zapisywanie…' : 'Saving…') : (locale === 'pl' ? 'Zapisz e-mail' : 'Save email settings')}</button>
-              </>}
-            </form>
+            <Surface as="div" padding="md" elevation="xs">
+              <form onSubmit={handleEmailSave} className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="p-2.5 rounded-xl bg-[var(--color-secondary)] text-[var(--color-primary-text)] border border-[var(--color-info-border)] shrink-0">
+                    <Mail className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--color-text)]">
+                      {locale === 'pl' ? 'Alerty e-mail' : 'Email alerts'}
+                    </h3>
+                    <p className="mt-0.5 text-xs leading-5 text-[var(--color-text-muted)]">
+                      {locale === 'pl'
+                        ? 'Wybierz wiadomości produktowe i dobrowolny przegląd ofert.'
+                        : 'Choose product notifications and the optional property digest.'}
+                    </p>
+                  </div>
+                </div>
 
+                {!isAuthenticated ? (
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    onClick={() => {
+                      setPreferencesOpen(false);
+                      onRequireLogin?.();
+                    }}
+                  >
+                    {locale === 'pl' ? 'Zaloguj się' : 'Sign in'}
+                  </Button>
+                ) : (
+                  <div className="space-y-3">
+                    <Checkbox
+                      id="email-unread-messages"
+                      checked={emailUnread}
+                      onChange={(e) => setEmailUnread(e.target.checked)}
+                      label={locale === 'pl' ? 'Nieprzeczytane wiadomości' : 'Unread-message summaries'}
+                    />
+                    <Checkbox
+                      id="email-listing-reminders"
+                      checked={emailListingReminders}
+                      onChange={(e) => setEmailListingReminders(e.target.checked)}
+                      label={locale === 'pl' ? 'Wygaśnięcie ogłoszenia' : 'Listing-expiry reminders'}
+                    />
+                    <Checkbox
+                      id="email-marketing-consent"
+                      checked={emailConsent}
+                      onChange={(e) => {
+                        setEmailConsent(e.target.checked);
+                        if (!e.target.checked) setEmailDigest(false);
+                      }}
+                      label={
+                        locale === 'pl'
+                          ? 'Zgadzam się na cotygodniowe oferty oraz maksymalnie dwa przypomnienia o dodaniu własnego ogłoszenia, jeśli jeszcze go nie mam. Zgodę mogę wycofać w każdej chwili.'
+                          : 'I agree to weekly property matches and at most two reminders to list my own place if I have not published one. I can withdraw consent at any time.'
+                      }
+                    />
+                    <Checkbox
+                      id="email-weekly-digest"
+                      disabled={!emailConsent}
+                      checked={emailDigest}
+                      onChange={(e) => setEmailDigest(e.target.checked)}
+                      label={locale === 'pl' ? 'Cotygodniowy przegląd' : 'Weekly property digest'}
+                    />
+
+                    {emailConsent && emailDigest && (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <FormField
+                          label={locale === 'pl' ? 'Miasto dla przeglądu e-mail' : 'Email digest city'}
+                          htmlFor="email-digest-city"
+                          srOnlyLabel
+                        >
+                          <Select
+                            id="email-digest-city"
+                            value={emailCity}
+                            onChange={(e) => setEmailCity(e.target.value)}
+                          >
+                            <option value="">{locale === 'pl' ? 'Cała Polska' : 'All Poland'}</option>
+                            {ENABLED_CITIES.map((city) => (
+                              <option key={city.slug} value={city.name}>
+                                {city.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </FormField>
+
+                        <FormField
+                          label={locale === 'pl' ? 'Maksymalny czynsz dla przeglądu e-mail' : 'Email digest maximum monthly rent'}
+                          htmlFor="email-digest-max-rent"
+                          srOnlyLabel
+                        >
+                          <Input
+                            id="email-digest-max-rent"
+                            type="number"
+                            min="500"
+                            max="100000"
+                            value={emailMaxRent}
+                            onChange={(e) => setEmailMaxRent(e.target.value)}
+                            placeholder={locale === 'pl' ? 'Maks. czynsz' : 'Max rent'}
+                            trailingAddon="PLN"
+                          />
+                        </FormField>
+                      </div>
+                    )}
+
+                    {emailStatus && <StatusMessage tone="info">{emailStatus}</StatusMessage>}
+
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      fullWidth
+                      loading={emailSaving}
+                      loadingText={locale === 'pl' ? 'Zapisywanie…' : 'Saving…'}
+                    >
+                      {locale === 'pl' ? 'Zapisz e-mail' : 'Save email settings'}
+                    </Button>
+                  </div>
+                )}
+              </form>
+            </Surface>
           </div>
-        </dialog>
+        </Dialog>
+
         <UndoToast
           action={undoAction}
           onClear={clearUndo}

@@ -2,20 +2,20 @@ import React from 'react';
 import { AlertCircle, CheckCircle2, Info, TriangleAlert } from 'lucide-react';
 import { classNames } from './classNames';
 
-type StatusTone = 'success' | 'error' | 'warning' | 'info';
+export type StatusTone = 'success' | 'error' | 'warning' | 'info';
 
 const toneClasses: Record<StatusTone, string> = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-950',
-  error: 'border-red-200 bg-red-50 text-red-950',
-  warning: 'border-amber-200 bg-amber-50 text-amber-950',
-  info: 'border-indigo-200 bg-indigo-50 text-indigo-950',
+  success: 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-emerald-950',
+  error: 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-red-950',
+  warning: 'border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-amber-950',
+  info: 'border-[var(--color-info-border)] bg-[var(--color-info-bg)] text-indigo-950',
 };
 
 const iconClasses: Record<StatusTone, string> = {
-  success: 'text-emerald-700',
-  error: 'text-red-700',
-  warning: 'text-amber-700',
-  info: 'text-indigo-700',
+  success: 'text-[var(--color-success)]',
+  error: 'text-[var(--color-danger)]',
+  warning: 'text-[var(--color-warning)]',
+  info: 'text-[var(--color-primary)]',
 };
 
 const icons: Record<StatusTone, React.ReactNode> = {
@@ -28,11 +28,13 @@ const icons: Record<StatusTone, React.ReactNode> = {
 export function StatusMessage({
   tone = 'info',
   title,
+  action,
   children,
   className,
 }: {
   tone?: StatusTone;
   title?: string;
+  action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -52,10 +54,11 @@ export function StatusMessage({
       <span aria-hidden="true" className={classNames('mt-0.5 shrink-0', iconClasses[tone])}>
         {icons[tone]}
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {title && <div className="font-semibold">{title}</div>}
         <div className={classNames(title && 'mt-0.5')}>{children}</div>
       </div>
+      {action && <div className="shrink-0 self-center">{action}</div>}
     </div>
   );
 }

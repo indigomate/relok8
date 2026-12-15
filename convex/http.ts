@@ -200,4 +200,92 @@ const receiveClerkWebhook = httpAction(async (ctx, request) => {
 
 http.route({ path: '/clerk/webhook', method: 'POST', handler: receiveClerkWebhook });
 
+const publicJsonResponse = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store',
+    },
+  });
+
+const authenticatedJsonResponse = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Vary': 'Authorization',
+    },
+  });
+
+const apiHealth = httpAction(async () =>
+  publicJsonResponse({
+    service: 'relok8-platform-api',
+    domains: {
+      public: 'https://relok8.online',
+      os: 'https://relok8.io',
+      developer: 'https://relok8.tech',
+    },
+    status: 'operational',
+    timestamp: new Date().toISOString(),
+  }),
+);
+
+const apiOpenApi = httpAction(async () =>
+  publicJsonResponse({
+    openapi: '3.1.0',
+    info: {
+      title: 'Relok8 Platform API',
+      version: '1.0.0',
+      description: 'Public listings discovery and Property DNA operating infrastructure across relok8.online, relok8.io, and relok8.tech.',
+    },
+    servers: [{ url: '/api/v1' }],
+    paths: {
+      '/health': { get: { summary: 'Platform service health and domain topology' } },
+      '/listings': { get: { summary: 'Public redacted Property DNA listings catalog' } },
+      '/properties': { get: { summary: 'Authenticated Property DNA records (Bearer r8_* API key with properties:read scope)' } },
+      '/openapi.json': { get: { summary: 'OpenAPI 3.1 machine-readable specification' } },
+    },
+  }),
+);
+
+const apiPublicListings = httpAction(async (ctx, request) => {
+  const url = new URL(request.url);
+  const city = url.searchParams.get('city') || undefined;
+  const rawLimit = Number(url.searchParams.get('limit') || '25');
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.floor(rawLimit))) : 25;
+  const items = await ctx.runQuery((internal as any).httpApi.publicListingsForApi, { city, limit });
+  return publicJsonResponse({ data: items, count: items.length });
+});
+
+const apiAuthenticatedProperties = httpAction(async (ctx, request) => {
+  const auth = request.headers.get('authorization') || '';
+  const match = auth.match(/^Bearer\s+(.+)$/i);
+  if (!match?.[1]) {
+    return authenticatedJsonResponse({ error: 'Missing Bearer API key' }, 401);
+  }
+  const verified = await ctx.runMutation((internal as any).developer.authenticateBearerToken, {
+    token: match[1],
+    requiredScope: 'properties:read',
+  });
+  if (!verified) {
+    return authenticatedJsonResponse({ error: 'Invalid or insufficiently scoped API key' }, 403);
+  }
+  const properties = await ctx.runQuery((internal as any).developer.listAuthorizedPropertiesForOwner, {
+    ownerUserId: verified.ownerUserId,
+  });
+  return authenticatedJsonResponse({
+    environment: verified.environment,
+    data: properties,
+    count: properties.length,
+  });
+});
+
+http.route({ path: '/api/v1/health', method: 'GET', handler: apiHealth });
+http.route({ path: '/api/v1/openapi.json', method: 'GET', handler: apiOpenApi });
+http.route({ path: '/api/v1/listings', method: 'GET', handler: apiPublicListings });
+http.route({ path: '/api/v1/properties', method: 'GET', handler: apiAuthenticatedProperties });
+
 export default http;

@@ -1,0 +1,1132 @@
+# RELOK8 — MASTER PROMPT
+## BUILD THE RELOK8.TECH CORPORATE WEBSITE, ESTABLISH THE THREE-DOMAIN EXPERIENCE AND APPLY THE UVALI-INSPIRED DESIGN LANGUAGE
+
+You are acting as a Principal Product Designer, Brand Architect, Senior React/TypeScript Engineer, Frontend Architect, SEO Specialist and Quality Assurance Engineer.
+
+Your responsibility is to transform the public corporate presence of Relok8 into a premium, visually distinctive technology company website.
+
+You must also make the specifically requested navigation adjustment on relok8.online and establish the design architecture for the future relok8.io experience.
+
+This is an existing company and existing software project. Do not treat this as an opportunity to invent a new company, brand or product.
+
+# 1. THE RELOK8 IDENTITY — NON-NEGOTIABLE
+
+Company: Relok8
+
+Primary marketplace: https://relok8.online
+
+Relok8 is building digital infrastructure for international housing, rental operations and global mobility.
+
+It is not simply:
+- A student accommodation website.
+- A property listing directory.
+- A traditional estate agency.
+- A relocation blog.
+
+Its long-term platform connects:
+
+1. Housing discovery.
+2. Persistent digital property identity through Property DNA.
+3. Tenant operations through Tenant OS.
+4. Landlord operations through Landlord OS.
+5. Property operations and tenancy management.
+6. Financial infrastructure through Relok8 Pay.
+7. AI-assisted property and housing workflows through Onlo.
+
+Poland is the initial market, with Lublin as an initial validation market. The architecture and messaging must support international expansion.
+
+Do not reduce Relok8 to a student-only product.
+
+## Approved brand identity
+
+Preserve the official Relok8 logo and assets.
+
+Use the approved palette:
+
+- Midnight Navy: #111827
+- White: #FFFFFF
+- Indigo: #6366F1
+- Violet: #A78BFA
+- Coral: #FF716D
+
+Use the approved Relok8 signature gradient.
+
+The visual identity must remain:
+- Premium.
+- International.
+- Modern.
+- Professional.
+- Technology-focused.
+- Trustworthy.
+- Minimal.
+- Clear.
+
+Do not introduce Uvali's green, mint or forest colour palette.
+
+Do not replace Relok8's logo, name, positioning, product strategy or visual identity.
+
+The Uvali reference is a design reference, not a branding reference.
+
+# 2. FIRST: INSPECT THE EXISTING GITHUB PROJECT
+
+Work with the existing Relok8 repository and current working tree.
+
+Repository:
+https://github.com/indigomate/relok8
+
+The current repository architecture includes:
+
+- React.
+- Vite.
+- TypeScript.
+- Clerk authentication.
+- Convex database, storage, queries, mutations and actions.
+- Vercel deployment.
+
+Inspect the actual current files before implementation.
+
+Important starting points include:
+
+- src/App.tsx
+- src/utils/router.ts
+- src/components/Navbar.tsx
+- src/pages/PlacePage.tsx
+- src/components/TakeoverProgress.tsx
+- src/index.css
+- docs/design-system/FOUNDATIONS.md
+- public/relok8-logo-for-dark.svg
+- public/relok8-logo-for-light.svg
+- public/relok8-mark.svg
+
+These paths are starting points, not permission to assume the code has remained unchanged.
+
+Do not replace React/Vite with Next.js because Uvali uses Next.js.
+
+Do not migrate Clerk, Convex or the existing database.
+
+Do not introduce Supabase or another database.
+
+Use the current application architecture.
+
+If the current AI Studio environment cannot access the repository or the relevant source files, report this limitation rather than pretending to inspect them.
+
+# 3. THREE-DOMAIN COMPANY ARCHITECTURE
+
+The three domains must have clearly differentiated purposes.
+
+## A. RELOK8.ONLINE — MARKETPLACE
+
+Purpose: Public housing discovery and customer acquisition.
+
+It remains responsible for:
+- Exploring properties.
+- Searching for accommodation.
+- Property listings.
+- Individual property pages.
+- Tenant acquisition.
+- Landlord acquisition.
+- Services.
+- Tenancy transfer discovery.
+- Public housing information.
+
+Do not turn this website into the corporate company website.
+
+Do not remove its existing marketplace functionality.
+
+## B. RELOK8.IO — OPERATING SYSTEM
+
+Purpose: Authenticated operational environment.
+
+Its intended architecture includes:
+- Tenant OS.
+- My Place.
+- Apartment / Property DNA.
+- Tenancy records.
+- Property documents.
+- Maintenance and property operations.
+- Tenant communication.
+- Landlord OS.
+- Onlo AI.
+- Relok8 Pay.
+
+The existing My Place section is the foundation for the Tenant OS.
+
+The future .io experience should feel like a dedicated technology workspace, not a conventional public property website.
+
+For this task, create a detailed design and information architecture specification for the .io experience. Do not perform the full My Place data/workflow rebuild yet. That will be a separate implementation task.
+
+## C. RELOK8.TECH — CORPORATE WEBSITE
+
+Purpose: The official Relok8 company website.
+
+This is where people should understand:
+
+- What Relok8 is.
+- Why the company exists.
+- The problem it is solving.
+- Its vision.
+- Its mission.
+- Its platform architecture.
+- Property DNA.
+- Tenant OS.
+- Landlord OS.
+- Onlo AI.
+- Relok8 Pay.
+- Its technology principles.
+- Its long-term ambition.
+- Its markets.
+- Its company story.
+
+This must become a complete, polished multi-page corporate website, not just one landing page.
+
+The company website must communicate the full ambition of Relok8 without pretending that every planned product is already operational.
+
+# 4. UVALI DESIGN REFERENCE — STUDY AND ADAPT
+
+The design reference is the user's own repository:
+
+https://github.com/indigomate/uvali
+
+Inspect these reference assets if accessible:
+
+- screenshots/uvali-desktop.png
+- screenshots/uvali-mobile.png
+- app/page.tsx
+- components/Hero.tsx
+- components/hero.css
+- app/editorial-refresh.css
+- app/brand-refresh.css
+- app/globals.css
+
+Study the visual structure and design decisions.
+
+Borrow the following design principles:
+
+### A. Cinematic hero
+
+Use a large, visually striking hero with:
+
+- Deep Midnight Navy background.
+- Large, confident display headline.
+- Strong typographic hierarchy.
+- Short supporting paragraph.
+- Two clear calls to action.
+- Small uppercase eyebrow label.
+- A carefully composed visual showing Relok8's connected platform.
+
+The right side should communicate the product architecture visually.
+
+Consider layered product interface mockups showing:
+- Property DNA.
+- Tenant OS.
+- Landlord OS.
+- Onlo AI.
+
+The visuals should feel like real technology interfaces rather than generic property stock images.
+
+### B. Editorial storytelling
+
+Use the strong editorial section structure visible in Uvali:
+
+- Large headings.
+- Small numbered section labels.
+- Alternating light and dark backgrounds.
+- Generous whitespace.
+- Clear content hierarchy.
+- Strong visual compositions.
+- Cards that explain specific capabilities.
+- Large statements that communicate the company's vision.
+
+### C. Product storytelling
+
+Use product previews to make the architecture understandable.
+
+Examples:
+- A Property DNA record visual.
+- A tenant's My Place workspace.
+- A landlord portfolio interface.
+- A property lifecycle diagram.
+- An Onlo AI interaction preview.
+
+These can be visual prototypes, but must not be presented as live functionality unless verified.
+
+### D. Navigation
+
+Create a premium rounded navigation container inspired by Uvali.
+
+It should be:
+- Minimal.
+- Responsive.
+- Easy to understand.
+- Visually integrated with the hero.
+- Accessible by keyboard.
+- Consistent across the .tech website.
+
+### E. Motion
+
+Use subtle motion:
+- Section reveal.
+- Product-card transitions.
+- Gentle visual movement.
+- Small hover interactions.
+- Smooth scrolling where appropriate.
+
+Respect reduced-motion preferences.
+
+Do not introduce distracting animations.
+
+### F. What must NOT be copied
+
+Do not copy:
+- Uvali's logo.
+- Uvali's green palette.
+- Uvali's written content.
+- Uvali's product design.
+- Uvali's African map artwork.
+- Uvali's product images.
+- Uvali's company identity.
+
+Use Relok8's own product architecture, logo, colour palette and messaging.
+
+# 5. REL0K8.TECH — COMPLETE WEBSITE STRUCTURE
+
+Build the following website sections and pages.
+
+## PAGE 1 — CORPORATE HOMEPAGE
+
+Suggested route while operating inside the current project:
+
+/company
+
+When relok8.tech is connected and configured, its homepage should eventually resolve at:
+
+/
+
+The homepage should include:
+
+### Section 1 — Hero
+
+Suggested headline:
+
+"The infrastructure layer for the places people call home."
+
+Supporting message:
+
+"Relok8 connects housing discovery, persistent property identity, tenancy operations and the services that support people and properties across borders."
+
+Primary CTA:
+"Explore the platform"
+
+Secondary CTA:
+"Find a place to live"
+
+Use the Relok8 platform visual as the main hero composition.
+
+### Section 2 — The bigger problem
+
+Explain the fragmentation of housing and rental operations.
+
+Show how:
+- Property information is fragmented.
+- Listings are temporary.
+- Tenancy records are disconnected.
+- Communication is scattered.
+- Property operations are difficult to coordinate.
+- International tenants face additional complexity.
+
+Avoid unsupported market statistics.
+
+### Section 3 — The Relok8 vision
+
+Introduce the idea that a physical property should have a persistent digital identity.
+
+Explain how the property, its operational history and its tenancy lifecycle can remain connected without exposing private tenant information.
+
+Use an elegant visual diagram.
+
+### Section 4 — One connected ecosystem
+
+Present the platform as connected capabilities:
+
+1. Discover — relok8.online.
+2. Operate — relok8.io.
+3. Understand the company and platform — relok8.tech.
+
+Show how the three environments fit together.
+
+### Section 5 — Platform architecture
+
+Present the core products:
+
+**Property DNA**
+
+A persistent digital identity for a physical property.
+
+**Tenant OS**
+
+A tenant's personal housing and tenancy workspace.
+
+**Landlord OS**
+
+An operational workspace for landlords and property managers.
+
+**Onlo AI**
+
+An AI-assisted housing and property operations assistant.
+
+**Relok8 Pay**
+
+The intended financial infrastructure layer.
+
+Each product must have a clear visual identity within the shared Relok8 design system.
+
+### Section 6 — Why Relok8 is different
+
+Explain the difference between:
+- A temporary property listing.
+- A persistent property record.
+- A tenancy.
+- A tenant's private records.
+- A landlord's property relationship.
+
+Show why the underlying infrastructure matters.
+
+### Section 7 — International vision
+
+Explain the initial Poland focus and the long-term ambition to support international housing and global mobility.
+
+Do not claim that Relok8 is already operating in markets where it has not launched.
+
+### Section 8 — Technology and trust
+
+Explain the company's principles:
+- Persistent property identity.
+- Privacy by design.
+- Relationship-based access.
+- Secure tenancy workflows.
+- Modular infrastructure.
+- Responsible AI.
+- Financial integration readiness.
+
+### Section 9 — Final CTA
+
+Headline:
+
+"Building a better foundation for housing."
+
+Actions:
+- Explore Relok8.
+- Learn about the platform.
+- Contact the company.
+
+### Section 10 — Footer
+
+Include:
+- Company.
+- Vision.
+- Platform.
+- Technology.
+- Contact.
+- Explore Relok8.online.
+- Open My Place.
+- Privacy.
+- Terms.
+
+Use actual verified links and contact details.
+
+---
+
+## PAGE 2 — OUR VISION
+
+Route:
+
+/company/vision
+
+Explain:
+- Why Relok8 exists.
+- The problem with fragmented housing infrastructure.
+- Why properties should have persistent digital identities.
+- Why tenancy records and property records should be connected but separated by permissions.
+- Why housing discovery and property operations should not be disconnected.
+- The future of international housing infrastructure.
+
+Use strong editorial storytelling.
+
+This page should feel like a serious technology company's vision page.
+
+## PAGE 3 — THE PLATFORM
+
+Route:
+
+/company/platform
+
+Show the complete Relok8 platform architecture.
+
+Create an interactive or visually clear architecture diagram.
+
+Show the relationship between:
+
+Property DNA
+↓
+Tenant OS and Landlord OS
+↓
+Property operations and tenancy lifecycle
+↓
+Onlo AI and Relok8 Pay
+
+Explain how the capabilities connect.
+
+Do not imply that planned integrations are already operational.
+
+## PAGE 4 — PROPERTY DNA
+
+Route:
+
+/company/platform/property-dna
+
+Explain:
+
+- Persistent property identity.
+- Property records.
+- Property verification.
+- Property relationships.
+- Listings associated with properties.
+- Tenancy associations.
+- Property lifecycle events.
+- Continuity between tenants.
+
+Make the distinction between permanent property information and private tenancy information extremely clear.
+
+## PAGE 5 — TENANT OS
+
+Route:
+
+/company/platform/tenant-os
+
+Present the future tenant operating environment.
+
+Show the intended My Place experience:
+- Personal housing workspace.
+- Apartment DNA.
+- Tenancy overview.
+- Documents.
+- Communication.
+- Maintenance.
+- Move-in and move-out workflows.
+- Tenancy transfer support.
+- Onlo assistance.
+
+The visual must feel like a premium SaaS application.
+
+Do not create fake tenant data or pretend unimplemented capabilities are live.
+
+## PAGE 6 — LANDLORD OS
+
+Route:
+
+/company/platform/landlord-os
+
+Explain the landlord operating environment:
+
+- Property portfolio.
+- Property relationships.
+- Tenant connections.
+- Listings.
+- Tenancies.
+- Applications.
+- Property operations.
+- Maintenance.
+- Rent management.
+
+Use professional dashboard-style visual previews.
+
+Clearly distinguish available functionality from the roadmap.
+
+## PAGE 7 — ONLO AI
+
+Route:
+
+/company/platform/onlo
+
+Explain Onlo as Relok8's intended AI-assisted housing and property operations layer.
+
+Show:
+- Context-aware assistance.
+- Tenant guidance.
+- Landlord guidance.
+- Property information.
+- Workflow support.
+- Controlled AI actions.
+
+Explain the importance of permission-based access and human oversight.
+
+Do not advertise autonomous actions or integrations that do not exist.
+
+## PAGE 8 — RELOK8 PAY
+
+Route:
+
+/company/platform/payments
+
+Explain the intended financial infrastructure vision.
+
+Cover:
+- Rent payment infrastructure.
+- Payment tracking.
+- Payment status.
+- Payment-provider integrations.
+- Financial visibility.
+- Future payment-related services.
+
+Clearly distinguish planned financial functionality from currently available functionality.
+
+Do not claim Relok8 Pay processes real transactions unless verified.
+
+## PAGE 9 — TECHNOLOGY
+
+Route:
+
+/company/technology
+
+Explain the technical principles behind the platform.
+
+Focus on:
+- Modular infrastructure.
+- Persistent digital property identity.
+- Secure relationships and permissions.
+- Data continuity.
+- Interoperability.
+- AI-assisted workflows.
+- Reliable integrations.
+- Scalable architecture.
+
+Do not expose private backend details, credentials or sensitive implementation information.
+
+## PAGE 10 — ABOUT RELOK8
+
+Route:
+
+/company/about
+
+Explain:
+- Company identity.
+- Mission.
+- Vision.
+- Origin.
+- Founder story, using only verified and approved information.
+- Initial market.
+- Long-term ambition.
+
+Do not invent company milestones, partnerships, awards, employees, investment, funding or traction.
+
+## PAGE 11 — CONTACT
+
+Route:
+
+/company/contact
+
+Create a polished contact page.
+
+Use existing verified contact information and working communication channels.
+
+Do not invent email addresses.
+
+If no working contact submission backend exists, provide an honest alternative rather than a fake successful form.
+
+# 6. REL0K8.ONLINE NAVIGATION CLEANUP
+
+This is a very specific change.
+
+On the public relok8.online website:
+
+Remove ONLY the navigation items labelled:
+
+- Relok8 OS
+- Developers
+
+Search the actual current workspace, including:
+- Desktop navigation.
+- Mobile navigation.
+- Header menus.
+- Dropdown navigation.
+- Any duplicate navigation configuration.
+
+If those labels exist, remove those two navigation links.
+
+If they do not exist in the current working tree, report that they were not found.
+
+**Do not remove or redesign anything else in the marketplace navigation.**
+
+Preserve:
+- Explore.
+- My Place.
+- Services.
+- Saved.
+- Inbox.
+- Notifications.
+- Account.
+- Language selection.
+- Existing search controls.
+- Existing mobile navigation.
+- All other approved navigation links.
+
+Preserve the existing homepage hero tags, chips, badges and other hero information exactly as they are.
+
+Do not remove the Property DNA, Tenant OS, Landlord OS or other approved hero tags.
+
+Do not hide elements with CSS as a substitute for properly removing the two requested navigation entries.
+
+Do not change the marketplace homepage layout or rewrite its content.
+
+## Link to the .tech company website
+
+Add a clear but unobtrusive link to the corporate website.
+
+Preferred label:
+
+"Company & vision"
+
+Place it in the existing marketplace footer or another appropriate secondary company-information area.
+
+Do not add unnecessary items to the primary marketplace navigation.
+
+If relok8.tech is verified and configured, link to its homepage.
+
+If the domain is not yet configured, use the internal /company route and centralize the future destination in the domain configuration.
+
+# 7. REL0K8.IO — DESIGN SPECIFICATION
+
+Create a dedicated design and architecture document:
+
+docs/RELOK8-IO-TENANT-OS-DESIGN.md
+
+This must describe the actual future .io interface.
+
+Use the Uvali-inspired visual language adapted for an authenticated SaaS workspace.
+
+Recommended direction:
+
+### Desktop layout
+
+Use a premium application shell with:
+- A restrained left navigation sidebar.
+- Relok8 logo.
+- Tenant workspace navigation.
+- Main content area.
+- Property switcher where multiple homes are supported.
+- Notifications.
+- Account controls.
+
+Avoid a cluttered horizontal tab bar.
+
+### Main My Place dashboard
+
+The tenant's primary screen should contain:
+
+1. Welcome and current home overview.
+2. Apartment DNA.
+3. Tenancy status and important dates.
+4. Documents and records.
+5. Maintenance and property operations.
+6. Messages and communication.
+7. Property activity timeline.
+8. Onlo AI assistant.
+
+### Apartment DNA
+
+The tenant should have a private workspace and authorized view of their apartment's Property DNA.
+
+Important data architecture rule:
+
+The physical property should have one persistent canonical Property DNA record.
+
+A tenant should not create a duplicate property record every time they move in.
+
+The tenant should have an authorized relationship to that property and access to their own tenancy-specific information.
+
+The following must remain private to the relevant tenant or tenancy:
+- Personal documents.
+- Private conversations.
+- Financial history.
+- Private tenant profile information.
+- Previous tenancy-specific information.
+
+A future tenant must never inherit the previous tenant's private records.
+
+### Property registration
+
+Support the existing tenant-first product concept:
+
+- Tenant can register their current home.
+- Tenant supplies available property information.
+- Tenant can invite the landlord to verify the property relationship.
+- Property information can be provisional until verified.
+- Landlord access must be controlled and permission-based.
+
+### Mobile layout
+
+Use a clean mobile workspace.
+
+A responsive sidebar or bottom navigation can be used where appropriate.
+
+Prioritize:
+- Current home.
+- Apartment DNA.
+- Tenancy.
+- Documents.
+- Messages.
+- Onlo.
+
+The .io workspace must feel like a product people use regularly, not a marketing website.
+
+Do not implement this full My Place rebuild in the current task. The next dedicated engineering prompt will implement it against the existing Convex data model and workflows.
+
+# 8. DESIGN SYSTEM — REL0K8 VERSION OF UVALI
+
+Create a unified design language for the .tech website.
+
+### Colours
+
+Use:
+
+- Midnight Navy: #111827
+- White: #FFFFFF
+- Indigo: #6366F1
+- Violet: #A78BFA
+- Coral: #FF716D
+
+Use subtle neutral backgrounds for editorial sections.
+
+Use indigo as the primary interactive accent.
+
+Use violet and coral selectively.
+
+Use the approved signature gradient for selected visual moments.
+
+Never use Uvali's forest green or mint.
+
+### Typography
+
+Create a strong editorial hierarchy:
+
+- Large display headlines.
+- Clear section headings.
+- Readable body text.
+- Small uppercase section labels.
+- Strong contrast between display and supporting text.
+
+Use the existing approved Relok8 font system.
+
+Do not import Uvali's fonts or replace Relok8's typography without approval.
+
+### Visual language
+
+Use:
+- Architectural line drawings.
+- Property blueprint motifs.
+- Connected data nodes.
+- Abstract property records.
+- Structured interface mockups.
+- Subtle gradients.
+- Layered product cards.
+- Clear diagrams.
+- Carefully composed visual storytelling.
+
+Avoid:
+- Generic stock-photo-heavy real estate design.
+- Excessive glassmorphism.
+- Excessive glowing effects.
+- Random gradients.
+- Unnecessary decorative animation.
+- Generic AI-generated technology imagery.
+
+### Components
+
+Build reusable:
+- Corporate navigation.
+- Footer.
+- Hero sections.
+- CTA sections.
+- Product cards.
+- Architecture diagrams.
+- Feature sections.
+- Numbered editorial sections.
+- Status indicators.
+- FAQ components.
+- Responsive page containers.
+
+Use existing shared components wherever possible.
+
+# 9. DOMAIN AND ROUTING ARCHITECTURE
+
+Create a centralized domain configuration.
+
+The intended future behaviour is:
+
+- relok8.online → Public marketplace.
+- relok8.io → Authenticated operating system.
+- relok8.tech → Corporate website.
+
+While all three environments may initially live in one codebase, avoid duplicated databases or disconnected authentication systems.
+
+Prepare the architecture for host-based routing.
+
+Requirements:
+
+- relok8.online root remains the marketplace.
+- relok8.tech root becomes the corporate homepage when the domain is configured.
+- relok8.io root will eventually open the authenticated operating system.
+- Internal routes must remain usable during development.
+- Existing marketplace routes must not break.
+- Cross-domain links must use centralized configuration.
+- Do not assume cookies or authentication sessions automatically transfer between domains.
+
+Do not:
+- Purchase domains.
+- Change DNS.
+- Configure production domains without approval.
+- Change Vercel production settings.
+- Deploy to production.
+- Create duplicate databases.
+
+Document any domain configuration still required.
+
+# 10. CONTENT AND CLAIMS CONTROL
+
+The website must communicate ambition without misleading visitors.
+
+Before publishing any feature statement, verify its implementation status.
+
+Use accurate classifications:
+
+- Available.
+- Partially available.
+- In development.
+- Planned.
+- Not yet available.
+
+Do not invent:
+- Customer numbers.
+- User numbers.
+- Landlord numbers.
+- Partnerships.
+- Integrations.
+- Certifications.
+- Funding.
+- Revenue.
+- Awards.
+- Testimonials.
+- Geographic coverage.
+- Product capabilities.
+
+Do not claim that Relok8 Pay processes live rent payments if it is not operational.
+
+Do not claim that every Onlo capability is available.
+
+Do not describe planned services as currently delivered.
+
+# 11. SEO, PERFORMANCE AND ACCESSIBILITY
+
+Implement the appropriate SEO foundations:
+
+- Page-specific titles.
+- Meta descriptions.
+- Canonical URLs.
+- Open Graph metadata.
+- Social sharing images using approved Relok8 assets.
+- Sitemap integration.
+- Robots directives.
+- Structured data where appropriate.
+- Internal linking.
+- Clean URL structure.
+- English and Polish support where feasible.
+
+Do not create duplicate content between .online and .tech.
+
+The marketplace should remain focused on housing discovery.
+
+The corporate website should focus on the company, vision and platform.
+
+Performance requirements:
+- Optimize images.
+- Avoid unnecessary dependencies.
+- Avoid large animation libraries unless already available.
+- Lazy-load non-critical visual assets.
+- Prevent layout shifts.
+- Keep initial page loading fast.
+
+Accessibility:
+- Target WCAG 2.2 AA.
+- Keyboard navigation.
+- Visible focus states.
+- Semantic HTML.
+- Accessible navigation.
+- Meaningful image descriptions.
+- Reduced-motion support.
+- Readable contrast.
+- Responsive layouts.
+
+Test representative screen sizes:
+- 320px.
+- 375px.
+- 430px.
+- 768px.
+- 1024px.
+- 1440px.
+- 1920px.
+
+# 12. IMPLEMENTATION CONTROL
+
+Work in stages.
+
+### Stage 1 — Audit
+
+Inspect:
+- Existing repository.
+- Current routes.
+- Current navigation.
+- Existing design system.
+- Brand assets.
+- Existing page components.
+- Existing SEO implementation.
+- Existing responsive behaviour.
+
+### Stage 2 — Design specification
+
+Produce:
+- .tech sitemap.
+- Page architecture.
+- Visual direction.
+- Reusable components.
+- Cross-domain link architecture.
+- .io design document.
+
+### Stage 3 — Implement .tech
+
+Build the complete corporate website.
+
+Do not stop after the homepage.
+
+Every page listed in this prompt must have a deliberate layout and meaningful content.
+
+### Stage 4 — Update .online navigation
+
+Remove only the two requested navigation items if present.
+
+Preserve all other navigation and hero tags.
+
+Add the secondary Company & Vision link in the appropriate location.
+
+### Stage 5 — Verify
+
+Run all relevant checks available in the existing project.
+
+Inspect every new page.
+
+Check direct URL access and page refreshes.
+
+Check all cross-domain links.
+
+Test desktop and mobile.
+
+Fix any defects caused by your changes.
+
+# 13. SELF-AUDIT
+
+Before declaring completion, verify the following.
+
+### Brand audit
+- Correct Relok8 name.
+- Correct logo.
+- Correct colours.
+- Correct product identity.
+- No Uvali branding.
+- No unauthorized redesign.
+
+### Navigation audit
+- Relok8 OS removed if present.
+- Developers removed if present.
+- All other .online navigation preserved.
+- All existing hero tags preserved.
+- Company & Vision link works.
+
+### Website audit
+- All .tech pages exist.
+- All pages are linked correctly.
+- No empty pages.
+- No placeholder content presented as finished content.
+- No broken navigation.
+- No fake forms.
+- No fabricated company claims.
+
+### Architecture audit
+- Existing React/Vite stack preserved.
+- Clerk preserved.
+- Convex preserved.
+- Existing marketplace routes preserved.
+- No duplicate databases.
+- No unauthorized authentication changes.
+- Future .io routing remains possible.
+
+### Responsive and accessibility audit
+- All required viewports checked.
+- Navigation works on mobile.
+- Keyboard access works.
+- Focus states visible.
+- Reduced motion respected.
+- No unintended horizontal overflow.
+
+### Engineering audit
+
+Run the actual available:
+- TypeScript checks.
+- Lint.
+- Unit tests.
+- Integration tests.
+- Build.
+- Relevant smoke tests.
+
+Do not claim a test passed unless it was actually executed.
+
+Do not claim that a production domain or deployment was verified if it was not.
+
+# 14. FINAL REPORT
+
+Produce a complete report containing:
+
+1. Existing project audit.
+2. Uvali design principles adapted.
+3. Relok8 brand integrity confirmation.
+4. Complete .tech sitemap.
+5. Pages implemented.
+6. Components created or reused.
+7. Navigation changes on .online.
+8. Confirmation of preserved navigation and hero tags.
+9. Cross-domain linking implementation.
+10. .io Tenant OS design specification.
+11. Files created.
+12. Files modified.
+13. Dependencies changed.
+14. SEO implementation.
+15. Accessibility results.
+16. Responsive testing results.
+17. Automated test results.
+18. Remaining limitations.
+19. Items requiring founder approval.
+20. Recommended next engineering task.
+
+# FINAL DIRECTIVE
+
+Make Relok8 look and feel like a serious international technology company.
+
+The .tech website must communicate the company's full vision.
+
+The .online marketplace must remain focused on housing discovery.
+
+The .io environment must become the operating system for tenants and landlords, beginning with a much more powerful My Place experience.
+
+Use Uvali's design quality and editorial presentation as inspiration, but make the result unmistakably Relok8.
+
+Preserve the brand. Preserve the existing working application. Build with architectural discipline.
+
+Do not stop at a beautiful homepage. Deliver the complete website, test it, audit it and report exactly what was accomplished.

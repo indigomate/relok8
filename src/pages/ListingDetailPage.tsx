@@ -14,7 +14,7 @@ import { EarlyLockModal } from '../components/EarlyLockModal';
 import { AIProxyChatModal } from '../components/AIProxyChatModal';
 import { OnloAvatar } from '../components/OnloAvatar';
 import { useConvex } from '../lib/convex/client';
-import { StatusMessage } from '../components/ui/StatusMessage';
+import { Button, Dialog, FormField, StatusMessage, Textarea } from '../components/ui';
 import { formatSchoolDistance } from '../utils/schoolDistance';
 
 interface ListingDetailPageProps {
@@ -119,37 +119,38 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
   return (
     <div className="min-h-screen bg-white text-slate-900 pb-[calc(10rem+env(safe-area-inset-bottom))] sm:pb-28 text-left">
       {/* 1. Clean Top Header Bar with Back Arrow, Title, Share & Heart icons */}
-      <header className="bg-white border-b border-slate-200/80 px-4 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <header className="bg-white border-b border-slate-200/80 px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="p-1 -ml-1 text-slate-800 hover:text-slate-950 cursor-pointer shrink-0"
+            className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-slate-800 hover:bg-slate-100 hover:text-slate-950 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             aria-label="Back"
           >
-            <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+            <ArrowLeft className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
           </button>
           <h1 className="text-base sm:text-lg font-bold text-slate-900 truncate">
             {listing.title}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={handleShare}
-            className="p-2 text-slate-700 hover:text-slate-900 cursor-pointer"
+            className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 hover:text-slate-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             aria-label="Share"
           >
-            {copied ? <Check className="w-5 h-5 text-emerald-600" /> : <Share2 className="w-5 h-5 stroke-[1.8]" />}
+            {copied ? <Check className="w-5 h-5 text-emerald-600" aria-hidden="true" /> : <Share2 className="w-5 h-5 stroke-[1.8]" aria-hidden="true" />}
           </button>
           <button
             type="button"
             onClick={() => onToggleSave(listing.id)}
-            className="p-2 text-slate-700 hover:text-rose-600 cursor-pointer"
+            aria-pressed={isSaved}
+            className="min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 hover:text-rose-600 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             aria-label={isSaved ? 'Remove from saved' : 'Save'}
           >
-            <Heart className={`w-5 h-5 stroke-[1.8] ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
+            <Heart className={`w-5 h-5 stroke-[1.8] ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -162,15 +163,15 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
           onClick={() => setIsLightboxOpen(true)}
         >
           {!photoLoaded[activePhotoIdx] && (
-            <div className="absolute inset-0 bg-slate-200 animate-pulse z-0 flex items-center justify-center">
-              <div className="w-8 h-8 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin opacity-40" />
+            <div className="absolute inset-0 bg-slate-200 animate-pulse motion-reduce:animate-none z-0 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin motion-reduce:animate-none opacity-50" />
             </div>
           )}
           <img
             src={listing.images[activePhotoIdx] || listing.images[0]}
             alt={listing.title}
             onLoad={() => setPhotoLoaded((prev) => ({ ...prev, [activePhotoIdx]: true }))}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
+            className="w-full h-full object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-102"
             onError={(e) => {
               setPhotoLoaded((prev) => ({ ...prev, [activePhotoIdx]: true }));
               e.currentTarget.src = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80';
@@ -180,8 +181,8 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
           {/* Top Left: Status badge or Example listing */}
           <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
             {isLocked ? (
-              <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-500 text-white shadow-sm border border-amber-600 flex items-center gap-1.5 animate-pulse">
-                <Clock className="w-3.5 h-3.5 text-white" />
+              <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-600 text-white shadow-sm border border-amber-700 flex items-center gap-1.5 animate-pulse motion-reduce:animate-none">
+                <Clock className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                 <span>Held (EarlyLock)</span>
               </span>
             ) : isDemo ? (
@@ -269,7 +270,7 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
             {listing.title}
           </h2>
           <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-600">
-            <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
+            <MapPin className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
             <span>{listing.district}, {listing.city}</span>
           </div>
           {formatSchoolDistance(listing.distanceToCampus, locale) && (
@@ -428,11 +429,12 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
         <div className="rounded-xl border border-slate-200/90 overflow-hidden bg-white">
           <button
             type="button"
+            aria-expanded={isTakeoverFaqOpen}
             onClick={() => setIsTakeoverFaqOpen(!isTakeoverFaqOpen)}
-            className="w-full p-4 flex items-center justify-between text-left text-xs sm:text-sm font-semibold text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer"
+            className="w-full min-h-11 p-4 flex items-center justify-between text-left text-xs sm:text-sm font-semibold text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-inset"
           >
             <span>How the takeover works</span>
-            <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isTakeoverFaqOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${isTakeoverFaqOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {isTakeoverFaqOpen && (
             <div className="p-4 pt-1 text-xs text-slate-600 leading-relaxed border-t border-slate-100 space-y-2 bg-slate-50/50">
@@ -526,60 +528,66 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
         }}
       />
 
-      {/* Message Modal */}
-      {isContactModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">
-              Message {tenant.name}
-            </h3>
-            <p className="text-xs text-slate-500">
-              Coordinate a viewing or introduce yourself for the takeover on {listing.address}.
-            </p>
-            {currentUser && (
-              <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 text-xs text-slate-700">
-                <span className="font-bold text-slate-900">Sending as {currentUser.name}</span>
-                <span className="mt-1 block">Your profile name is visible only to authorized participants in this conversation.</span>
-              </div>
-            )}
-            <form onSubmit={handleSendInquiry} className="space-y-4">
-              <label htmlFor="listing-inquiry-message" className="block text-xs font-bold text-slate-700">Your message</label>
-              <textarea
+      <Dialog
+        open={isContactModalOpen}
+        onClose={() => setIsContactModalOpen(false)}
+        title={`Message ${tenant.name}`}
+        description={`Coordinate a viewing or introduce yourself for the takeover on ${listing.address}.`}
+        closeLabel="Cancel"
+        size="sm"
+      >
+        <div className="space-y-4">
+          {currentUser && (
+            <div className="rounded-xl border border-[var(--color-info-border)] bg-[var(--color-secondary)] px-3 py-2.5 text-xs text-slate-700">
+              <span className="font-bold text-slate-900">Sending as {currentUser.name}</span>
+              <span className="mt-1 block">
+                Your profile name is visible only to authorized participants in this conversation.
+              </span>
+            </div>
+          )}
+          <form onSubmit={handleSendInquiry} className="space-y-4">
+            <FormField label="Your message" htmlFor="listing-inquiry-message">
+              <Textarea
                 id="listing-inquiry-message"
                 value={inquiryText}
                 onChange={(e) => setInquiryText(e.target.value)}
                 placeholder={`Hi ${tenant.name}, I'm interested in taking over your lease from ${moveInDateFormatted}...`}
                 rows={4}
-                className="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-600"
               />
-              {inquiryError && (
-                <StatusMessage tone="error" title="Message not sent">
-                  <span>{inquiryError}</span>
-                  {inquiryError.toLowerCase().includes('name') && (
-                    <button type="button" onClick={() => navigateTo(locale === 'pl' ? '/pl/account' : '/account')} className="mt-2 block font-bold underline underline-offset-2">Open Account settings</button>
-                  )}
-                </StatusMessage>
-              )}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsContactModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit" disabled={inquiryPending}
-                  aria-busy={inquiryPending}
-                  className="flex-1 min-h-11 py-2.5 rounded-xl bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {inquiryPending ? 'Sending…' : 'Send Message'}
-                </button>
-              </div>
-            </form>
-          </div>
+            </FormField>
+
+            {inquiryError && (
+              <StatusMessage tone="error" title="Message not sent">
+                <span>{inquiryError}</span>
+                {inquiryError.toLowerCase().includes('name') && (
+                  <button
+                    type="button"
+                    onClick={() => navigateTo(locale === 'pl' ? '/pl/account' : '/account')}
+                    className="mt-2 block font-bold underline underline-offset-2"
+                  >
+                    Open Account settings
+                  </button>
+                )}
+              </StatusMessage>
+            )}
+
+            <div className="flex gap-2">
+              <Button variant="secondary" className="flex-1" onClick={() => setIsContactModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                className="flex-1"
+                loading={inquiryPending}
+                loadingText="Sending…"
+              >
+                Send Message
+              </Button>
+            </div>
+          </form>
         </div>
-      )}
+      </Dialog>
     </div>
   );
 };

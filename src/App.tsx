@@ -45,11 +45,17 @@ const NotificationsPage = React.lazy(() => import('./pages/NotificationsPage').t
 const RewardsPage = React.lazy(() => import('./pages/RewardsPage').then(module => ({ default: module.RewardsPage })));
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage').then(module => ({ default: module.ServicesPage })));
 const EmailPreferencesPage = React.lazy(() => import('./pages/EmailPreferencesPage').then(module => ({ default: module.EmailPreferencesPage })));
+const Relok8OSPage = React.lazy(() => import('./pages/Relok8OSPage').then(module => ({ default: module.Relok8OSPage })));
+const DeveloperPortalPage = React.lazy(() => import('./pages/DeveloperPortalPage').then(module => ({ default: module.DeveloperPortalPage })));
+const CompanySite = React.lazy(() => import('./pages/company/CompanySite').then(module => ({ default: module.CompanySite })));
 import { OnloGlobalWidget } from './components/OnloGlobalWidget';
+import { PlaceErrorBoundary } from './components/PlaceErrorBoundary';
 
 import { SupportedLocale, formatPLN } from './utils/formatters';
 import { t } from './utils/translations';
-import { parseRoute, navigateTo, navigateToCity, navigateToListing, switchLocale, ParsedRoute } from './utils/router';
+import { parseRoute, navigateTo, navigateToCity, navigateToListing, switchLocale, ParsedRoute, isCompanyRouteType } from './utils/router';
+import { companyCanonicalUrl } from './utils/domains';
+import { COMPANY_SEO } from './data/companyContent';
 import { shouldShowGlobalOnlo } from './utils/onloAvailability';
 import { uploadListingPhotos } from './lib/api';
 import { ConvexProvider, mapConvexListingToAppListing } from './lib/convex/client';
@@ -239,12 +245,14 @@ function Relok8App() {
   const landlordRoute = currentRoute.type === 'dashboard' || currentRoute.type === 'approvals' || landlordInvitation;
   const landlordAccount = workspaceAccess?.landlord === true;
   const legalRoute = ['terms','privacy','cookies'].includes(currentRoute.type);
-  const landlordShell = landlordRoute || (landlordAccount && !legalRoute);
+  const companyRoute = isCompanyRouteType(currentRoute.type);
+  const domainPortalRoute = currentRoute.type === 'os' || currentRoute.type === 'developers' || companyRoute;
+  const landlordShell = landlordRoute || (landlordAccount && !legalRoute && !domainPortalRoute);
   const workspaceLoading = isBackendAuthenticated && workspaceAccess === undefined;
   useEffect(() => {
-    if (!landlordAccount || landlordRoute || legalRoute) return;
+    if (!landlordAccount || landlordRoute || legalRoute || domainPortalRoute) return;
     navigateTo((locale === 'pl' ? '/pl' : '') + '/landlord');
-  }, [landlordAccount, landlordRoute, legalRoute, locale, currentRoute.type]);
+  }, [landlordAccount, landlordRoute, legalRoute, domainPortalRoute, locale, currentRoute.type]);
   const savedProfile = useQuery(api.profiles.getProfile, isBackendAuthenticated && clerkUser?.id ? { userId: clerkUser.id } : "skip");
   useEffect(() => {
     if (!savedProfile || !isBackendAuthenticated || savedProfile.userId !== clerkUser?.id) return;
@@ -407,9 +415,28 @@ function Relok8App() {
       ? 'Znajdź pokój lub nowego najemcę w Polsce. Ustal szczegóły, uzyskaj zgodę właściciela i koordynuj przekazanie.'
       : 'Find a room or a replacement tenant in Poland. Discuss details, ask for landlord approval and coordinate the handover.';
     const canonicalPath = currentRoute.path || (locale === 'pl' ? '/pl' : '/');
-    const canonicalUrl = `https://relok8.online${canonicalPath === '/' ? '' : canonicalPath}`;
+    const seoLocale: 'en' | 'pl' = locale === 'pl' ? 'pl' : 'en';
+    const companySeo = companyRoute ? COMPANY_SEO[currentRoute.type] : undefined;
+    const canonicalOrigin =
+      currentRoute.type === 'os'
+        ? 'https://relok8.io'
+        : currentRoute.type === 'developers' || companyRoute
+        ? 'https://relok8.tech'
+        : 'https://relok8.online';
+    let canonicalUrl = companySeo
+      ? companyCanonicalUrl(companySeo.subpath, seoLocale)
+      : `${canonicalOrigin}${canonicalPath === '/' ? '' : canonicalPath}`;
 
-    if (currentRoute.type === 'city' && currentRoute.cityName) {
+    if (companySeo) {
+      pageTitle = seoLocale === 'pl' ? companySeo.titlePl : companySeo.titleEn;
+      metaDesc = seoLocale === 'pl' ? companySeo.descPl : companySeo.descEn;
+    } else if (currentRoute.type === 'os') {
+      pageTitle = locale === 'pl' ? 'Relok8 OS · relok8.io' : 'Relok8 Operating System · relok8.io';
+      metaDesc = 'Unified Tenant OS and Landlord OS connected by persistent Property DNA, maintenance tracking, documents, and Relok8 Pay readiness.';
+    } else if (currentRoute.type === 'developers') {
+      pageTitle = locale === 'pl' ? 'Ekosystem Deweloperski i API · relok8.tech' : 'Relok8 Developer Ecosystem & API · relok8.tech';
+      metaDesc = 'Public OpenAPI 3.1 endpoints, Bearer API credentials, and HMAC-SHA256 webhooks for Relok8 housing infrastructure.';
+    } else if (currentRoute.type === 'city' && currentRoute.cityName) {
       pageTitle = locale === 'pl'
         ? `Pokoje w ${currentRoute.cityName} · Bez Prowizji Agencyjnej | Relok8`
         : `Rooms in ${currentRoute.cityName} · No Broker Fees · Lease Takeovers | Relok8`;
@@ -462,7 +489,7 @@ function Relok8App() {
 
     document.title = pageTitle;
 
-    // Update canonical link
+    // Update canonical & hreflang alternate links
     let canonicalTag = document.querySelector('link[rel="canonical"]');
     if (!canonicalTag) {
       canonicalTag = document.createElement('link');
@@ -470,6 +497,20 @@ function Relok8App() {
       document.head.appendChild(canonicalTag);
     }
     canonicalTag.setAttribute('href', canonicalUrl);
+
+    const enAlt = companySeo
+      ? companyCanonicalUrl(companySeo.subpath, 'en')
+      : `${canonicalOrigin}${canonicalPath.replace(/^\/pl(?=\/|$)/, '') || '/'}`;
+    const plAlt = companySeo
+      ? companyCanonicalUrl(companySeo.subpath, 'pl')
+      : `${canonicalOrigin}/pl${(canonicalPath.replace(/^\/pl(?=\/|$)/, '') || '/') === '/' ? '' : canonicalPath.replace(/^\/pl(?=\/|$)/, '')}`;
+    const updateHreflang = (lang: string, href: string) => {
+      const el = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
+      if (el) el.setAttribute('href', href);
+    };
+    updateHreflang('en', enAlt);
+    updateHreflang('pl', plAlt);
+    updateHreflang('x-default', enAlt);
 
     // Update meta description
     let metaDescTag = document.querySelector('meta[name="description"]');
@@ -495,7 +536,65 @@ function Relok8App() {
     if (twDesc) twDesc.setAttribute('content', metaDesc);
 
     // Dynamic Schema.org Structured Data (JSON-LD)
-    const schemaGraph: any[] = [
+    const schemaGraph: any[] = companySeo
+      ? [
+          {
+            '@type': 'Organization',
+            '@id': 'https://relok8.tech/#organization',
+            'name': 'Relok8',
+            'url': 'https://relok8.tech',
+            'email': 'info@relok8.online',
+            'logo': 'https://relok8.online/relok8-logo-for-light.png',
+            'description': metaDesc,
+            'address': {
+              '@type': 'PostalAddress',
+              'addressLocality': 'Lublin',
+              'addressCountry': 'PL'
+            }
+          },
+          {
+            '@type': 'WebSite',
+            '@id': 'https://relok8.tech/#website',
+            'url': 'https://relok8.tech',
+            'name': 'Relok8 Corporate & Platform (relok8.tech)',
+            'publisher': { '@id': 'https://relok8.tech/#organization' }
+          },
+          ...(currentRoute.type !== 'company'
+            ? [
+                {
+                  '@type': 'BreadcrumbList',
+                  'itemListElement': [
+                    {
+                      '@type': 'ListItem',
+                      'position': 1,
+                      'name': 'Relok8',
+                      'item': companyCanonicalUrl('', seoLocale)
+                    },
+                    {
+                      '@type': 'ListItem',
+                      'position': 2,
+                      'name': seoLocale === 'pl' ? companySeo.breadcrumbPl : companySeo.breadcrumbEn,
+                      'item': canonicalUrl
+                    }
+                  ]
+                }
+              ]
+            : []),
+          ...(currentRoute.type.startsWith('company-platform') || ['company-property-dna', 'company-tenant-os', 'company-landlord-os', 'company-onlo', 'company-payments'].includes(currentRoute.type)
+            ? [
+                {
+                  '@type': 'SoftwareApplication',
+                  'name': seoLocale === 'pl' ? companySeo.breadcrumbPl : companySeo.breadcrumbEn,
+                  'applicationCategory': 'BusinessApplication',
+                  'operatingSystem': 'Web',
+                  'url': canonicalUrl,
+                  'description': metaDesc,
+                  'publisher': { '@id': 'https://relok8.tech/#organization' }
+                }
+              ]
+            : [])
+        ]
+      : [
       {
         '@type': 'BreadcrumbList',
         'itemListElement': [
@@ -836,7 +935,7 @@ function Relok8App() {
       )}
 
       {/* Header (§4.1) */}
-      {!landlordShell && !workspaceLoading && <Navbar
+      {!landlordShell && !workspaceLoading && !companyRoute && <Navbar
         onOpenListPlace={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
         savedCount={savedIds.length}
         locale={locale}
@@ -874,7 +973,7 @@ function Relok8App() {
 
       {/* Route Views */}
       <React.Suspense fallback={<main className="flex-1 min-h-[40vh] grid place-items-center" role="status">{locale === 'pl' ? 'Ładowanie…' : 'Loading…'}</main>}>
-      {workspaceLoading ? <main role="status" className="p-8">{locale === 'pl' ? 'Ładowanie konta…' : 'Loading account…'}</main> : landlordShell ? (currentRoute.type === 'approvals' && !landlordInvitation ? <LandlordApprovalsPage locale={locale} onRequireLogin={() => handleOpenLogin('signin', 'Sign in with the invited email.')}/> : <LandlordWorkspacePage key={currentRoute.searchParams.get('invite') || currentRoute.searchParams.get('chat') || 'landlord'} locale={locale} onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.')}/>) : currentRoute.type === 'listing-detail' && currentRoute.listingId ? (
+      {workspaceLoading ? <main role="status" className="p-8">{locale === 'pl' ? 'Ładowanie konta…' : 'Loading account…'}</main> : landlordShell ? (currentRoute.type === 'approvals' && !landlordInvitation ? <LandlordApprovalsPage locale={locale} onRequireLogin={() => handleOpenLogin('signin', 'Sign in with the invited email.')}/> : <PlaceErrorBoundary pl={locale === 'pl'}><LandlordWorkspacePage key={currentRoute.searchParams.get('invite') || currentRoute.searchParams.get('chat') || 'landlord'} locale={locale} onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.')}/></PlaceErrorBoundary>) : currentRoute.type === 'listing-detail' && currentRoute.listingId ? (
         (() => {
           const detailListing = selectedLease
             ? mapConvexListingToAppListing(selectedLease as any, listingTranslations[String((selectedLease as any)._id)])
@@ -1033,6 +1132,31 @@ function Relok8App() {
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
         />
+      ) : currentRoute.type === 'os' ? (
+        <PlaceErrorBoundary pl={locale === 'pl'}>
+          <Relok8OSPage
+            locale={locale}
+            onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby otworzyć Relok8 OS.' : 'Sign in to access Relok8 OS.')}
+          />
+        </PlaceErrorBoundary>
+      ) : currentRoute.type === 'developers' ? (
+        <PlaceErrorBoundary pl={locale === 'pl'}>
+          <DeveloperPortalPage
+            locale={locale}
+            onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby zarządzać kluczami API.' : 'Sign in to manage API keys and webhooks.')}
+          />
+        </PlaceErrorBoundary>
+      ) : companyRoute ? (
+        <PlaceErrorBoundary pl={locale === 'pl'}>
+          <CompanySite
+            route={currentRoute.type}
+            locale={locale === 'pl' ? 'pl' : 'en'}
+            onSelectLocale={(newLoc) => {
+              setLocale(newLoc);
+              switchLocale(newLoc);
+            }}
+          />
+        </PlaceErrorBoundary>
       ) : currentRoute.type === 'account' ? (
 
         <AccountPage
@@ -1311,7 +1435,7 @@ function Relok8App() {
       </React.Suspense>
 
       {/* Public website footer; messaging uses a bounded workspace. */}
-      {!landlordShell && !workspaceLoading && currentRoute.type !== 'messages' && <Footer
+      {!landlordShell && !workspaceLoading && !companyRoute && currentRoute.type !== 'messages' && <Footer
         onOpenReportListing={() => {
           showToast(locale === 'pl' ? 'Zgłoszenie oferty: info@relok8.online' : 'Open a listing and choose Report a problem, or email info@relok8.online.');
         }}
@@ -1320,7 +1444,7 @@ function Relok8App() {
       />}
 
       {/* Mobile Bottom Navigation (active on browse/saved/account/list, hidden on listing-detail & messages to prevent covering sticky CTA and chat composer) */}
-      {!landlordShell && !workspaceLoading && currentRoute.type !== 'listing-detail' && currentRoute.type !== 'messages' && currentRoute.type !== 'cesja-template' && (
+      {!landlordShell && !workspaceLoading && !companyRoute && currentRoute.type !== 'listing-detail' && currentRoute.type !== 'messages' && currentRoute.type !== 'cesja-template' && (
         <MobileBottomNav
           currentPath={currentRoute.type}
           savedCount={savedIds.length}

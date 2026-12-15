@@ -48,6 +48,36 @@ describe('shared UI states', () => {
   });
 });
 
+import { resolveOptionalQueryResult } from '../src/lib/convex/useOptionalQuery';
+
+describe('optional Convex query fallback', () => {
+  test('treats undeployed public function errors as non-throwing fallback state', () => {
+    const missing = resolveOptionalQueryResult(
+      new Error("[CONVEX Q(payments:getLaunchPricing)] Server Error\nCould not find public function for 'payments:getLaunchPricing'."),
+      false,
+    );
+    expect(missing.data).toBeUndefined();
+    expect(missing.isMissingFunction).toBe(true);
+    expect(missing.isLoading).toBe(false);
+
+    const ready = resolveOptionalQueryResult({ currency: 'PLN' }, false);
+    expect(ready).toEqual({
+      data: { currency: 'PLN' },
+      error: null,
+      isLoading: false,
+      isMissingFunction: false,
+    });
+
+    const skipped = resolveOptionalQueryResult(new Error('ignored'), true);
+    expect(skipped).toEqual({
+      data: undefined,
+      error: null,
+      isLoading: false,
+      isMissingFunction: false,
+    });
+  });
+});
+
 describe('Help page accessibility', () => {
   test('labels search and support controls and connects accordion panels', () => {
     const html = renderToStaticMarkup(

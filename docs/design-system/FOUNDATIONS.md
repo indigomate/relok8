@@ -1,108 +1,58 @@
 # Relok8 Design System Foundations
 
-**Status:** Step 3A foundation  
-**Principle:** Extend the existing Relok8 interface incrementally. Do not redesign working journeys merely to adopt a component.
+**Status:** Consolidated Reusable UI & Token System (Prompt 03)  
+**Principle:** Preserve Relok8's official visual identity across `relok8.online`, `relok8.io`, and `relok8.tech` while centralising tokens, reusable accessible primitives, and cross-domain workspace layout shells.
 
-## Foundations
+## 1. Official Brand Identity Lock
 
-The source of truth for visual tokens is `src/index.css`. Components should use semantic tokens or established Tailwind semantic colours instead of introducing new raw values.
+All official colour, gradient, font, and logo assets live in `src/index.css`, `index.html`, and `public/relok8-*.svg` (`src/components/BrandLogo.tsx` `Relok8Logo`).
 
-| Purpose | Token | Current value |
+| Brand Element | Value | Purpose |
 |---|---|---|
-| Canvas | `--color-bg` | `#FAFAFB` |
-| Surface | `--color-surface` | `#FFFFFF` |
-| Primary text | `--color-text` | `#0F172A` |
-| Secondary text | `--color-text-muted` | `#5B6678` |
-| Primary action | `--color-primary` | `#4F46E5` |
-| Secondary surface | `--color-secondary` | `#EEF0FF` |
-| Success | `--color-success` | `#047857` |
-| Warning | `--color-warning` | `#B45309` |
-| Danger | `--color-danger` | `#B42318` |
+| Midnight Navy | `#111827` (`--color-brand-navy`) | Deep authoritative headers, primary headings, developer/workspace dark blocks |
+| White | `#FFFFFF` (`--color-brand-white`) | Clean surface base and inverted text |
+| Indigo | `#6366F1` (`--color-brand-indigo`) | Signature brand accent and loop gradient start |
+| Violet | `#A78BFA` (`--color-brand-violet`) | Signature loop gradient mid-stop and subtle highlight |
+| Coral | `#FF716D` (`--color-brand-coral`) | Signature warmth accent and loop gradient stop |
+| Signature Loop Gradient | `linear-gradient(135deg, #6366F1, #A78BFA 55%, #FF6B5B)` | Preserved verbatim (`--loop-gradient`) and matched to SVG assets |
+| Fonts | `Inter`, `Plus Jakarta Sans`, `JetBrains Mono` | UI sans, display sans (`h1`–`h3`), and tabular/API monospace (`tnum`) |
 
-Spacing follows a 4px base scale through `--space-1`, `--space-2`, `--space-3`, `--space-4`, `--space-6`, and `--space-8`.
+For white-text interactive controls (`Button variant="primary"`), `--color-primary` derives `#4F46E5` from the Indigo scale to achieve >= 4.5:1 WCAG 2.2 AA contrast (`6.29:1` on `#FFFFFF`).
 
-Interactive controls use:
+## 2. Central Semantic Tokens (`src/index.css`)
 
-- 36px for compact secondary controls;
-- 44px for standard controls and mobile touch targets;
-- 48px for prominent actions.
+- **Surfaces & Canvas**: `--color-bg` (`#FAFAFB`), `--color-bg-subtle` (`#F4F5F7`), `--color-surface` (`#FFFFFF`), `--color-surface-elevated` (`#FFFFFF`)
+- **Typography**: `--color-text` (`#0F172A`), `--color-text-muted` (`#475569`), `--color-text-subtle` (`#5E6B7D`, ~5.38:1 on `#FFFFFF` / ~4.94:1 on `#F4F5F7`)
+- **Borders**: `--color-border` (`#E2E8F0`), `--color-border-strong` (`#CBD5E1`)
+- **Status**: `--color-success` (`#047857`), `--color-warning` (`#B45309`), `--color-danger` (`#B42318`), `--color-info` (`#4338CA`), each paired with `*-bg` and `*-border`
+- **Spacing**: 4px grid (`--space-1` through `--space-16`)
+- **Radii**: `--radius-sm` (`8px`), `--radius-control` (`12px`), `--radius-card` (`16px`), `--radius-dialog` (`20px`), `--radius-pill` (`9999px`)
+- **Elevation**: `--shadow-none`, `--shadow-xs`, `--shadow-raised`, `--shadow-float`, `--shadow-overlay`
+- **Containers**: `--container-narrow` (`48rem`), `--container-workspace` (`64rem`), `--container-wide` (`80rem`)
+- **Breakpoints**: `320px`, `375px`, `430px`, `768px`, `1024px`, `1440px`, `1920px`
+- **CSS Layer Hygiene**: Base resets live inside `@layer base { ... }` in `src/index.css` so Tailwind v4 utility classes never require `!important` overrides.
 
-## Shared components
+## 3. Shared Primitive Library (`src/components/ui/`)
 
-Shared primitives live in `src/components/ui/`.
+All reusable components export cleanly from `src/components/ui/index.ts`:
 
-### Button
+- **Actions**: `Button` (`primary`, `secondary`, `tertiary`, `ghost`, `danger`, `dark`; `sm`/`md`/`lg`; `loading` + `aria-busy` + `motion-reduce:animate-none`), `IconButton` (mandatory `label`, >= 40px/44px target)
+- **Surfaces & Layout**: `Surface`, `Card`, `CardHeader`, `WorkspaceLayout`, `EnvironmentSwitcher` (`relok8.online`, `relok8.io`, `relok8.tech`)
+- **Indicators & Data**: `Badge` (`neutral`, `primary`, `success`, `warning`, `danger`, `dark`), `Avatar`, `Table`, `Pagination`, `Tooltip`, `Breadcrumbs`
+- **Forms**: `FormField` (auto-merged `aria-describedby` and `aria-invalid`, optional `srOnlyLabel`), `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `SearchInput`
+- **Disclosure & Modals**: `Tabs` + `TabPanel` (`role="tablist"`, roving `tabIndex`, `ArrowLeft`/`ArrowRight`/`Home`/`End`), `Accordion`, `Dialog` (`useDialogFocus` trap, scroll lock, `Escape` close), `ConfirmDialog`
+- **Feedback States**: `EmptyState`, `LoadingState`, `StatusMessage` (`role="alert"` on errors, `role="status"` on info/success/warning)
 
-- Variants: `primary`, `secondary`, `ghost`, `danger`.
-- Sizes: `sm`, `md`, `lg`.
-- Use `md` or `lg` for mobile primary actions.
-- Always provide visible action text.
-- Do not use disabled buttons as explanatory text; include a nearby reason when the reason is not obvious.
+## 4. Three-Domain Coherence Rules
 
-### IconButton
+1. **Public Marketplace (`relok8.online`)**: Minimal light canvas (`#FAFAFB` / `#FFFFFF`), clear search/filter hierarchy, tabular PLN figures (`tnum`).
+2. **Operating System (`relok8.io` — `/os`, `/landlord`, `/approvals`, `/place`)**: Uses `WorkspaceLayout` / `Surface` / `Tabs` / `Table` / `FormField` with structured property-identity (`r8-prop-*`), tenancy, ledger, maintenance, and approval state cards.
+3. **Developer Platform (`relok8.tech` — `/developers`)**: Uses `WorkspaceLayout`, Midnight Navy (`#111827`) `Surface tone="dark"` code blocks in `JetBrains Mono`, key management table, and webhook subscriptions.
 
-- Use only for familiar icon actions.
-- `label` is mandatory and becomes the accessible name.
-- Standard size provides a 44px target.
-- Do not place important text only inside the icon.
+## 5. Accessibility & Responsive Standards (WCAG 2.2 AA)
 
-### Badge
-
-- Tones: neutral, primary, success, warning, danger.
-- Badges communicate state; they are not buttons.
-- State must remain understandable from text, not colour alone.
-
-### Surface
-
-- Use for cards, sections, articles, and asides.
-- Padding variants follow the spacing scale.
-- Avoid nesting multiple bordered surfaces unless the hierarchy requires it.
-
-### EmptyState
-
-- Requires a clear title.
-- Description should explain why the area is empty and the next useful action.
-- Use `compact` inside operational panels such as Messages.
-
-### FormField
-
-- Requires a visible label and matching `htmlFor`/control ID.
-- Adds hint/error associations and `aria-invalid` automatically.
-- Errors should explain how to correct the value.
-
-### StatusMessage
-
-- Tones: `success`, `error`, `warning`, and `info`.
-- Errors use an assertive alert; other updates use a polite status announcement.
-- Use a short title when the action or result needs immediate context.
-- Do not expose raw provider or server errors to customers.
-
-### LoadingState
-
-- Requires visible text describing what is loading.
-- The spinner stops when reduced motion is requested; the text remains available.
-- Prefer a compact state inside an existing panel and the default state for a full content region.
-
-## Navigation rules
-
-- Every mobile navigation target is at least 44px tall.
-- Active destinations use `aria-current="page"`.
-- Popup controls expose expanded state and close with Escape.
-- Focus must return to the trigger when a popup closes with Escape.
-- Icons that repeat visible labels are hidden from assistive technology.
-
-## Motion and accessibility
-
-- The global reduced-motion rule disables non-essential movement.
-- Interactive controls require visible keyboard focus.
-- Normal text targets WCAG AA contrast of 4.5:1.
-- Do not communicate state with colour alone.
-- Test at 320, 390, 768, 1024, and 1440px widths.
-
-## Governance
-
-1. Reuse an existing primitive before adding a new one.
-2. Add variants only when at least two real product uses require them.
-3. Preserve semantic naming; do not name tokens after a page or current colour value.
-4. Include loading, empty, error, disabled, focus, and reduced-motion behaviour where applicable.
-5. Run `npm run check` and `npm run smoke:production` before declaring a shared-component change verified.
+- Interactive touch targets: >= `44px` (`min-h-11` / `w-11 h-11`) for primary mobile controls and icon buttons.
+- Normal text contrast >= `4.5:1`; avoid nested interactive elements inside clickable cards (use stretched title button overlay).
+- Popup triggers announce `aria-expanded` + `aria-controls` and close on `Escape`, returning focus via `useDialogFocus`.
+- Test viewports: `320px`, `375px`, `430px`, `768px`, `1024px`, `1440px`, `1920px`.
+- Verification commands: `npm run check` (`tsc --noEmit && vitest run && vite build`) and `npx tsc -p convex/tsconfig.json --noEmit`.

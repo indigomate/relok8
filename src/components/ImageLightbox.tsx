@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
+import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useDialogFocus } from '../utils/useDialogFocus';
 
 interface ImageLightboxProps {
   images: string[];
@@ -14,8 +15,10 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   initialIndex = 0,
   isOpen,
   onClose,
-  title
+  title,
 }) => {
+  const titleId = useId();
+  const dialogRef = useDialogFocus(isOpen, onClose);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isZoomed, setIsZoomed] = useState(false);
 
@@ -28,9 +31,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'ArrowLeft') {
+      if (e.key === 'ArrowLeft') {
         setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
         setIsZoomed(false);
       } else if (e.key === 'ArrowRight') {
@@ -40,14 +41,14 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    // Prevent background scrolling
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevOverflow;
     };
-  }, [isOpen, images.length, onClose]);
+  }, [isOpen, images.length]);
 
   if (!isOpen || images.length === 0) return null;
 
@@ -67,142 +68,147 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Full size image viewer"
-      className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between select-none animate-in fade-in duration-200"
+      role="presentation"
+      className="fixed inset-0 z-[var(--z-modal)] bg-slate-950/95 backdrop-blur-md flex flex-col justify-between select-none"
       onClick={onClose}
     >
-      {/* Top Bar */}
-      <div
-        className="w-full h-16 px-4 sm:px-6 flex items-center justify-between z-20 bg-gradient-to-b from-black/80 to-transparent"
-        onClick={(e) => e.stopPropagation()}
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="flex flex-col justify-between h-full w-full"
       >
-        <div className="flex items-center gap-3 text-white">
-          <span className="text-xs sm:text-sm font-semibold text-slate-300">
-            {currentIndex + 1} / {images.length}
-          </span>
-          {title && (
-            <>
-              <span className="text-slate-600 hidden sm:inline">·</span>
-              <span className="text-xs sm:text-sm font-medium text-slate-200 truncate max-w-xs sm:max-w-md hidden sm:inline">
-                {title}
-              </span>
-            </>
+        <h2 id={titleId} className="sr-only">
+          {title ? `${title} — Full size image viewer` : 'Full size image viewer'}
+        </h2>
+
+        <div
+          className="w-full h-16 px-4 sm:px-6 flex items-center justify-between z-20 bg-gradient-to-b from-black/80 to-transparent"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center gap-3 text-white min-w-0">
+            <span className="text-xs sm:text-sm font-semibold text-slate-200 tnum">
+              {currentIndex + 1} / {images.length}
+            </span>
+            {title && (
+              <>
+                <span aria-hidden="true" className="text-slate-500 hidden sm:inline">
+                  ·
+                </span>
+                <span className="text-xs sm:text-sm font-medium text-slate-100 truncate max-w-xs sm:max-w-md hidden sm:inline">
+                  {title}
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsZoomed(!isZoomed)}
+              aria-pressed={isZoomed}
+              aria-label={isZoomed ? 'Zoom out' : 'Zoom in'}
+              className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              {isZoomed ? <ZoomOut className="w-5 h-5" aria-hidden="true" /> : <ZoomIn className="w-5 h-5" aria-hidden="true" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close image viewer"
+              className="w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="flex-1 relative flex items-center justify-center p-2 sm:p-6 overflow-hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          {images.length > 1 && (
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label="Previous image"
+              className="absolute left-3 sm:left-6 z-20 w-11 h-11 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center border border-white/20 shadow-xl transition-transform hover:scale-105 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <ChevronLeft className="w-6 h-6" aria-hidden="true" />
+            </button>
+          )}
+
+          <div
+            className={`relative max-w-full max-h-full flex items-center justify-center transition-transform duration-200 motion-reduce:transition-none ${
+              isZoomed ? 'scale-125 cursor-zoom-out' : 'cursor-zoom-in'
+            }`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsZoomed(!isZoomed);
+            }}
+          >
+            <img
+              src={currentImage}
+              alt={title ? `${title} — photo ${currentIndex + 1}` : `Photo ${currentIndex + 1}`}
+              className="max-h-[78vh] sm:max-h-[82vh] max-w-[92vw] sm:max-w-[88vw] object-contain rounded-lg shadow-2xl"
+              onError={(e) => {
+                e.currentTarget.src = '/images/listing_warsaw_mokotow_1790621438299.jpg';
+              }}
+            />
+          </div>
+
+          {images.length > 1 && (
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label="Next image"
+              className="absolute right-3 sm:right-6 z-20 w-11 h-11 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center border border-white/20 shadow-xl transition-transform hover:scale-105 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <ChevronRight className="w-6 h-6" aria-hidden="true" />
+            </button>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Zoom toggle */}
-          <button
-            type="button"
-            onClick={() => setIsZoomed(!isZoomed)}
-            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
-            title={isZoomed ? 'Zoom out' : 'Zoom in'}
-            aria-label={isZoomed ? 'Zoom out' : 'Zoom in'}
-          >
-            {isZoomed ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}
-          </button>
-
-          {/* Close button */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
-            title="Close viewer (Esc)"
-            aria-label="Close image viewer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Main Image Area */}
-      <div
-        className="flex-1 relative flex items-center justify-center p-2 sm:p-6 overflow-hidden"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        {/* Previous Button */}
         {images.length > 1 && (
-          <button
-            type="button"
-            onClick={handlePrev}
-            className="absolute left-3 sm:left-6 z-20 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center border border-white/10 shadow-xl transition-all hover:scale-105 cursor-pointer"
-            aria-label="Previous image"
+          <div
+            className="w-full py-3 px-4 z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent flex justify-center"
+            onClick={(e) => e.stopPropagation()}
           >
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-        )}
-
-        {/* Center Image */}
-        <div
-          className={`relative max-w-full max-h-full flex items-center justify-center transition-transform duration-200 ${
-            isZoomed ? 'scale-125 cursor-zoom-out' : 'cursor-zoom-in'
-          }`}
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsZoomed(!isZoomed);
-          }}
-        >
-          <img
-            src={currentImage}
-            alt={title || `Photo ${currentIndex + 1}`}
-            className="max-h-[78vh] sm:max-h-[82vh] max-w-[92vw] sm:max-w-[88vw] object-contain rounded-lg shadow-2xl transition-all"
-            onError={(e) => {
-              e.currentTarget.src = '/images/listing_warsaw_mokotow_1790621438299.jpg';
-            }}
-          />
-        </div>
-
-        {/* Next Button */}
-        {images.length > 1 && (
-          <button
-            type="button"
-            onClick={handleNext}
-            className="absolute right-3 sm:right-6 z-20 w-11 h-11 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center border border-white/10 shadow-xl transition-all hover:scale-105 cursor-pointer"
-            aria-label="Next image"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
-        )}
-      </div>
-
-      {/* Bottom Thumbnails Strip */}
-      {images.length > 1 && (
-        <div
-          className="w-full py-3 px-4 z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent flex justify-center"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center gap-2 overflow-x-auto max-w-2xl px-2 py-1 scrollbar-none">
-            {images.map((img, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => {
-                  setCurrentIndex(idx);
-                  setIsZoomed(false);
-                }}
-                className={`relative aspect-[4/3] w-14 sm:w-16 rounded-md overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
-                  currentIndex === idx
-                    ? 'border-indigo-500 scale-105 shadow-md'
-                    : 'border-transparent opacity-50 hover:opacity-100'
-                }`}
-              >
-                <img
-                  src={img}
-                  alt={`Thumbnail ${idx + 1}`}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.src = '/images/listing_warsaw_mokotow_1790621438299.jpg';
+            <div className="flex items-center gap-2 overflow-x-auto max-w-2xl px-2 py-1 scrollbar-none">
+              {images.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`View photo ${idx + 1} of ${images.length}`}
+                  aria-current={currentIndex === idx ? 'true' : undefined}
+                  onClick={() => {
+                    setCurrentIndex(idx);
+                    setIsZoomed(false);
                   }}
-                />
-              </button>
-            ))}
+                  className={`relative aspect-[4/3] w-14 sm:w-16 min-h-11 rounded-md overflow-hidden shrink-0 border-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    currentIndex === idx
+                      ? 'border-[var(--color-brand-indigo)] scale-105 shadow-md'
+                      : 'border-transparent opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={img}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = '/images/listing_warsaw_mokotow_1790621438299.jpg';
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </section>
     </div>
   );
 };

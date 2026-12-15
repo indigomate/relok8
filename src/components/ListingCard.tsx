@@ -1,13 +1,13 @@
-import { AvailabilityBanner } from './AvailabilityBanner';
-import { timingLabels } from '../utils/leaseTiming';
-import {knownMonthlyCost} from '../utils/listingFlow';
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Heart, Clock, Calendar, MessageSquare, Home } from 'lucide-react';
-import { Listing, isExampleListing } from '../types';
-import { formatPLN, formatDate, SupportedLocale } from '../utils/formatters';
+import React, { useEffect, useState } from 'react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Heart, Home, MessageSquare } from 'lucide-react';
 import { useConvex } from '../lib/convex/client';
-import { OnloAvatar } from './OnloAvatar';
+import { isExampleListing, Listing } from '../types';
+import { formatDate, formatPLN, SupportedLocale } from '../utils/formatters';
+import { timingLabels } from '../utils/leaseTiming';
+import { knownMonthlyCost } from '../utils/listingFlow';
 import { formatSchoolDistance } from '../utils/schoolDistance';
+import { AvailabilityBanner } from './AvailabilityBanner';
+import { OnloAvatar } from './OnloAvatar';
 
 interface ListingCardProps {
   listing: Listing;
@@ -26,21 +26,20 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   onSelectListing,
   onOpenMessage,
   onOpenAIChat,
-  locale = 'en'
+  locale = 'en',
 }) => {
   const FALLBACK_ROOM_IMAGE = '';
 
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const [imgSrc, setImgSrc] = useState<string>(() => {
     const raw = listing.images?.[0];
-    return (raw && typeof raw === 'string' && raw.trim().length > 0) ? raw : FALLBACK_ROOM_IMAGE;
+    return raw && typeof raw === 'string' && raw.trim().length > 0 ? raw : FALLBACK_ROOM_IMAGE;
   });
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(!listing.images?.[0]);
 
   const convex = useConvex();
 
-  // Synchronize image source on index or listing updates
   useEffect(() => {
     const candidate = listing.images?.[currentImgIndex] || listing.images?.[0];
     if (candidate && typeof candidate === 'string' && candidate.trim().length > 0) {
@@ -54,7 +53,6 @@ export const ListingCard: React.FC<ListingCardProps> = ({
     }
   }, [currentImgIndex, listing.images]);
 
-  // Safety watchdog: ensure spinner never hangs indefinitely for remote images
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsLoading(false);
@@ -69,16 +67,13 @@ export const ListingCard: React.FC<ListingCardProps> = ({
 
   const handleImageError = () => {
     setIsLoading(false);
-    // If the remote image failed and wasn't already the fallback, try the fallback
     if (imgSrc !== FALLBACK_ROOM_IMAGE) {
       setImgSrc(FALLBACK_ROOM_IMAGE);
     } else {
-      // If even the fallback fails or is unreachable, show clean placeholder
       setHasError(true);
     }
   };
 
-  // Real-time Convex lock tracking
   const convexDoc = convex.db.listings.find((l) => l._id === listing.id);
   const isLocked = Boolean(convexDoc?.isLocked && convexDoc.lockedUntil && convexDoc.lockedUntil > Date.now());
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
@@ -110,15 +105,12 @@ export const ListingCard: React.FC<ListingCardProps> = ({
     const diffX = e.changedTouches[0].clientX - touchStartXRef.current;
     const diffY = e.changedTouches[0].clientY - touchStartYRef.current;
 
-    // Trigger only if horizontal swipe dominates vertical scrolling and exceeds threshold
     if (Math.abs(diffX) > 35 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
       if (!listing.images || listing.images.length <= 1) return;
       setIsLoading(true);
       if (diffX < 0) {
-        // Swiped Left -> Next photo
         setCurrentImgIndex((prev) => (prev === listing.images.length - 1 ? 0 : prev + 1));
       } else {
-        // Swiped Right -> Previous photo
         setCurrentImgIndex((prev) => (prev === 0 ? listing.images.length - 1 : prev - 1));
       }
     }
@@ -151,47 +143,32 @@ export const ListingCard: React.FC<ListingCardProps> = ({
     }
   };
 
-  // Move-in and lease dates
   const leaseEndDateFormatted = formatDate(listing.leaseEndDate, locale);
   const isDemo = isExampleListing(listing);
 
   return (
-    <article
-      onClick={() => onSelectListing(listing)}
-      tabIndex={0}
-      role="link"
-      aria-label={`${listing.title}, ${listing.district}, ${listing.city}`}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelectListing(listing);
-        }
-      }}
-      className="r8-motion-card group relative rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 transition-all duration-200 hover:shadow-md overflow-hidden cursor-pointer flex flex-col justify-between text-left focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none"
-    >
-      {/* 1. Photo Container with touch swipe support & exact rounded corners */}
-      <div 
+    <article className="r8-motion-card group relative rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 transition-all duration-200 hover:shadow-md overflow-hidden flex flex-col justify-between text-left focus-within:ring-2 focus-within:ring-[var(--color-primary)]">
+      {/* Photo Container */}
+      <div
         className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 touch-pan-y"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Loading spinner */}
         {isLoading && !hasError && (
-          <div className="absolute inset-0 bg-slate-200 animate-pulse z-0 flex items-center justify-center pointer-events-none">
-            <div className="w-6 h-6 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin opacity-50" />
+          <div className="absolute inset-0 bg-slate-200 animate-pulse motion-reduce:animate-none z-0 flex items-center justify-center pointer-events-none">
+            <div className="w-6 h-6 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin motion-reduce:animate-none opacity-60" />
           </div>
         )}
 
-        {/* Placeholder UI when image completely fails */}
         {hasError ? (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-4 select-none">
-            <div className="w-10 h-10 rounded-2xl bg-slate-200 flex items-center justify-center text-slate-500 mb-2">
-              <Home className="w-5 h-5 stroke-[1.8]" />
+          <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-600 p-4 select-none">
+            <div className="w-10 h-10 rounded-2xl bg-slate-200 flex items-center justify-center text-slate-600 mb-2">
+              <Home className="w-5 h-5 stroke-[1.8]" aria-hidden="true" />
             </div>
             <span className="text-xs font-bold text-slate-700 text-center truncate max-w-[90%]">
               {listing.title || 'Student Room'}
             </span>
-            <span className="text-[11px] text-slate-500 mt-0.5">
+            <span className="text-[11px] text-slate-600 mt-0.5">
               {listing.district || listing.city} · {listing.roomType}
             </span>
           </div>
@@ -206,18 +183,17 @@ export const ListingCard: React.FC<ListingCardProps> = ({
             height="300"
             onLoad={handleImageLoad}
             onError={handleImageError}
-            className={`w-full h-full object-cover group-hover:scale-102 transition-transform duration-300 ${
+            className={`w-full h-full object-cover group-hover:scale-102 transition-transform duration-300 motion-reduce:transition-none ${
               isLoading ? 'opacity-0' : 'opacity-100'
             }`}
           />
         )}
 
-        {/* Top-left: Takeover / Lock Pill or Available status or Example listing */}
         <div className="absolute top-3 left-3 right-14 z-10 pointer-events-none select-none flex items-center gap-1.5">
           {isLocked ? (
-            <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-500 text-white shadow-sm border border-amber-600 flex items-center gap-1.5 animate-pulse">
-              <Clock className="w-3.5 h-3.5 text-white" />
-              <span>
+            <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-amber-600 text-white shadow-sm border border-amber-700 flex items-center gap-1.5 animate-pulse motion-reduce:animate-none">
+              <Clock className="w-3.5 h-3.5 text-white" aria-hidden="true" />
+              <span className="tnum">
                 Held: {secondsLeft !== null ? `${Math.floor(secondsLeft / 60)}:${(secondsLeft % 60).toString().padStart(2, '0')}` : '15m'}
               </span>
             </span>
@@ -230,85 +206,92 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           )}
         </div>
 
-        {/* Top-right: Heart button (white circle with soft shadow) */}
+        {/* Save button sits cleanly above the stretched card link via z-20 */}
         <button
           type="button"
           onClick={handleHeartClick}
+          aria-pressed={isSaved}
           aria-label={isSaved ? 'Remove from saved' : 'Save listing'}
-          className="r8-motion-favorite absolute top-3 right-3 z-10 w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-rose-600 flex items-center justify-center shadow-md transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none cursor-pointer"
+          className="r8-motion-favorite relative z-20 float-right m-3 w-11 h-11 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-rose-600 flex items-center justify-center shadow-md transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] cursor-pointer"
+          style={{ position: 'absolute', top: 0, right: 0 }}
         >
           <Heart
+            aria-hidden="true"
             className={`w-4 h-4 transition-colors ${
               isSaved ? 'fill-rose-500 text-rose-500' : 'text-slate-700'
             }`}
           />
         </button>
 
-        {/* Left & Right subtle chevron navigation circles */}
         {listing.images.length > 1 && (
           <>
             <button
               type="button"
               onClick={handlePrevImg}
               aria-label="Previous photo"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-md opacity-90 transition-opacity cursor-pointer hover:scale-105"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-md transition-opacity cursor-pointer hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             >
-              <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+              <ChevronLeft className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={handleNextImg}
               aria-label="Next photo"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 flex items-center justify-center shadow-md opacity-90 transition-opacity cursor-pointer hover:scale-105"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-md transition-opacity cursor-pointer hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
             >
-              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+              <ChevronRight className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
             </button>
           </>
         )}
 
-        {/* Photo counter / dots indicator */}
         {listing.images.length > 1 && (
-          <div className="absolute bottom-2.5 right-3 z-10 px-2 py-0.5 rounded-md bg-black/60 text-white text-[11px] font-semibold backdrop-blur-xs">
+          <div className="absolute bottom-2.5 right-3 z-10 pointer-events-none px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-semibold backdrop-blur-xs tnum">
             {currentImgIndex + 1}/{listing.images.length}
           </div>
         )}
       </div>
 
-      {/* Card Content - Clean Typography & Badges aligned with screenshot 6 */}
+      {/* Card Content */}
       <div className="p-4 flex flex-col justify-between flex-1 gap-3">
         <div className="space-y-1.5">
-          {/* Title: Studio near Politechnika */}
           <h3 className="font-bold text-slate-900 text-[17px] leading-snug line-clamp-1">
-            {listing.title}
+            <button
+              type="button"
+              onClick={() => onSelectListing(listing)}
+              className="text-left hover:text-[var(--color-primary-text)] focus-visible:outline-none after:absolute after:inset-0 after:z-0 cursor-pointer"
+            >
+              {listing.title}
+            </button>
           </h3>
 
-          {/* Subtitle / Location: Śródmieście Południowe, Warsaw */}
           <p className="text-xs font-medium text-slate-600">
             {listing.district}, {listing.city}
           </p>
 
-          {/* Date range with Calendar icon */}
           <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium pt-0.5">
-            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <Calendar className="w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
             <span>
               {timingLabels(listing.occupancyStatus, locale).end}: {leaseEndDateFormatted}
             </span>
           </div>
 
-          {/* Size · Room type · Furnished */}
-          <p className="text-xs text-slate-500 font-normal">
-            {listing.squareMeters} m² · {listing.roomType} · {listing.isFurnished ? (locale === 'pl' ? 'Umeblowane' : 'Furnished') : (locale === 'pl' ? 'Nieumeblowane' : 'Unfurnished')}
+          <p className="text-xs text-slate-600 font-normal">
+            {listing.squareMeters} m² · {listing.roomType} ·{' '}
+            {listing.isFurnished
+              ? locale === 'pl'
+                ? 'Umeblowane'
+                : 'Furnished'
+              : locale === 'pl'
+                ? 'Nieumeblowane'
+                : 'Unfurnished'}
           </p>
 
-          {/* Commute Note plain text (§10) */}
           {(listing.commuteNote || formatSchoolDistance(listing.distanceToCampus, locale)) && (
-            <p className="text-[11px] text-slate-500 font-normal leading-snug">
+            <p className="text-xs text-slate-600 font-normal leading-snug">
               {listing.commuteNote || formatSchoolDistance(listing.distanceToCampus, locale)}
             </p>
           )}
 
-
-          {/* Badges: Example listing / Meldunek OK / Bills included */}
           <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
             {isDemo && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300">
@@ -316,7 +299,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
               </span>
             )}
             {listing.meldunekAllowed && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-100">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
                 Meldunek OK
               </span>
             )}
@@ -326,28 +309,26 @@ export const ListingCard: React.FC<ListingCardProps> = ({
               </span>
             )}
             {listing.landlordApproved && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-100">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
                 Permission to advertise confirmed
               </span>
             )}
           </div>
         </div>
 
-        {/* Pricing: PLN 2,350 /mo and Deposit PLN 2,350 */}
         <div className="pt-2.5 mt-1 border-t border-slate-100 flex items-baseline justify-between text-xs">
           <div>
             <span className="text-lg font-bold text-slate-900 tnum">
               {formatPLN(knownMonthlyCost(listing), locale)}
             </span>
-            <span className="text-slate-500 font-normal">/mo</span>
+            <span className="text-slate-600 font-normal">/mo</span>
           </div>
-          <span className="text-slate-500 text-xs">
+          <span className="text-slate-600 text-xs tnum">
             Deposit PLN {listing.depositPLN.toLocaleString()}
           </span>
         </div>
 
-        {/* Action Buttons Directly on Listing Card */}
-        <div className="grid grid-cols-2 gap-2 pt-1.5">
+        <div className="relative z-20 grid grid-cols-2 gap-2 pt-1.5">
           <button
             type="button"
             onClick={(e) => {
@@ -356,9 +337,9 @@ export const ListingCard: React.FC<ListingCardProps> = ({
               onOpenMessage?.(listing, e);
             }}
             aria-label="Message current tenant"
-            className="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white transition-all active:scale-95 cursor-pointer shadow-xs"
+            className="min-h-11 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white transition-all active:scale-95 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
           >
-            <MessageSquare className="w-3.5 h-3.5 text-indigo-100 shrink-0" />
+            <MessageSquare className="w-3.5 h-3.5 text-indigo-100 shrink-0" aria-hidden="true" />
             <span className="truncate">{locale === 'pl' ? 'Napisz do lokatora' : 'Message tenant'}</span>
           </button>
 
@@ -370,7 +351,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
               onOpenAIChat?.(listing, e);
             }}
             aria-label="Ask Onlo about this listing"
-            className="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 transition-all active:scale-95 cursor-pointer shadow-xs"
+            className="min-h-11 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[var(--color-secondary)] hover:bg-[var(--color-secondary-hover)] text-indigo-950 border border-[var(--color-info-border)] transition-all active:scale-95 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
           >
             <OnloAvatar size={16} variant="icon" />
             <span className="truncate">{locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}</span>

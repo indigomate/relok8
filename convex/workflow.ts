@@ -21,7 +21,7 @@ import {
 } from './lib/emailContacts';
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { appOrigin } from './lib/appUrl';
-import { completePropertyDNATransfer } from './lib/propertyWrite';
+import { syncLegacyLeaseToPropertyV2 } from './lib/propertySync';
 
 const APP_ORIGIN = appOrigin();
 
@@ -414,6 +414,13 @@ export const decide = mutation({
         relatedId: String(r._id),
       });
     }
+    if (a.decision === 'approved' || r.data.status === 'approved') {
+      await syncLegacyLeaseToPropertyV2(ctx, l._id, {
+        actorId: u.subject,
+        action: `takeover_${a.decision}`,
+        source: 'workflow_decide',
+      });
+    }
   },
 });
 export const confirm = mutation({
@@ -490,8 +497,12 @@ export const confirm = mutation({
         status: "TRANSFERRED",
         placeState: { ...l.placeState, status: "handed_over" },
       });
-      // A completed handover creates a new tenancy on the same permanent property.
-      await completePropertyDNATransfer(ctx, l, r.ownerId, now);
+      await syncLegacyLeaseToPropertyV2(ctx, l._id, {
+        actorId: u.subject,
+        action: 'tenancy_transferred',
+        source: 'workflow_confirm',
+        incomingTenantUserId: r.ownerId,
+      });
     }
     await event(
       ctx,
@@ -549,6 +560,11 @@ export const publication = mutation({
       );
     if (a.published && (!validLeaseDates(l.moveInDate, l.leaseEndDate) || leaseHasEnded(l.leaseEndDate))) throw new Error("Update the lease dates before publishing");
     await ctx.db.patch(l._id, { status: a.published ? "AVAILABLE" : "PAUSED" });
+    await syncLegacyLeaseToPropertyV2(ctx, l._id, {
+      actorId: u.subject,
+      action: a.published ? 'listing_published' : 'listing_paused',
+      source: 'workflow_publication',
+    });
     await event(
       ctx,
       l._id,
@@ -569,6 +585,11 @@ export const permission = mutation({
         permissionAt: Date.now(),
         permissionBy: u.subject,
       },
+    });
+    await syncLegacyLeaseToPropertyV2(ctx, l._id, {
+      actorId: u.subject,
+      action: a.approved ? 'advertising_permission_granted' : 'advertising_permission_revoked',
+      source: 'workflow_permission',
     });
     await event(ctx, l._id, u.subject, "advertising permission " + a.approved);
     await notify(
