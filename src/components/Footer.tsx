@@ -9,11 +9,13 @@ interface FooterProps {
   onOpenReportListing?: () => void;
   locale?: SupportedLocale;
   theme?: 'dark' | 'light';
+  showGuestGuide?: boolean;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onOpenReportListing,
-  locale = 'en'
+  locale = 'en',
+  showGuestGuide = true
 }) => {
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
   const companyDest = corporateDestination('', locale === 'pl' ? 'pl' : 'en');
@@ -60,7 +62,7 @@ export const Footer: React.FC<FooterProps> = ({
               {strings.footerColLeaving}
             </h2>
             <ul className="space-y-2">
-              <li>
+              {showGuestGuide && <li>
                 <a
                   href={`${locale === 'pl' ? '/pl' : ''}/how-it-works`}
                   onClick={(e) => handleLink('/how-it-works', e)}
@@ -68,7 +70,7 @@ export const Footer: React.FC<FooterProps> = ({
                 >
                   {strings.footerHowItWorks}
                 </a>
-              </li>
+              </li>}
               <li>
                 <a
                   href={`${locale === 'pl' ? '/pl' : ''}/leave-your-lease`}
@@ -161,7 +163,7 @@ export const Footer: React.FC<FooterProps> = ({
               {strings.footerColCompany}
             </h2>
             <ul className="space-y-2">
-              <li>
+              {showGuestGuide && <li>
                 <a
                   href={`${locale === 'pl' ? '/pl' : ''}/how-it-works`}
                   onClick={(e) => handleLink('/how-it-works', e)}
@@ -169,7 +171,7 @@ export const Footer: React.FC<FooterProps> = ({
                 >
                   {strings.footerAbout}
                 </a>
-              </li>
+              </li>}
               <li>
                 <a
                   href="mailto:info@relok8.online"

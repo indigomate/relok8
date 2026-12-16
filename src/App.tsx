@@ -144,6 +144,13 @@ function Relok8App() {
   const { isSignedIn: isClerkSignedIn, isLoaded: isAuthLoaded } = useAuth();
   const { user: clerkUser, isLoaded: isClerkLoaded } = useUser();
 
+  // The four-step onboarding guide is for visitors who have not signed in.
+  // Keep the guide out of authenticated journeys and send signed-in visitors home.
+  useEffect(() => {
+    if (!isAuthLoaded || !isClerkSignedIn || currentRoute.type !== 'how-it-works') return;
+    navigateTo(locale === 'pl' ? '/pl' : '/');
+  }, [isAuthLoaded, isClerkSignedIn, currentRoute.type, locale]);
+
   // Sync user state and metadata whenever Clerk session loads or updates
   useEffect(() => {
     if (!isClerkLoaded || !isAuthLoaded) return;
@@ -1011,12 +1018,12 @@ function Relok8App() {
           locale={locale}
         />
       ) : currentRoute.type === 'how-it-works' ? (
-        <HowItWorksPage
+        isAuthLoaded && !isClerkSignedIn ? <HowItWorksPage
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           onOpenLeaveYourLease={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
           onOpenBrowse={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
-        />
+        /> : null
       ) : currentRoute.type === 'meldunek-guide' ? (
         <MeldunekGuidePage
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
@@ -1229,9 +1236,11 @@ function Relok8App() {
                 <a href={locale === 'pl' ? '/pl/leave-your-lease' : '/leave-your-lease'}>
                   {strings.leavingEarlyQuestion}
                 </a>
-                <a href={locale === 'pl' ? '/pl/how-it-works' : '/how-it-works'}>
-                  {locale === 'pl' ? 'Zobacz, jak to działa' : 'See how it works'}
-                </a>
+                {isAuthLoaded && !isClerkSignedIn && (
+                  <a href={locale === 'pl' ? '/pl/how-it-works' : '/how-it-works'}>
+                    {locale === 'pl' ? 'Zobacz, jak to działa' : 'See how it works'}
+                  </a>
+                )}
               </div>
 
               <video
@@ -1242,7 +1251,6 @@ function Relok8App() {
                 playsInline
                 preload="metadata"
                 aria-label={locale === 'pl' ? 'Wizualizacja miasta i mieszkania' : 'Daytime view of the city and a home'}
-                poster="/images/home-hero-katowice.webp"
               >
                 <source src="/media/relok8-marketplace-daytime.mp4" type="video/mp4" />
               </video>
@@ -1412,7 +1420,7 @@ function Relok8App() {
           </section>
 
           {/* How It Works Section (§1 principles: Housing First, placed after rooms) */}
-          <section id="how-it-works-section" className="r8-home-process">
+          {isAuthLoaded && !isClerkSignedIn && <section id="how-it-works-section" className="r8-home-process">
             <div className="space-y-2">
               <p className="text-xs font-bold uppercase tracking-[.16em] text-indigo-700">{locale === 'pl' ? 'Cztery jasne etapy' : 'Four clear steps'}</p>
               <h2 className="r8-section-title">{strings.howItWorksTitle}</h2>
@@ -1422,7 +1430,7 @@ function Relok8App() {
             <button type="button" onClick={() => navigateTo(locale === 'pl' ? '/pl/how-it-works' : '/how-it-works')} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-bold text-indigo-800 transition hover:border-indigo-400 hover:bg-indigo-50">
               {locale === 'pl' ? 'Przejdź do przewodnika krok po kroku' : 'Open the step-by-step guide'} <ArrowRight size={16} aria-hidden="true" />
             </button>
-          </section>
+          </section>}
 
           {/* Leaving Early Banner */}
           <DepartingTenantBanner
@@ -1443,6 +1451,7 @@ function Relok8App() {
         }}
         locale={locale}
         theme={theme}
+        showGuestGuide={isAuthLoaded && !isClerkSignedIn}
       />}
 
       {/* Mobile Bottom Navigation (active on browse/saved/account/list, hidden on listing-detail & messages to prevent covering sticky CTA and chat composer) */}
