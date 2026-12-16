@@ -39,12 +39,14 @@ export function Surface({
   return (
     <Element
       className={classNames(
-        'rounded-[var(--radius-card)] border',
+        'r8-surface relative rounded-[var(--radius-dialog)] border',
         toneClasses[tone],
         elevationClasses[elevation],
         paddingClass,
         className,
       )}
+      data-tone={tone}
+      data-elevation={elevation}
       {...props}
     >
       {children}
