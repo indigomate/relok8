@@ -266,4 +266,3 @@
   .r8-roadmap-list > li::after { position: absolute; top: 100%; left: 26px; width: 1px; height: 9px; background: #dce2ed; content: ''; }
   .r8-roadmap-list > li:last-child::after { display: none; }
 }
-

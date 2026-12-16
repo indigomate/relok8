@@ -170,4 +170,3 @@ export const HowItWorksPage = ({ onBack, onOpenLeaveYourLease, onOpenBrowse, loc
     </main>
   );
 };
-

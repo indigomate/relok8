@@ -755,4 +755,3 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
     </div>
   );
 };
-

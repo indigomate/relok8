@@ -24,4 +24,3 @@ export function JourneyRoadmap({ locale = 'en', activeStep = 0, compact = false,
     </section>
   );
 }
-

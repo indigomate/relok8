@@ -1556,4 +1556,3 @@ export default function App() {
     </ConvexProvider>
   );
 }
-
