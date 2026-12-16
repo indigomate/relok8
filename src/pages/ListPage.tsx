@@ -7,6 +7,7 @@ import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import { PhotoUploader } from '../components/PhotoUploader';
 import { normalizeSchoolDistance, schoolDistanceMinutes } from '../utils/schoolDistance';
+import { WorkflowStepper } from '../components/WorkflowStepper';
 
 interface ListPageProps {
   onBack: () => void;
@@ -268,51 +269,31 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
           /* Stepped Intake Form */
           <form ref={formRef} onSubmit={handleSubmit} className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-8 space-y-6 sm:space-y-8 shadow-xs">
             
-            <div className="r8-list-progress" aria-label={locale === 'pl' ? 'Postęp tworzenia ogłoszenia' : 'Listing progress'}>
+            <div className="space-y-3" aria-label={locale === 'pl' ? 'Postęp tworzenia ogłoszenia' : 'Listing progress'}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-bold text-slate-900" aria-live="polite">{locale === 'pl' ? `Krok ${step} z 4` : `Step ${step} of 4`}</p>
                 <p role="status" className="text-xs text-slate-500">{draftStatus || (draftReady ? (locale === 'pl' ? 'Szkic zapisuje się na tym urządzeniu.' : 'Your draft is saved on this device.') : (locale === 'pl' ? 'Wczytywanie szkicu…' : 'Restoring your draft…'))}</p>
               </div>
-              <div className="r8-list-progress-track" role="progressbar" aria-label={locale === 'pl' ? 'Postęp' : 'Progress'} aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-valuetext={locale === 'pl' ? `Krok ${step} z 4` : `Step ${step} of 4`}>
-                <span style={{ width: `${step * 25}%` }} />
-              </div>
+              <WorkflowStepper
+                label={locale === 'pl' ? 'Etapy tworzenia ogłoszenia' : 'Listing creation steps'}
+                steps={[
+                  { title: locale === 'pl' ? 'Lokalizacja' : 'Location', description: locale === 'pl' ? 'Miasto i okolica' : 'City and district' },
+                  { title: locale === 'pl' ? 'Szczegóły lokalu' : 'Room details', description: locale === 'pl' ? 'Typ, metraż, wyposażenie' : 'Type, size, features' },
+                  { title: locale === 'pl' ? 'Koszty i daty' : 'Costs and dates', description: locale === 'pl' ? 'Czynsz i terminy' : 'Rent and timeline' },
+                  { title: locale === 'pl' ? 'Zdjęcia i zgody' : 'Photos and consent', description: locale === 'pl' ? 'Gotowość do publikacji' : 'Ready to publish' },
+                ]}
+                activeStep={step - 1}
+                completed={[1, 2, 3, 4].map(stepComplete)}
+                onStepChange={(next) => goToStep(next + 1)}
+                compact
+                statusLabel={(_index, complete, active) => active
+                  ? (locale === 'pl' ? 'Bieżący krok' : 'Current step')
+                  : complete
+                    ? (locale === 'pl' ? 'Uzupełniono' : 'Complete')
+                    : (locale === 'pl' ? 'Następny krok' : 'Next up')}
+              />
             </div>
             {photoError && <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">{photoError}</p>}
-            {/* Step Indicators */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              {[
-                { s: 1, label: locale === 'pl' ? 'Lokalizacja' : 'Location' },
-                { s: 2, label: locale === 'pl' ? 'Szczegóły lokalu' : 'Room Specs' },
-                { s: 3, label: locale === 'pl' ? 'Czynsz & Daty' : 'Rent & Dates' },
-                { s: 4, label: locale === 'pl' ? 'Zdjęcia & Zgody' : 'Photos & Consent' }
-              ].map((item) => (
-                <button
-                  key={item.s}
-                  type="button"
-                  onClick={() => goToStep(item.s)}
-                  aria-current={step === item.s ? 'step' : undefined}
-                  aria-label={locale === 'pl' ? `Krok ${item.s} z 4: ${item.label}` : `Step ${item.s} of 4: ${item.label}`}
-                  className={`flex items-center gap-2 text-xs font-bold cursor-pointer transition-colors ${
-                    step === item.s
-                      ? 'text-indigo-600'
-                      : stepComplete(item.s)
-                      ? 'text-slate-700'
-                      : 'text-slate-400'
-                  }`}
-                >
-                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${
-                    step === item.s
-                      ? 'bg-indigo-600 text-white'
-                      : stepComplete(item.s)
-                      ? 'bg-emerald-100 text-emerald-700'
-                      : 'bg-slate-100 text-slate-400'
-                  }`}>
-                    {stepComplete(item.s) ? '✓' : item.s}
-                  </span>
-                  <span className="hidden sm:inline">{item.label}</span>
-                </button>
-              ))}
-            </div>
 
             {/* STEP 1: Location */}
             {step === 1 && (

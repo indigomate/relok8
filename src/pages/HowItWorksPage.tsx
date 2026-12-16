@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, FileText, Home, KeyRound, MapPin, MessageCircle, ShieldCheck, UserRound } from 'lucide-react';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
+import { WorkflowStepper } from '../components/WorkflowStepper';
 
 type JourneyKey = 'find' | 'leave' | 'landlord';
 type JourneyStep = { title: string; detail: string; cue: string; icon: typeof Home };
@@ -64,7 +65,6 @@ export const HowItWorksPage = ({ onBack, onOpenLeaveYourLease, onOpenBrowse, loc
   const journey = journeys[path];
   const active = journey.steps[stepIndex];
   const ActiveIcon = active.icon;
-  const progress = ((stepIndex + 1) / journey.steps.length) * 100;
 
   const selectPath = (next: JourneyKey) => {
     setPath(next);
@@ -122,28 +122,20 @@ export const HowItWorksPage = ({ onBack, onOpenLeaveYourLease, onOpenBrowse, loc
               <strong className="text-lg tabular-nums text-slate-950">{stepIndex + 1}<span className="text-sm font-medium text-slate-400"> / {journey.steps.length}</span></strong>
             </div>
           </div>
-          <div className="r8-journey-progress-track" role="progressbar" aria-label={say('Journey progress', 'Postęp ścieżki')} aria-valuemin={0} aria-valuemax={journey.steps.length} aria-valuenow={stepIndex + 1}>
-            <span style={{ width: `${progress}%` }} />
-          </div>
+          <WorkflowStepper
+            label={say('Your journey steps', 'Etapy Twojej ścieżki')}
+            steps={journey.steps.map(({ title }) => ({ title }))}
+            activeStep={stepIndex}
+            completed={journey.steps.map((_, index) => index < stepIndex)}
+            onStepChange={setStepIndex}
+            statusLabel={(_index, complete, activeStep) => activeStep
+              ? say('You are here', 'Jesteś tutaj')
+              : complete
+                ? say('Earlier in this guide', 'Wcześniejszy etap')
+                : say('Coming next', 'Następny etap')}
+          />
 
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,.86fr)_minmax(0,1.14fr)]">
-            <ol className="r8-journey-step-list" aria-label={say('Journey steps', 'Etapy ścieżki')}>
-              {journey.steps.map((item, index) => {
-                const Icon = item.icon;
-                const current = index === stepIndex;
-                const passed = index < stepIndex;
-                return (
-                  <li key={item.title}>
-                    <button type="button" aria-current={current ? 'step' : undefined} onClick={() => setStepIndex(index)} className={`r8-journey-step ${current ? 'is-current' : ''} ${passed ? 'is-passed' : ''}`}>
-                      <span className="r8-journey-step-number">{passed ? <Check size={15} aria-hidden="true" /> : index + 1}</span>
-                      <span className="min-w-0 flex-1 text-left"><span className="block text-sm font-bold">{item.title}</span><span className="mt-0.5 block text-xs text-slate-500">{index === stepIndex ? say('You are here', 'Jesteś tutaj') : passed ? say('Earlier in this guide', 'Wcześniejszy etap') : say('Coming next', 'Następny etap')}</span></span>
-                      <Icon size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-
+          <div className="mt-5">
             <article key={`${path}-${stepIndex}`} className="r8-journey-step-detail" aria-live="polite">
               <div className="r8-journey-detail-icon"><ActiveIcon size={22} aria-hidden="true" /></div>
               <p className="text-xs font-bold uppercase tracking-[.14em] text-indigo-700">{say('Step', 'Krok')} {stepIndex + 1}</p>

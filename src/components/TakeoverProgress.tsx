@@ -12,6 +12,7 @@ import { navigateTo, navigateToListing } from "../utils/router";
 import { SupportedLocale } from "../utils/formatters";
 import { DeleteListingControl } from './DeleteListingControl';
 import { ClipboardList, House, ShieldCheck } from 'lucide-react';
+import { WorkflowStepper } from './WorkflowStepper';
 export function TakeoverProgress({
   locale = "en",
   onRequireLogin,
@@ -524,6 +525,9 @@ export function TakeoverProgress({
                 ? "tenant"
                 : "applicant";
             const progress = handoverProgress(a.confirmations, role);
+            const handoverStage = progress.currentStep
+              ? progress.steps.findIndex(({ step: stage }) => stage === progress.currentStep)
+              : progress.steps.length;
             return (
               <details key={a.id} className="group rounded-xl border border-slate-200">
                 <summary className="cursor-pointer p-4 min-h-14 break-words">
@@ -551,6 +555,24 @@ export function TakeoverProgress({
                 {["approved", "completed"].includes(a.status) && (
                   <div className="bg-slate-50 p-4 rounded-xl space-y-4">
                     <p className="text-xs text-slate-600">{say("All three participants confirm each stage. Arrange documents and payments directly; these updates are participant reports.", "Wszystkie trzy strony potwierdzają każdy etap. Dokumenty i płatności ustalacie bezpośrednio; aktualizacje są oświadczeniami uczestników.")}</p>
+                    <WorkflowStepper
+                      label={say('Handover progress', 'Postęp przekazania')}
+                      steps={[
+                        { title: say('Agreement', 'Umowa'), description: say('Signed by participants', 'Podpisana przez strony') },
+                        { title: say('Deposit', 'Kaucja'), description: say('Arrangements completed', 'Uzgodnione rozliczenie') },
+                        { title: say('Inspection & keys', 'Odbiór i klucze'), description: say('Home handed over', 'Przekazany lokal') },
+                      ]}
+                      activeStep={handoverStage}
+                      completed={progress.steps.map(({ complete }) => complete)}
+                      compact
+                      statusLabel={(_index, complete, active) => complete
+                        ? say('Confirmed', 'Potwierdzono')
+                        : active
+                          ? progress.waitingForOthers
+                            ? say('Waiting for others', 'Oczekiwanie na pozostałych')
+                            : say('Your next step', 'Twój kolejny krok')
+                          : say('Up next', 'Następnie')}
+                    />
                     <p className="font-semibold text-indigo-800" role="status">
                       {!progress.currentStep
                         ? say("All handover stages confirmed by all three participants.", "Wszystkie trzy strony potwierdziły każdy etap przekazania.")
