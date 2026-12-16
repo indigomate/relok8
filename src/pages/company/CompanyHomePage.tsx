@@ -83,15 +83,18 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
     <div className="text-left bg-white text-slate-950 font-sans antialiased">
       {/* 1. GRAFFIO-INSPIRED HERO SECTION (#111827 Midnight Navy, Oversized Sans-Serif Typography, Minimalist Confidence) */}
       <section className="company-home-hero relative min-h-[85vh] lg:min-h-[90vh] bg-[#111827] text-white flex flex-col justify-between px-6 sm:px-12 lg:px-20 py-20 overflow-hidden">
-        {/* Subtle radial atmosphere */}
-        <div
+        <video
+          ref={heroVideoRef}
+          className="company-hero-background"
+          muted
+          loop
+          playsInline
+          preload="metadata"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 85% 15%, rgba(99,102,241,0.35), transparent 50%), radial-gradient(circle at 15% 85%, rgba(167,139,250,0.2), transparent 45%)',
-          }}
-        />
+          poster="/images/home-hero-katowice.webp"
+        >
+          <source src="/media/relok8-tech-hero.mp4" type="video/mp4" />
+        </video>
 
         {/* Central Oversized Typography Hero Content */}
         <div className="company-home-inner relative z-10 max-w-7xl mx-auto w-full my-auto py-12 sm:py-20 space-y-10">
@@ -138,21 +141,7 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
         </div>
 
         <div className="company-agent-stage" aria-label={pl ? 'Podgląd architektury Relok8' : 'Relok8 architecture preview'}>
-          <video
-            ref={heroVideoRef}
-            className="company-stage-video"
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            aria-hidden="true"
-            poster="/images/home-hero-katowice.webp"
-          >
-            <source src="/media/relok8-tech-hero.mp4" type="video/mp4" />
-          </video>
           <div className="company-stage-topline">
-            <span className="company-stage-orb" aria-hidden="true" />
-            <span>{pl ? 'JEDEN SYSTEM · CAŁY CYKL NAJMU' : 'ONE SYSTEM · THE FULL RENTAL LIFECYCLE'}</span>
             <span className="company-stage-preview">{pl ? 'PODGLĄD' : 'SYSTEM PREVIEW'}</span>
           </div>
           <div className="company-stage-flow">
