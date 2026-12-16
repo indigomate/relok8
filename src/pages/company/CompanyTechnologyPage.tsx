@@ -4,7 +4,6 @@ import {
   Code2,
   Database,
   FileCode2,
-  KeyRound,
   Lock,
   ShieldCheck,
   Terminal,
@@ -14,6 +13,7 @@ import { companyPath } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { CompanySubpageHero } from '../../components/company/CompanyLayout';
 import { ReadinessBadge } from '../../components/company/CompanyVisuals';
+import { CompanyAccessGateDemo } from '../../components/company/CompanyAccessGateDemo';
 
 export const CompanyTechnologyPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) => {
   const pl = locale === 'pl';
@@ -33,13 +33,6 @@ export const CompanyTechnologyPage: React.FC<{ locale: 'en' | 'pl' }> = ({ local
       desc: pl
         ? 'Oddzielamy strukturę fizyczną lokalu od prywatnych dokumentów, umów i wpisów finansowych każdego okresu najmu, wspierając zasady RODO.'
         : 'Structural unit details persist while tenancy documents, receipts, and messages remain strictly bounded to active tenancy participants under GDPR / RODO principles.',
-    },
-    {
-      icon: KeyRound,
-      title: pl ? 'Tożsamość i uprawnienia według roli' : 'Verified identity & role-bound access',
-      desc: pl
-        ? 'Logowanie realizuje Clerk z weryfikowanymi tokenami JWT. Uprawnienia na poziomie lokalu (`manage_listing`, `decide_applications`, `manage_handover`) są sprawdzane po stronie serwera.'
-        : 'Clerk authentication feeds server-verified identity tokens into explicit per-property relationship checks before any mutation or private read succeeds.',
     },
     {
       icon: ShieldCheck,
@@ -114,6 +107,7 @@ export const CompanyTechnologyPage: React.FC<{ locale: 'en' | 'pl' }> = ({ local
                 </article>
               );
             })}
+            <CompanyAccessGateDemo locale={locale} />
           </div>
 
           {/* Developer Ecosystem Bridge */}
