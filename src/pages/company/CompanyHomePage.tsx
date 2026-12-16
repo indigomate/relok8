@@ -32,86 +32,27 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
   const marketplaceUrl = locale === 'pl' ? '/pl' : '/';
   const osUrl = domainPath('io', locale);
 
-  const problems = [
-    {
-      num: '01',
-      title: pl ? 'Poszukiwanie i najem to osobne światy' : 'Discovery is disconnected from living',
-      body: pl
-        ? 'Portale ogłoszeniowe kończą swoją rolę w dniu podpisania umowy. Wszystko po wprowadzeniu przenosi się na czaty, PDF-y i arkusze.'
-        : 'Rental portals disappear the day you move in. Everything after key handover falls into fragmented chats, folders, and spreadsheets.',
-    },
-    {
-      num: '02',
-      title: pl ? 'Każda zmiana najemcy resetuje mieszkanie' : 'Every move resets the home from zero',
-      body: pl
-        ? 'Gdy lokator wyprowadza się wcześniej lub kończy najem, wiedza o lokalu, usterkach i warunkach znika — a kolejna osoba zaczyna od zera.'
-        : 'When a tenant moves out early or transfers a lease, unit knowledge, maintenance history, and context vanish instead of carrying forward.',
-    },
-    {
-      num: '03',
-      title: pl ? 'Brak wspólnej struktury zaufania' : 'Landlords and tenants lack shared records',
-      body: pl
-        ? 'Pytania o czynsz, kaucję, meldunek i zgodę na cesję powtarzają się w dziesiątkach wiadomości bez przejrzystego procesu akceptacji.'
-        : 'Rent terms, deposit expectations, registration rules, and handover consent are renegotiated ad hoc in scattered threads without clear sign-off.',
-    },
-    {
-      num: '04',
-      title: pl ? 'Najem międzynarodowy dokłada barier' : 'Cross-border renting multiplies friction',
-      body: pl
-        ? 'Studenci zagraniczni i ekspaci w Polsce zmagają się z barierą języka, niezrozumiałym słownictwem prawnym i brakiem ustrukturyzowanych wyjaśnień.'
-        : 'International students and movers face language barriers, unfamiliar local terms like czynsz or meldunek, and zero trustworthy operational guidance.',
-    },
-  ];
-
-  const comparisonRows = [
-    {
-      criterion: pl ? 'Po wprowadzeniu się do mieszkania' : 'After move-in',
-      traditional: pl ? 'Portal zamyka ogłoszenie; brak wsparcia najmu' : 'Portals stop at the signed inquiry; zero ongoing tools',
-      relok8: pl ? 'Ten sam ekosystem prowadzi wprost do Tenant OS i Landlord OS' : 'Bridges straight into Tenant OS & Landlord OS on relok8.io',
-    },
-    {
-      criterion: pl ? 'Wcześniejsza wyprowadzka i cesja' : 'Early exit & lease transfers',
-      traditional: pl ? 'Ogłoszenia na grupach bez zgody i struktury' : 'Informal social posts without landlord permissions',
-      relok8: pl ? 'Ustrukturyzowane przejęcie najmu ze zgodą właściciela' : 'Permissioned lease-takeover flow with explicit landlord sign-off',
-    },
-    {
-      criterion: pl ? 'Historia i pamięć lokalu' : 'Property memory',
-      traditional: pl ? 'Reset przy każdej zmianie najemcy' : 'Lost completely between tenancies',
-      relok8: pl ? 'Trwałe Property DNA z izolacją danych prywatnych lokatorów' : 'Persistent Property DNA with strict per-tenancy privacy isolation',
-    },
-    {
-      criterion: pl ? 'Narzędzie dla najemcy bez właściciela' : 'Tenant utility if landlord has not joined',
-      traditional: pl ? 'Narzędzie nie działa, dopóki właściciel nie kupi abonamentu' : 'Useless unless landlord configures software first',
-      relok8: pl ? 'Tenant-first: najemca korzysta od razu i zaprasza właściciela później' : 'Tenant-first onboarding; landlord joins via permissioned invite anytime',
-    },
-    {
-      criterion: pl ? 'Wsparcie językowe i merytoryczne' : 'Language & guidance',
-      traditional: pl ? 'Brak tłumaczeń i kontekstowych wyjaśnień' : 'Static monolingual text and unverified forum advice',
-      relok8: pl ? 'Dwujęzyczne UI (EN/PL) i Onlo AI oparty na zweryfikowanych źródłach' : 'Bilingual EN/PL product + Onlo AI grounded in verified knowledge',
-    },
-  ];
-
   const trustPrinciples = [
     {
       icon: Lock,
       title: pl ? 'Ścisła izolacja najmu' : 'Strict tenancy isolation',
       desc: pl
-        ? 'Dokumenty, rozliczenia i rozmowy jednego najemcy nigdy nie są widoczne dla przyszłych ani poprzednich lokatorów tego samego mieszkania.'
-        : 'Documents, payment logs, and threads from one tenancy never leak to previous or future occupants of the same address.',
+        ? 'Dokumenty, rozliczenia i rozmowy pozostają prywatne dla danej umowy najmu.'
+        : 'Documents, payments, and conversations stay private to each tenancy.',
     },
     {
       icon: ShieldCheck,
       title: pl ? 'Uprawnienia oparte na rolach' : 'Role-bound access control',
       desc: pl
-        ? 'Każda relacja (najemca, właściciel, zarządca) ma jawnie przypisane uprawnienia i zapisywany w audycie ślad decyzji.'
-        : 'Every stakeholder relationship carries explicit permissions (advertising, candidate approval, handover) with append-only audit logs.',
+        ? 'Najemcy, właściciele i zarządcy widzą tylko działania przypisane do ich roli.'
+        : 'Tenants, landlords, and managers get access shaped around their role.',
     },
     {
       icon: ShieldCheck,
       title: pl ? 'Przejrzysta gotowość funkcji' : 'Honest readiness labeling',
       desc: pl
-        ? 'Jasno rozróżniamy moduły działające dzisiaj od architektury w budowie i planowanych rozliczeń — bez ukrytych symulacji.'
-        : 'We explicitly label what is live today versus in development or planned—including clearly stating when online checkout is not yet enabled.',
+        ? 'Status każdej funkcji jasno pokazuje, co działa, a co jest w budowie.'
+        : 'Clear status labels show what works today and what is still in progress.',
     },
     {
       icon: Code2,
@@ -252,41 +193,37 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
       </section>
 
       <section className="bg-white px-4 py-5 sm:px-6 sm:py-7" aria-label={pl ? 'Przegląd modelu biznesowego Relok8' : 'Relok8 business model overview'}>
-        <div className="mx-auto max-w-7xl"><RentalLifecycleRail locale={locale} /></div>
+        <div className="mx-auto max-w-7xl">
+          <RentalLifecycleRail locale={locale} />
+        </div>
       </section>
 
       {/* 2. THE BIGGER PROBLEM */}
-      <section className="bg-white py-16 sm:py-24 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+      <section className="company-proof-section bg-white py-12 sm:py-16 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
           <div className="max-w-3xl space-y-3">
             <p className="text-xs font-mono font-semibold uppercase tracking-[0.16em] text-indigo-600">
-              01 · {pl ? 'Skala problemu' : 'The bigger problem'}
+              01 · {pl ? 'Zaufanie w praktyce' : 'Trust, built into the workflow'}
             </p>
             <h2 className="font-[var(--font-display)] text-3xl sm:text-4xl font-black tracking-tight text-slate-950 leading-tight">
-              {pl
-                ? 'Rynek najmu jest rozproszony między portale, komunikatory i arkusze.'
-                : 'Renting breaks down the moment the listing disappears.'}
+              {pl ? 'Przejrzysty najem. Prywatność na każdym etapie.' : 'Clearer renting, with privacy at every step.'}
             </h2>
-            <p className="text-base text-slate-600 leading-relaxed">
-              {pl
-                ? 'Dzisiejsze narzędzia obsługują jedynie sam moment ogłoszenia. Cała reszta — przekazanie lokalu, zgody, usterki i historia mieszkania — nie ma wspólnego domu.'
-                : 'Existing tools treat housing as a one-off classifieds transaction. Everything that defines real renting—early moves, approvals, repairs, and unit continuity—is left fragmented.'}
-            </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {problems.map((p) => (
-              <article
-                key={p.num}
-                className="rounded-3xl border border-slate-200 bg-[#FAFAFB] p-6 space-y-4 flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow"
-              >
-                <div className="space-y-3">
-                  <span className="font-mono text-xs font-bold text-indigo-600">{p.num}</span>
-                  <h3 className="text-lg font-bold text-slate-900 leading-snug">{p.title}</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{p.body}</p>
-                </div>
-              </article>
-            ))}
+          <div className="company-proof-grid grid grid-cols-1 md:grid-cols-3 gap-3">
+            {trustPrinciples.slice(0, 3).map((principle) => {
+              const Icon = principle.icon;
+              return (
+                <article key={principle.title} className="company-proof-card flex items-start gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-indigo-100 bg-indigo-50 text-indigo-700">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-semibold leading-snug text-slate-950">{principle.title}</h3>
+                    <p className="text-sm leading-relaxed text-slate-600">{principle.desc}</p>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -423,7 +360,7 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
             </a>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="company-module-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 sm:gap-5">
             {PLATFORM_MODULES.map((mod) => {
               const iconMap = {
                 'property-dna': Layers,
@@ -433,10 +370,11 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                 payments: Wallet,
               } as const;
               const Icon = iconMap[mod.id];
+              const featured = mod.id === 'property-dna';
               return (
                 <article
                   key={mod.id}
-                  className="rounded-3xl border border-slate-200 bg-[#FAFAFB] p-6 sm:p-8 flex flex-col justify-between space-y-6 hover:border-indigo-500 transition-colors shadow-xs"
+                  className={`company-module-card rounded-[24px] border border-slate-200 bg-white p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-indigo-300 ${featured ? 'md:col-span-2 lg:col-span-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-10 lg:p-8' : 'md:col-span-1 lg:col-span-3'}`}
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-2">
@@ -455,6 +393,21 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                       {pl ? mod.summaryPl : mod.summaryEn}
                     </p>
                   </div>
+
+                  {featured && (
+                    <div className="company-dna-preview" role="img" aria-label={pl ? 'Diagram relacji między profilem nieruchomości a prywatnym najmem' : 'Diagram connecting a property record with a private tenancy'}>
+                      <div className="company-dna-preview-topline">
+                        <span className="font-semibold">Property DNA</span>
+                        <span className="font-mono">relok8.tech</span>
+                      </div>
+                      <div className="company-dna-preview-flow">
+                        <div className="company-dna-preview-node"><Home aria-hidden="true" /><span>{pl ? 'Lokal' : 'Home'}</span><strong>{pl ? 'Profil trwały' : 'Persistent record'}</strong></div>
+                        <ArrowRight className="company-dna-preview-arrow" aria-hidden="true" />
+                        <div className="company-dna-preview-node"><Users aria-hidden="true" /><span>{pl ? 'Najem' : 'Tenancy'}</span><strong>{pl ? 'Dostęp wg roli' : 'Role-based access'}</strong></div>
+                      </div>
+                      <div className="company-dna-preview-foot"><Lock aria-hidden="true" />{pl ? 'Prywatne dane najemcy pozostają odizolowane' : 'Private tenancy data stays isolated'}</div>
+                    </div>
+                  )}
 
                   <a
                     href={companyPath(mod.subpath, locale)}
