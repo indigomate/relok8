@@ -132,8 +132,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navClass = (active: boolean) => 'min-h-11 px-3 rounded-xl text-sm font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ' + (active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-50');
   const menuClass = 'w-full min-h-11 px-3 rounded-xl text-left text-sm font-medium text-slate-700 hover:bg-indigo-50/70 hover:text-indigo-700 flex items-center gap-3 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-600 [&>svg]:text-indigo-600';
   return (
-    <header className="sticky top-0 z-40 shrink-0 bg-white/95 backdrop-blur-md border-b border-slate-200">
-      <div className="max-w-7xl mx-auto h-[72px] px-3 sm:px-6 flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-40 shrink-0 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl shadow-[0_8px_28px_rgba(17,24,39,.04)]">
+      <div className="max-w-7xl mx-auto my-2 h-[64px] px-3 sm:px-5 flex items-center justify-between gap-2 rounded-full border border-slate-200/80 bg-white/85 shadow-[inset_0_1px_0_rgba(255,255,255,.95),0_8px_24px_rgba(17,24,39,.045)]">
         <a href={prefix || '/'} onClick={e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {e.preventDefault();go('/');} }} className="shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-600" aria-label="Relok8 Home"><Relok8Logo height={30} theme={theme}/></a>
         <nav aria-label={pl ? 'Nawigacja główna' : 'Main navigation'} className="hidden md:flex min-w-0 items-center gap-1">
           <button className={navClass(['home','city','saved','listing-detail'].includes(currentPath || ''))} onClick={()=>go('/')} aria-current={['home','city','saved','listing-detail'].includes(currentPath || '')?'page':undefined}>{pl?'Szukaj':'Explore'}</button>
