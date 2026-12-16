@@ -21,6 +21,7 @@ import { navigateTo } from '../../utils/router';
 import { PLATFORM_MODULES } from '../../data/companyContent';
 import { ReadinessBadge } from '../../components/company/CompanyVisuals';
 import { RentalLifecycleRail } from '../../components/RentalLifecycleRail';
+import AgentRelay from '../../components/company/AgentRelay';
 
 interface PageProps {
   locale: 'en' | 'pl';
@@ -140,30 +141,14 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
           </div>
         </div>
 
-        <div className="company-agent-stage" aria-label={pl ? 'Podgląd architektury Relok8' : 'Relok8 architecture preview'}>
+        <div className="company-agent-stage" aria-label={pl ? 'Zespół agentów Relok8' : 'Relok8 agent team'}>
           <div className="company-stage-topline">
-            <span className="company-stage-preview">{pl ? 'PODGLĄD' : 'SYSTEM PREVIEW'}</span>
+            <span className="company-stage-kicker">{pl ? 'ZESPÓŁ AGENTÓW' : 'YOUR AGENT TEAM'}</span>
+            <span className="company-stage-preview">{pl ? 'ONLO' : 'ONLO'}</span>
           </div>
-          <div className="company-stage-flow">
-            <div className="company-stage-node">
-              <span className="company-stage-index">01</span>
-              <span><strong>{pl ? 'Odkryj i przejmij' : 'Discover & transition'}</strong><small>relok8.online</small></span>
-              <span className="company-stage-status">{pl ? 'DZIAŁA' : 'LIVE'}</span>
-            </div>
-            <div className="company-stage-connector" aria-hidden="true" />
-            <div className="company-stage-node">
-              <span className="company-stage-index">02</span>
-              <span><strong>Tenant OS · Landlord OS</strong><small>relok8.io</small></span>
-              <span className="company-stage-status is-preview">{pl ? 'PODGLĄD' : 'PREVIEW'}</span>
-            </div>
-            <div className="company-stage-connector" aria-hidden="true" />
-            <div className="company-stage-core">
-              <span className="company-stage-core-icon"><Layers size={18} aria-hidden="true" /></span>
-              <span><strong>Property DNA</strong><small>{pl ? 'Trwała pamięć lokalu · prywatność najmu' : 'Persistent property memory · private tenancies'}</small></span>
-              <span className="company-stage-core-glow" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="company-stage-footer"><span>{pl ? 'Zaplanowany przepływ' : 'CONNECTED PROPERTY GRAPH'}</span><span>relok8.tech <ArrowRight size={13} aria-hidden="true" /></span></div>
+          <h2 className="company-agent-title">{pl ? 'Każdy krok. Właściwy agent.' : 'Every step, the right agent.'}</h2>
+          <p className="company-agent-description">{pl ? 'Agenci Relok8 współpracują, by uprościć cały proces najmu.' : 'Relok8 agents work together to make the rental journey easier.'}</p>
+          <AgentRelay locale={locale} label="ONLO · ROUTER" />
         </div>
 
         {/* Bottom Scroll Indicator */}
