@@ -1,1 +1,534 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíó¶N‹Z–‹­¦ëeŠw¬Õ¥µÁ½ÉĞI•…Ğ°ìÕÍ•MÑ…Ñ”°ÕÍ•™™•Ğ°ÕÍ•I•˜°ÕÍ•5•µ¼°ÕÍ•%ô™É½´€É•…Ğœì4)¥µÁ½ÉĞì`°ÉÉ½İUÀ°¡•ÙÉ½¹I¥¡Ğ°1½­-•å¡½±”ô™É½´€±Õ¥‘”µÉ•…Ğœì4)¥µÁ½ÉĞìÕÍ•½¹Ù•áÕÑ ô™É½´€½¹Ù•à½É•…Ğœì4)¥µÁ½ÉĞì1¥ÍÑ¥¹œô™É½´€œ¸¸½ÑåÁ•Ìœì4)¥µÁ½ÉĞìMÕÁÁ½ÉÑ•‘1½…±”ô™É½´€œ¸¸½ÕÑ¥±Ì½™½Éµ…ÑÑ•ÉÌœì4)¥µÁ½ÉĞìÕÍ•½¹Ù•à°½¹Ù•á%5•ÍÍ…•½Œô™É½´€œ¸¸½±¥ˆ½½¹Ù•à½±¥•¹Ğœì4)¥µÁ½ÉĞì=¹±½Ù…Ñ…Èô™É½´€œ¸½=¹±½Ù…Ñ…Èœì4)¥µÁ½ÉĞìQåÁ•İÉ¥Ñ•ÉQ•áĞô™É½´€œ¸½QåÁ•İÉ¥Ñ•ÉQ•áĞœì4)¥µÁ½ÉĞì¹Íİ•É½¹Ñ•áÑ5•Ñ•Èô™É½´€œ¸½¹Íİ•É½¹Ñ•áÑ5•Ñ•Èœì4(4)¥¹Ñ•É™…”%AÉ½áå¡…Ñ5½‘…±AÉ½ÁÌì4(€¥Í=Á•¸è‰½½±•…¸ì4(€½¹±½Í”è€ ¤€ôøÙ½¥ì4(€±¥ÍÑ¥¹œè1¥ÍÑ¥¹œì4(€±½…±”üèMÕÁÁ½ÉÑ•‘1½…±”ì4(€½¹M•±•Ñ1¥ÍÑ¥¹œüè€¡±¥ÍÑ¥¹%èÍÑÉ¥¹œ¤€ôøÙ½¥ì4(€½¹=Á•¹½¹Ñ…Ğüè€ ¤€ôøÙ½¥ì4(€½¹I•ÅÕ¥É•1½¥¸üè€ ¤€ôøÙ½¥ì4)ô4(4)¥¹Ñ•É™…”M¥µ¥±…ÉI½½µ%Ñ•´ì4(€¥èÍÑÉ¥¹œì4(€Ñ¥Ñ±”èÍÑÉ¥¹œì4(€‘¥ÍÑÉ¥ĞèÍÑÉ¥¹œì4(€ÍÅÕ…É•5•Ñ•ÉÌè¹Õµ‰•Èì4(€µ½¹Ñ¡±åI•¹ÑA18è¹Õµ‰•Èì4(€Ñ¡Õµ‰¹…¥°èÍÑÉ¥¹œì4)ô4(4)•áÁ½ÉĞ½¹ÍĞ%AÉ½áå¡…Ñ5½‘…°èI•…Ğ¹ñ%AÉ½áå¡…Ñ5½‘…±AÉ½ÁÌø€ô€¡ì4(€¥Í=Á•¸°4(€½¹±½Í”°4(€±¥ÍÑ¥¹œ°4(€±½…±”€ô€•¸œ°4(€½¹M•±•Ñ1¥ÍÑ¥¹œ°4(€½¹=Á•¹½¹Ñ…Ğ°4(€½¹I•ÅÕ¥É•1½¥¸°4)ô¤€ôøì4(€½¹ÍĞ½¹Ù•à€ôÕÍ•½¹Ù•à ¤ì4(€½¹ÍĞì¥ÍÕÑ¡•¹Ñ¥…Ñ•ô€ôÕÍ•½¹Ù•áÕÑ  ¤ì4(€½¹ÍĞm¥¹ÁÕÑAÉ½µÁĞ°Í•Ñ%¹ÁÕÑAÉ½µÁÑt€ôÕÍ•MÑ…Ñ” œœ¤ì4(€½¹ÍĞm¥Í•¹•É…Ñ¥¹œ°Í•Ñ%Í•¹•É…Ñ¥¹t€ôÕÍ•MÑ…Ñ”¡™…±Í”¤ì4(€½¹ÍĞm¡…ÍÉÉ½È°Í•Ñ!…ÍÉÉ½Ét€ôÕÍ•MÑ…Ñ”¡™…±Í”¤ì4(€½¹ÍĞm±…ÍÑUÍ•ÉAÉ½µÁĞ°Í•Ñ1…ÍÑUÍ•ÉAÉ½µÁÑt€ôÕÍ•MÑ…Ñ”ñÍÑÉ¥¹œğ¹Õ±°ø¡¹Õ±°¤ì4(€½¹ÍĞm…¹¥µ…Ñ•I•Á±¥•Í™Ñ•È°Í•Ñ¹¥µ…Ñ•I•Á±¥•Í™Ñ•Ét€ôÕÍ•MÑ…Ñ”¡9Õµ‰•È¹A=M%Q%Y}%9%9%Qd¤ì4(€½¹ÍĞmÑåÁ•‘5•ÍÍ…•%‘Ì°Í•ÑQåÁ•‘5•ÍÍ…•%‘Ít€ôÕÍ•MÑ…Ñ”ñM•ĞñÍÑÉ¥¹œøø  ¤€ôø¹•ÜM•Ğ ¤¤ì4(€½¹ÍĞm¥ÍY¥Í¥‰±”°Í•Ñ%ÍY¥Í¥‰±•t€ôÕÍ•MÑ…Ñ”¡™…±Í”¤ì4(€½¹ÍĞm¥ÍI•¹‘•É•°Í•Ñ%ÍI•¹‘•É•‘t€ôÕÍ•MÑ…Ñ”¡¥Í=Á•¸¤ì4(€½¹ÍĞµ•ÍÍ…•Í¹‘I•˜€ôÕÍ•I•˜ñ!Q51¥Ù±•µ•¹Ğø¡¹Õ±°¤ì4(€½¹ÍĞ¡…Ñ½¹Ñ…¥¹•ÉI•˜€ôÕÍ•I•˜ñ!Q51¥Ù±•µ•¹Ğø¡¹Õ±°¤ì4(€½¹ÍĞÁ…¹•±I•˜€ôÕÍ•I•˜ñ!Q51¥Ù±•µ•¹Ğø¡¹Õ±°¤ì4(€½¹ÍĞ¥¹ÁÕÑI•˜€ôÕÍ•I•˜ñ!Q51%¹ÁÕÑ±•µ•¹Ğø¡¹Õ±°¤ì4(€½¹ÍĞ±½Í•Q¥µ•ÉI•˜€ôÕÍ•I•˜ñ¹Õµ‰•Èğ¹Õ±°ø¡¹Õ±°¤ì4(€½¹ÍĞÑ¥Ñ±•%€ôÕÍ•% ¤ì4(€½¹ÍĞ‘•ÍÉ¥ÁÑ¥½¹%€ôÕÍ•% ¤ì4(4(€½¹ÍĞÉ•ÅÕ•ÍÑ±½Í”€ô€¡…™Ñ•É±½Í”üè€ ¤€ôøÙ½¥¤€ôøì4(€€€Í•Ñ%ÍY¥Í¥‰±”¡™…±Í”¤ì4(€€€¥˜€¡±½Í•Q¥µ•ÉI•˜¹ÕÉÉ•¹Ğ¤İ¥¹‘½Ü¹±•…ÉQ¥µ•½ÕĞ¡±½Í•Q¥µ•ÉI•˜¹ÕÉÉ•¹Ğ¤ì4(€€€±½Í•Q¥µ•ÉI•˜¹ÕÉÉ•¹Ğ€ôİ¥¹‘½Ü¹Í•ÑQ¥µ•½ÕĞ  ¤€ôøì4(€€€€€Í•Ñ%ÍI•¹‘•É•¡™…±Í”¤ì4(€€€€€½¹±½Í” ¤ì4(€€€€€…™Ñ•É±½Í”ü¸ ¤ì4(€€€ô°€ÄäÀ¤ì4(€ôì4(4(€ÕÍ•™™•Ğ  ¤€ôøì4(€€€±•Ğ™É…µ”€ô€Àì4(€€€±•ĞÑ¥µ•È€ô€Àì4(€€€¥˜€¡¥Í=Á•¸¤ì4(€€€€€Í•Ñ%ÍI•¹‘•É•¡ÑÉÕ”¤ì4(€€€€€™É…µ”€ôİ¥¹‘½Ü¹É•ÅÕ•ÍÑ¹¥µ…Ñ¥½¹É…µ”  ¤€ôøÍ•Ñ%ÍY¥Í¥‰±”¡ÑÉÕ”¤¤ì4(€€€ô•±Í”ì4(€€€€€Í•Ñ%ÍY¥Í¥‰±”¡™…±Í”¤ì4(€€€€€Ñ¥µ•È€ôİ¥¹‘½Ü¹Í•ÑQ¥µ•½ÕĞ  ¤€ôøÍ•Ñ%ÍI•¹‘•É•¡™…±Í”¤°€ÄäÀ¤ì4(€€€ô4(€€€É•ÑÕÉ¸€ ¤€ôøì4(€€€€€İ¥¹‘½Ü¹…¹•±¹¥µ…Ñ¥½¹É…µ”¡™É…µ”¤ì4(€€€€€İ¥¹‘½Ü¹±•…ÉQ¥µ•½ÕĞ¡Ñ¥µ•È¤ì4(€€€ôì4(€ô°m¥Í=Á•¹t¤ì4(4(€ÕÍ•™™•Ğ  ¤€ôø€ ¤€ôøì4(€€€¥˜€¡±½Í•Q¥µ•ÉI•˜¹ÕÉÉ•¹Ğ¤İ¥¹‘½Ü¹±•…ÉQ¥µ•½ÕĞ¡±½Í•Q¥µ•ÉI•˜¹ÕÉÉ•¹Ğ¤ì4(€ô°mt¤ì4(4(€ÕÍ•™™•Ğ  ¤€ôøì4(€€€¥˜€ …¥Í=Á•¸¤É•ÑÕÉ¸ì4(€€€½¹ÍĞÁÉ•Ù¥½ÕÍ=Ù•É™±½Ü€ô‘½Õµ•¹Ğ¹‰½‘ä¹ÍÑå±”¹½Ù•É™±½Üì4(€€€‘½Õµ•¹Ğ¹‰½‘ä¹ÍÑå±”¹½Ù•É™±½Ü€ô€¡¥‘‘•¸œì4(€€€½¹ÍĞ™½ÕÍQ¥µ•È€ôİ¥¹‘½Ü¹Í•ÑQ¥µ•½ÕĞ  ¤€ôøì4(€€€€€¥˜€¡¥ÍÕÑ¡•¹Ñ¥…Ñ•¤¥¹ÁÕÑI•˜¹ÕÉÉ•¹Ğü¹™½ÕÌ ¤ì4(€€€€€•±Í”Á…¹•±I•˜¹ÕÉÉ•¹Ğü¹ÅÕ•ÉåM•±•Ñ½Èñ!Q51	ÕÑÑ½¹±•µ•¹Ğø m‘…Ñ„µ½¹±¼µ±½¥¹tœ¤ü¹™½ÕÌ ¤ì4(€€€ô°€ÈÈÀ¤ì4(€€€½¹ÍĞ½¹-•å½İ¸€ô€¡•Ù•¹Ğè-•å‰½…É‘Ù•¹Ğ¤€ôøì4(€€€€€¥˜€¡•Ù•¹Ğ¹­•ä€ôôô€Í…Á”œ¤ì4(€€€€€€€•Ù•¹Ğ¹ÁÉ•Ù•¹Ñ•™…Õ±Ğ ¤ì4(€€€€€€€É•ÅÕ•ÍÑ±½Í” ¤ì4(€€€€€€€É•ÑÕÉ¸ì4(€€€€€ô4(€€€€€¥˜€¡•Ù•¹Ğ¹­•ä€„ôô€Q…ˆœñğ€…Á…¹•±I•˜¹ÕÉÉ•¹Ğ¤É•ÑÕÉ¸ì4(€€€€€½¹ÍĞ™½ÕÍ…‰±”€ôÉÉ…ä¹™É½´¡Á…¹•±I•˜¹ÕÉÉ•¹Ğ¹ÅÕ•ÉåM•±•Ñ½É±°ñ!Q51±•µ•¹Ğø 4(€€€€€€€€‰ÕÑÑ½¸é¹½Ğ¡m‘¥Í…‰±•‘t¤°¥¹ÁÕĞé¹½Ğ¡m‘¥Í…‰±•‘t¤°…m¡É•™t°mÑ…‰¥¹‘•áté¹½Ğ¡mÑ…‰¥¹‘•àôˆ´Ä‰t¤œ4(€€€€€€¤¤ì4(€€€€€¥˜€ …™½ÕÍ…‰±”¹±•¹Ñ ¤É•ÑÕÉ¸ì4(€€€€€½¹ÍĞ™¥ÉÍĞ€ô™½ÕÍ…‰±•lÁtì4(€€€€€½¹ÍĞ±…ÍĞ€ô™½ÕÍ…‰±•m™½ÕÍ…‰±”¹±•¹Ñ €´€Åtì4(€€€€€¥˜€¡•Ù•¹Ğ¹Í¡¥™Ñ-•ä€˜˜‘½Õµ•¹Ğ¹…Ñ¥Ù•±•µ•¹Ğ€ôôô™¥ÉÍĞ¤ì4(€€€€€€€•Ù•¹Ğ¹ÁÉ•Ù•¹Ñ•™…Õ±Ğ ¤ì4(€€€€€€€±…ÍĞ¹™½ÕÌ ¤ì4(€€€€€ô•±Í”¥˜€ …•Ù•¹Ğ¹Í¡¥™Ñ-•ä€˜˜‘½Õµ•¹Ğ¹…Ñ¥Ù•±•µ•¹Ğ€ôôô±…ÍĞ¤ì4(€€€€€€€•Ù•¹Ğ¹ÁÉ•Ù•¹Ñ•™…Õ±Ğ ¤ì4(€€€€€€€™¥ÉÍĞ¹™½ÕÌ ¤ì4(€€€€€ô4(€€€ôì4(€€€‘½Õµ•¹Ğ¹…‘‘Ù•¹Ñ1¥ÍÑ•¹•È ­•å‘½İ¸œ°½¹-•å½İ¸¤ì4(€€€É•ÑÕÉ¸€ ¤€ôøì4(€€€€€İ¥¹‘½Ü¹±•…ÉQ¥µ•½ÕĞ¡™½ÕÍQ¥µ•È¤ì4(€€€€€‘½Õµ•¹Ğ¹‰½‘ä¹ÍÑå±”¹½Ù•É™±½Ü€ôÁÉ•Ù¥½ÕÍ=Ù•É™±½Üì4(€€€€€‘½Õµ•¹Ğ¹É•µ½Ù•Ù•¹Ñ1¥ÍÑ•¹•È ­•å‘½İ¸œ°½¹-•å½İ¸¤ì4(€€€ôì4(€ô°m¥ÍÕÑ¡•¹Ñ¥…Ñ•°¥Í=Á•¹t¤ì4(4(€€¼¼Ù…¥±…‰±”Í…µÁ±”½±¥Ù”Í¥µ¥±…ÈÉ½½µÌ™½È¡¥ µ…™™¥¹¥Ñäµ…Ñ¡•Ì4(€½¹ÍĞ™…±±‰…­M¥µ¥±…ÉI½½µÌ€ôÕÍ•5•µ¼ñM¥µ¥±…ÉI½½µ%Ñ•µmtø  ¤€ôøì4(€€€€¼¼¡•¬¥˜½Ñ¡•È±¥ÍÑ¥¹Ì•á¥ÍĞ¥¸½¹Ù•àµ•µ½Éä½È±½…±MÑ½É…”4(€€€½¹ÍĞÍÑ½É•€ô±½…±MÑ½É…”¹•Ñ%Ñ•´ Èá}±¥ÍÑ¥¹Ìœ¤ì4(€€€±•Ğ™É½µMÑ½É…”è1¥ÍÑ¥¹mt€ômtì4(€€€¥˜€¡ÍÑ½É•¤ì4(€€€€€ÑÉäì4(€€€€€€€½¹ÍĞÁ…ÉÍ•€ô)M=8¹Á…ÉÍ”¡ÍÑ½É•¤ì4(€€€€€€€¥˜€¡ÉÉ…ä¹¥ÍÉÉ…ä¡Á…ÉÍ•¤¤™É½µMÑ½É…”€ôÁ…ÉÍ•ì4(€€€€€ô…Ñ íô4(€€€ô4(4(€€€½¹ÍĞ…Ù…¥±…‰±”€ô™É½µMÑ½É…”¹™¥±Ñ•È ¡°¤€ôø°¹¥€„ôô±¥ÍÑ¥¹œ¹¥€˜˜°¹¥Ñä€ôôô±¥ÍÑ¥¹œ¹¥Ñä¤ì4(€€€¥˜€¡…Ù…¥±…‰±”¹±•¹Ñ €ø€À¤ì4(€€€€€É•ÑÕÉ¸…Ù…¥±…‰±”¹Í±¥” À°€Ì¤¹µ…À ¡°¤€ôø€¡ì4(€€€€€€€¥è°¹¥°4(€€€€€€€Ñ¥Ñ±”è°¹Ñ¥Ñ±”°4(€€€€€€€‘¥ÍÑÉ¥Ğè°¹‘¥ÍÑÉ¥Ğñğ°¹¥Ñä°4(€€€€€€€ÍÅÕ…É•5•Ñ•ÉÌè°¹ÍÅÕ…É•5•Ñ•ÉÌñğ€ÈØ°4(€€€€€€€µ½¹Ñ¡±åI•¹ÑA18è°¹µ½¹Ñ¡±åI•¹ÑA18°4(€€€€€€€Ñ¡Õµ‰¹…¥°è°¹¥µ…•Ìü¹lÁtñğ€¡ÑÑÁÌè¼½¥µ…•Ì¹Õ¹ÍÁ±…Í ¹½´½Á¡½Ñ¼´ÄÔÈÈÜÀàÌÈÌÔäÀµÈÑ‘‰ˆÙˆÀÈØÜıÜôÄÈÀÀœ4(€€€€€ô¤¤ì4(€€€ô4(4(€€€É•ÑÕÉ¸mtì4(€ô°m±¥ÍÑ¥¹œ¹¥°±¥ÍÑ¥¹œ¹¥Ñåt¤ì4(4(€€¼¼±•…¸¥¹¥Ñ¥…°É••Ñ¥¹œµ•ÍÍ…”™É½´=¹±¼…Ì™É¥•¹‘±ä±½…°Á••È4(€½¹ÍĞ¥¹¥Ñ¥…±É••Ñ¥¹œ€ôÕÍ•5•µ¼ñ½¹Ù•á%5•ÍÍ…•½Œø  ¤€ôø€¡ì4(€€€}¥è¥¹¥Ñ|‘í±¥ÍÑ¥¹œ¹¥‘õ€°4(€€€}É•…Ñ¥½¹Q¥µ”è€À°4(€€€±¥ÍÑ¥¹%è±¥ÍÑ¥¹œ¹¥°4(€€€Í•¹‘•Èè€…¤œ°4(€€€½¹Ñ•¹Ğè±½…±”€ôôô€Á°œ4(€€€€€€üé—o„)•ÍÑ•´=¹±¼¸i¹…´Ñ•¸Á½¯Í¨¹„€‘í±¥ÍÑ¥¹œ¹…‘‘É•ÍÌñğ±¥ÍÑ¥¹œ¹‘¥ÍÑÉ¥Ğñğ±¥ÍÑ¥¹œ¹¥Ñåô½Á½‘Íé•İ­¤¸ƒiµ¥‡	¼ÁåÑ…¨¼éå¹Íè°É…¡Õ¹­¤°‘½©…é¹„Õé•±¹§d°İÍÃÏ	±½­…Ñ½ËÍÜ°µ•±‘Õ¹•¬éäé…Í…‘ä•Í©¤Õµ½İä…€4(€€€€€€è!•ä„$´=¹±¼°å½ÕÈ±½…°™É¥•¹½¸I•±½¬à¸$…¸¡•±À•áÁ±…¥¸Ñ¡”±¥ÍÑ¥¹œ°‰ÕĞ¥ÑÌ‘•Ñ…¥±Ì¡…Ù”¹½Ğ‰••¸¥¹‘•Á•¹‘•¹Ñ±äÙ•É¥™¥•¸Í¬·6ÚÚ$z{-®éÜj××6ÆFRÓC6‡&–æ²Ó"óàĞ¢Âö'WGFöãàĞ¢’—ĞĞ¢ÂöF—càĞ¢—ĞĞ Ğ¢²ò¢F—66Æ–ÖW"VæFW"Æ7Bç7vW"¢÷ĞĞ¢·&WfVÄFWF–Ç2bb—4Æ7D76—7FçDÖW76vRbb€Ğ¢Ç6Æ74æÖSÒ'FW‡BÕ³'…ÒÆVF–ærÕ³‡…ÒFW‡B×6ÆFRÓCBÓ"#àĞ¢¶Æö6ÆRÓÓÒwÂpĞ¢òtöæÆòVG¦–VÆw6¶¬;7vV²<HW6–VG¦¶–6‚’æ–RY·v–F7§’f÷&ÖÆç–6‚÷&B&vç–6‚âpĞ¢¢töæÆò&÷f–FW2Æö6ÂwV–Fæ6RæBFöW2æ÷B&÷f–FRf÷&ÖÂÆVvÂGf–6RâwĞĞ¢Æ'WGFöàĞ¢G—SÒ&'WGFöâ Ğ¢öä6Æ–6³×²‚’Óâ°Ğ¢&WVW7D6Æ÷6R‚‚’Óâ°Ğ¢–b†öä÷Vä6öçF7B’öä÷Vä6öçF7B‚“°Ğ¢VÇ6Rv–æF÷ræÆö6F–öâæ‡&VbÒÖ–ÇFó¦–æfô&VÆö³‚æöæÆ–æS÷7V&¦V7CÔ–çV—'’&Vv&F–ær&ööÒG¶Æ—7F–æræ–GÖ°Ğ¢Ò“°Ğ¢×ĞĞ¢6Æ74æÖSÒ'FW‡BÖ–æF–vòÓcföçBÖÖVF—VÒ†÷fW#§VæFW&Æ–æR7W'6÷"×ö–çFW" Ğ¢àĞ¢FÆ²FòW'6öàĞ¢Âö'WGFöãàĞ¢Â÷àĞ¢—ĞĞ¢ÂöF—càĞ¢ÂöF—càĞ¢—ĞĞ Ğ¢ÂöF—càĞ¢“°Ğ¢Ò—ĞĞ Ğ¢²ò¢G—–ær–æF–6F÷"v—F‚öæÆòF†–æ¶–ærfF"¢÷ĞĞ¢¶—4vVæW&F–ærbb€Ğ¢ÆF—b6Æ74æÖSÒ&öæÆòÖÖW76vRÖVçG'’fÆW‚—FV×2×7F'BvÓ2’Ó"&öÆSÒ'7FGW2#àĞ¢ÄöæÆôfF"6—¦S×³#‡Òf&–çCÒ&fF""7FFSÒ'F†–æ¶–ær"6Æ74æÖSÒ&×BÓãR6‡&–æ²Ó"óàĞ¢ÆF—b6Æ74æÖSÒ'76R×’ÓãRfÆW‚ÓÖ–â×rÓ#àĞ¢ÆF—b6Æ74æÖSÒ&fÆW‚—FV×2Ö6VçFW"vÓãR#àĞ¢Ç7â6Æ74æÖSÒ'FW‡B×‡2föçBÖ&öÆBFW‡B×6ÆFRÓ“#äöæÆóÂ÷7ãàĞ¢Ç7â6Æ74æÖSÒ'FW‡BÕ³…ÒFW‡BÖ–æF–vòÓcföçBÖÖVF—VÒ#àĞ¢+r¶Æö6ÆRÓÓÒwÂròw'§–v÷F÷wV¦RöG÷v–VL[¢r¢w&W&–ær&WÇ’wĞĞ¢Â÷7ãàĞ¢ÂöF—càĞ¢ÆF—b6Æ74æÖSÒ&–æÆ–æRÖfÆW‚—FV×2Ö6VçFW"vÓ"‚Ó2ãR’Ó"ãR&÷VæFVBÓ'†Â&÷VæFVB×FÂ×‡2&rÖ–æF–vòÓSós&÷&FW"&÷&FW"Ö–æF–vòÓFW‡BÖ–æF–vòÓ“SFW‡B×‡26†F÷rÓ'‡2#àĞ¢Ç7â6Æ74æÖSÒ&öæÆò×G—–ærÖF÷B"óàĞ¢Ç7â6Æ74æÖSÒ&öæÆò×G—–ærÖF÷B¶æ–ÖF–öâÖFVÆ“£C×5Ò"óàĞ¢Ç7â6Æ74æÖSÒ&öæÆò×G—–ærÖF÷B¶æ–ÖF–öâÖFVÆ“£#ƒ×5Ò"óàĞ¢Ç7â6Æ74æÖSÒ'FW‡BÕ³'…ÒföçBÖÖVF—VÒÖÂÓ#àĞ¢¶Æö6ÆRÓÓÒwÂròu7&vG¦Ò[§,;6LX&r¢t6†V6¶–ær6÷W&6W2wĞĞ¢Â÷7ãàĞ¢ÂöF—càĞ¢ÂöF—càĞ¢ÂöF—càĞ¢—ĞĞ Ğ¢²ò¢–æÆ–æRW'&÷"7FFR¢÷ĞĞ¢¶†4W'&÷"bb€Ğ¢ÆF—b6Æ74æÖSÒ'Ó2&÷VæFVB×†Â&r×6ÆFRÓS&÷&FW"&÷&FW"×6ÆFRÓ#FW‡B×‡2FW‡B×6ÆFRÓcfÆW‚—FV×2Ö6VçFW"§W7F–g’Ö&WGvVVâvÓ2#àĞ¢Ç7ãä6÷VÆFâwBç7vW"F†BâG'’v–âãÂ÷7ãàĞ¢Æ'WGFöàĞ¢G—SÒ&'WGFöâ Ğ¢öä6Æ–6³×¶†æFÆU&WG'—ĞĞ¢6Æ74æÖSÒ'FW‡BÖ–æF–vòÓcföçB×6VÖ–&öÆB†÷fW#§VæFW&Æ–æR7W'6÷"×ö–çFW"6‡&–æ²Ó Ğ¢àĞ¢&WG'Ğ¢Âö'WGFöãàĞ¢ÂöF—càĞ¢—ĞĞ Ğ¢ÆF—b&Vc×¶ÖW76vW4VæE&VgÒóàĞ¢ÂöF—càĞ Ğ¢²ò¢6ö×÷6W"–ææVBBF†R&÷GFöÒ¢÷ĞĞ¢ÆF—b6Æ74æÖSÒ'ÓB&÷&FW"×B&÷&FW"×6ÆFRÓ&r×v†—FR"Õ¶Ö‚ƒ&VÒÆVçb‡6fRÖ&VÖ–ç6WBÖ&÷GFöÒ’•Ò6‡&–æ²Ó#àĞ¢¶—4WF†VçF–6FVBòÆf÷&ĞĞ¢öå7V&Ö—C×²†R’Óâ°Ğ¢Rç&WfVçDFVfVÇB‚“°Ğ¢†æFÆU6VæE&ö×B†–çWE&ö×B“°Ğ¢×ĞĞ¢6Æ74æÖSÒ&fÆW‚—FV×2Ö6VçFW"vÓ" Ğ¢àĞ¢Æ–çW@Ğ¢&Vc×¶–çWE&VgĞĞ¢G—SÒ'FW‡B Ğ¢fÇVS×¶–çWE&ö×GĞĞ¢öä6†ævS×²†R’Óâ6WD–çWE&ö×B†RçF&vWBçfÇVR—ĞĞ¢Æ6V†öÆFW#×¶Æö6ÆRÓÓÒwÂròu¦—F¢öæÆòòFVâö¼;6¢âââr¢t6²öæÆòç—F†–ær&÷WBF†—2&ööÒâââwĞĞ¢6Æ74æÖSÒ&fÆW‚Ó‚Ó‚ÓB&÷VæFVB×†Â&÷&FW"&÷&FW"×6ÆFRÓ#&r×v†—FRFW‡BÕ³W…ÒFW‡B×6ÆFRÓ“Æ6V†öÆFW#§FW‡B×6ÆFRÓCfö7W3¦÷WFÆ–æRÖæöæRfö7W3§&–ærÓ"fö7W3§&–ærÖ–æF–vòÓcfö7W3¦&÷&FW"×G&ç7&VçBG&ç6—F–öâÖÆÂ Ğ¢óàĞ¢Æ'WGFöàĞ¢G—SÒ'7V&Ö—B Ğ¢F—6&ÆVC×²–çWE&ö×BçG&–Ò‚’ÇÂ—4vVæW&F–æwĞĞ¢&–ÖÆ&VÃÒ%6VæBÖW76vR Ğ¢6Æ74æÖSÒ'rÓ‚Ó&÷VæFVB×†Â&rÖ–æF–vòÓc†÷fW#¦&rÖ–æF–vòÓsF—6&ÆVC¦÷6—G’ÓSFW‡B×v†—FRfÆW‚—FV×2Ö6VçFW"§W7F–g’Ö6VçFW"6‡&–æ²ÓG&ç6—F–öâÖ6öÆ÷'27W'6÷"×ö–çFW" Ğ¢àĞ¢Ä'&÷uW6Æ74æÖSÒ'rÓR‚ÓR7G&ö¶RÕ³"ã%Ò"óàĞ¢Âö'WGFöãàĞ¢Âöf÷&Óâ¢€Ğ¢ÆF—b6Æ74æÖSÒ'&÷VæFVB×†Â&÷&FW"&÷&FW"Ö–æF–vòÓ&rÖ–æF–vòÓSósÓ2fÆW‚—FV×2Ö6VçFW"vÓ2#àĞ¢Ç7â6Æ74æÖSÒ'rÓ’‚Ó’&÷VæFVBÖÆr&r×v†—FR&÷&FW"&÷&FW"Ö–æF–vòÓFW‡BÖ–æF–vòÓcfÆW‚—FV×2Ö6VçFW"§W7F–g’Ö6VçFW"6‡&–æ²Ó#àĞ¢ÄÆö6´¶W–†öÆR6Æ74æÖSÒ'rÓB‚ÓB"óàĞ¢Â÷7ãàĞ¢ÆF—b6Æ74æÖSÒ&Ö–â×rÓfÆW‚Ó#àĞ¢Ç6Æ74æÖSÒ'FW‡B×‡2föçBÖ&öÆBFW‡B×6ÆFRÓ“#ç¶Æö6ÆRÓÓÒwÂròu¦ÆöwV¢6œI’Â'’¦—FHròFVâö¼;6¢r¢u6–vâ–âFò6²&÷WBF†—2&ööÒwÓÂ÷àĞ¢Ç6Æ74æÖSÒ'FW‡BÕ³…ÒFW‡B×6ÆFRÓS#ç¶Æö6ÆRÓÓÒwÂròtöæÆò¶÷'§—7F¢·GVÆç–6‚Fç–6‚ö|X&÷7¦Væ–âr¢töæÆòW6W2F†R7W'&VçBÆ—7F–ærFWF–Ç2âwÓÂ÷àĞ¢ÂöF—càĞ¢Æ'WGFöâFFÖöæÆòÖÆöv–âG—SÒ&'WGFöâ"öä6Æ–6³×²‚’Óâ&WVW7D6Æ÷6R†öå&WV—&TÆöv–â—Ò6Æ74æÖSÒ&Ö–âÖ‚Ó‚Ó2&÷VæFVBÖÆr&rÖ–æF–vòÓc†÷fW#¦&rÖ–æF–vòÓsFW‡B×v†—FRFW‡B×‡2föçBÖ&öÆB7W'6÷"×ö–çFW"#àĞ¢¶Æö6ÆRÓÓÒwÂròu¦ÆöwV¢r¢u6–vâ–âwĞĞ¢Âö'WGFöãàĞ¢ÂöF—càĞ¢—ĞĞ¢ÂöF—càĞ¢ÂöF—càĞ¢ÂöF—càĞ¢“°Ğ§Ó°Ğ
+import React, { useState, useEffect, useRef, useMemo, useId } from 'react';
+import { X, ArrowUp, ChevronRight, LockKeyhole } from 'lucide-react';
+import { useConvexAuth } from 'convex/react';
+import { Listing } from '../types';
+import { SupportedLocale } from '../utils/formatters';
+import { useConvex, ConvexAIMessageDoc } from '../lib/convex/client';
+import { OnloAvatar } from './OnloAvatar';
+import { TypewriterText } from './TypewriterText';
+import { AnswerContextMeter } from './AnswerContextMeter';
+
+interface AIProxyChatModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  listing: Listing;
+  locale?: SupportedLocale;
+  onSelectListing?: (listingId: string) => void;
+  onOpenContact?: () => void;
+  onRequireLogin?: () => void;
+}
+
+interface SimilarRoomItem {
+  id: string;
+  title: string;
+  district: string;
+  squareMeters: number;
+  monthlyRentPLN: number;
+  thumbnail: string;
+}
+
+export const AIProxyChatModal: React.FC<AIProxyChatModalProps> = ({
+  isOpen,
+  onClose,
+  listing,
+  locale = 'en',
+  onSelectListing,
+  onOpenContact,
+  onRequireLogin,
+}) => {
+  const convex = useConvex();
+  const { isAuthenticated } = useConvexAuth();
+  const [inputPrompt, setInputPrompt] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [lastUserPrompt, setLastUserPrompt] = useState<string | null>(null);
+  const [animateRepliesAfter, setAnimateRepliesAfter] = useState(Number.POSITIVE_INFINITY);
+  const [typedMessageIds, setTypedMessageIds] = useState<Set<string>>(() => new Set());
+  const [isVisible, setIsVisible] = useState(false);
+  const [isRendered, setIsRendered] = useState(isOpen);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  const requestClose = (afterClose?: () => void) => {
+    setIsVisible(false);
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsRendered(false);
+      onClose();
+      afterClose?.();
+    }, 190);
+  };
+
+  useEffect(() => {
+    let frame = 0;
+    let timer = 0;
+    if (isOpen) {
+      setIsRendered(true);
+      frame = window.requestAnimationFrame(() => setIsVisible(true));
+    } else {
+      setIsVisible(false);
+      timer = window.setTimeout(() => setIsRendered(false), 190);
+    }
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [isOpen]);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = window.setTimeout(() => {
+      if (isAuthenticated) inputRef.current?.focus();
+      else panelRef.current?.querySelector<HTMLButtonElement>('[data-onlo-login]')?.focus();
+    }, 220);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        requestClose();
+        return;
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return;
+      const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      ));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isAuthenticated, isOpen]);
+
+  // Available sample/live similar rooms for high-affinity matches
+  const fallbackSimilarRooms = useMemo<SimilarRoomItem[]>(() => {
+    // Check if other listings exist in convex memory or localStorage
+    const stored = localStorage.getItem('r8_listings');
+    let fromStorage: Listing[] = [];
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) fromStorage = parsed;
+      } catch {}
+    }
+
+    const available = fromStorage.filter((l) => l.id !== listing.id && l.city === listing.city);
+    if (available.length > 0) {
+      return available.slice(0, 3).map((l) => ({
+        id: l.id,
+        title: l.title,
+        district: l.district || l.city,
+        squareMeters: l.squareMeters || 26,
+        monthlyRentPLN: l.monthlyRentPLN,
+        thumbnail: l.images?.[0] || 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200'
+      }));
+    }
+
+    return [];
+  }, [listing.id, listing.city]);
+
+  // Clean initial greeting message from Onlo as friendly local peer
+  const initialGreeting = useMemo<ConvexAIMessageDoc>(() => ({
+    _id: `init_${listing.id}`,
+    _creationTime: 0,
+    listingId: listing.id,
+    sender: 'ai',
+    content: locale === 'pl'
+      ? `CzeÅ›Ä‡! Jestem Onlo. Znam ten pokÃ³j na ${listing.address || listing.district || listing.city} od podszewki. ÅšmiaÅ‚o pytaj o czynsz, rachunki, dojazd na uczelniÄ™, wspÃ³Å‚lokatorÃ³w, meldunek czy zasady cesji umowy!`
+      : `Hey! I'm Onlo, your local friend on Relok8. I can help explain the listing, but its details have not been independently verified. Ask me about czynsz, bills, campus transit, flatmates, meldunek, or how taking over the lease works!`,
+    functionExecuted: undefined,
+    timestamp: Date.now() - 60000,
+  }), [listing.id, listing.address, listing.district, listing.city, locale]);
+
+  // Reactive message history derived from Convex state with strict deduplication
+  const messages = useMemo(() => {
+    const history = convex.db.aiMessages.filter((m) => m.listingId === listing.id);
+    if (history.length > 0) {
+      const seen = new Set<string>();
+      return history.filter((m) => {
+        if (!m || !m._id) return true;
+        if (seen.has(m._id)) return false;
+        seen.add(m._id);
+        return true;
+      });
+    }
+    return [initialGreeting];
+  }, [convex.db.aiMessages, listing.id, initialGreeting]);
+
+  useEffect(() => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
+    }
+  }, [messages, isGenerating]);
+
+  // Helper to strip any developer function names, brackets, JSON, or cosine metrics
+  const cleanAssistantContent = (raw: string): string => {
+    if (!raw) return '';
+    let text = raw;
+    // Remove [function: ...] or fx: tags
+    text = text.replace(/\[function:[^\]]+\]/gi, '');
+    text = text.replace(/fx:\s*\w+/gi, '');
+    text = text.replace(/ğŸ“ Proximity Calculation:?/gi, '');
+    text = text.replace(/ğŸ” Embedding Similarity Query:?/gi, '');
+    text = text.replace(/ğŸ“„ Landlord Approval Workflow:?/gi, '');
+    text = text.replace(/Retrieved cosine similarity.*94\.6%/gi, '');
+    text = text.replace(/High affinity match score:[^.\n]+/gi, '');
+    text = text.replace(/```[a-z]*\n?/gi, '').replace(/```/g, '');
+    text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '');
+    text = text.replace(/^\s*(?:[-*+â€¢â–ªâ—¦]|\d+[.)])\s+/gm, '');
+    text = text.replace(/[*_`~]+/g, '');
+    text = text.replace(/\s*\[\d+]/g, '');
+    text = text.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '');
+    text = text.replace(/\n{3,}/g, '\n\n');
+    // If it's a similar listings answer, return clean summary line
+    if (text.toLowerCase().includes('embedding') || text.toLowerCase().includes('similar') || text.toLowerCase().includes('match')) {
+      return text.trim();
+    }
+    return text.trim();
+  };
+
+  const handleSendPrompt = async (promptText: string) => {
+    if (!promptText.trim() || isGenerating) return;
+    if (!isAuthenticated) {
+      onRequireLogin?.();
+      return;
+    }
+    const userText = promptText.trim();
+    setInputPrompt('');
+    setIsGenerating(true);
+    setHasError(false);
+    setLastUserPrompt(userText);
+    setAnimateRepliesAfter(Date.now());
+
+    try {
+      await convex.sendAIMessage(listing.id, userText, locale === 'pl' ? 'pl' : 'en');
+    } catch (err) {
+      console.error('Error generating AI response:', err);
+      setHasError(true);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleRetry = () => {
+    if (lastUserPrompt) {
+      handleSendPrompt(lastUserPrompt);
+    }
+  };
+
+  if (!isRendered) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      className="onlo-overlay fixed inset-0 z-50 overflow-hidden bg-slate-950/45 backdrop-blur-xs flex flex-col justify-end sm:items-end text-left sm:p-6"
+      data-state={isVisible ? 'open' : 'closed'}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) requestClose();
+      }}
+    >
+      {/* Bottom Sheet */}
+      <div
+        ref={panelRef}
+        className="onlo-panel w-full sm:w-[440px] bg-white rounded-t-[24px] sm:rounded-[24px] shadow-[0_24px_80px_rgba(15,23,42,0.28)] border border-slate-200 flex flex-col h-[82dvh] sm:h-[min(680px,calc(100dvh-3rem))] overflow-hidden"
+      >
+        {/* Top Drag Handle */}
+        <div className="pt-2 pb-1 flex justify-center shrink-0">
+          <div className="w-9 h-1 bg-slate-300 rounded-full" />
+        </div>
+
+        {/* Header */}
+        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+          <div className="flex items-center gap-3 min-w-0 pr-2">
+            <div className="relative">
+              <OnloAvatar size={38} variant="avatar" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-300" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 id={titleId} className="text-[17px] font-bold text-slate-900 leading-tight">
+                  Onlo
+                </h2>
+                <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full">
+                  {locale === 'pl' ? 'TwÃ³j lokalny przewodnik' : 'Local guide'}
+                </span>
+              </div>
+              <p id={descriptionId} className="text-[12px] text-slate-500 leading-tight mt-0.5 truncate">
+                {listing.title} Â· {listing.city}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => requestClose()}
+              aria-label="Close Onlo chat"
+              className="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Suggestion Chips */}
+        <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
+          {(locale === 'pl' ? [
+            'Co zawiera czynsz?',
+            'Dojazd na uczelniÄ™',
+            'Czy jest meldunek?',
+            'Jak dziaÅ‚a przejÄ™cie umowy?'
+          ] : [
+            'What is in czynsz?',
+            'Commute to campus',
+            'Is meldunek allowed?',
+            'How does lease takeover work?'
+          ]).map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => handleSendPrompt(chip)}
+              disabled={isGenerating}
+              className="h-8 px-3.5 rounded-full bg-white border border-slate-200 hover:border-slate-300 active:bg-slate-100 text-[12px] font-medium text-slate-700 shrink-0 transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+
+        {/* Messages Stream */}
+        <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-5 bg-white overscroll-contain" aria-live="polite" aria-busy={isGenerating}>
+          {messages.map((msg, idx) => {
+            const isUser = msg.sender === 'user';
+            const uniqueKey = msg._id ? `${msg._id}_${idx}` : `msg_${idx}`;
+            const cleanedContent = isUser ? msg.content : cleanAssistantContent(msg.content);
+            const isSimilarListingsQuery = !isUser && (
+              msg.functionExecuted === 'query_listing_embeddings' ||
+              cleanedContent.toLowerCase().includes('similar rooms') ||
+              cleanedContent.toLowerCase().includes('around pln')
+            );
+            const isLastAssistantMessage = !isUser && idx === messages.length - 1;
+            const shouldType = isLastAssistantMessage && (msg.timestamp || 0) >= animateRepliesAfter;
+            const revealDetails = !shouldType || typedMessageIds.has(uniqueKey);
+
+            return (
+              <div key={uniqueKey} className="onlo-message-entry space-y-1.5">
+                {isUser ? (
+                  /* User Bubble: right-aligned, light purple/indigo soft fill, rounded-2xl with bottom-right 4px */
+                  <div className="flex justify-end">
+                    <div className="max-w-[85%] space-y-1">
+                      <div className="rounded-2xl rounded-br-md px-4 py-2.5 bg-indigo-600 text-white text-[15px] leading-[22px] shadow-xs">
+                        {msg.content}
+                      </div>
+                      <time className="block text-right text-[10px] text-slate-400 px-1" dateTime={new Date(msg.timestamp || Date.now()).toISOString()}>
+                        {new Date(msg.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </time>
+                    </div>
+                  </div>
+                ) : (
+                  /* Assistant Message: Onlo response with avatar */
+                  <div className="flex items-start gap-3">
+                    <OnloAvatar size={28} variant="avatar" className="mt-0.5 shrink-0" />
+                    <div className="space-y-3 flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-slate-900">Onlo</span>
+                        <span className="text-[11px] text-slate-400 font-medium">Â· {locale === 'pl' ? 'lokalny przewodnik' : 'local guide'}</span>
+                      </div>
+                      <div className="whitespace-pre-wrap rounded-2xl rounded-tl-md border border-slate-200 bg-slate-50/80 px-4 py-3 text-[15px] leading-[22px] text-slate-900 shadow-xs">
+                        <TypewriterText
+                          text={cleanedContent}
+                          animate={shouldType}
+                          onProgress={shouldType ? () => messagesEndRef.current?.scrollIntoView({ block: 'nearest' }) : undefined}
+                          onComplete={shouldType ? () => setTypedMessageIds((previous) => new Set(previous).add(uniqueKey)) : undefined}
+                        />
+                      </div>
+
+                      {revealDetails && <AnswerContextMeter locale={locale} sources={msg.sources} confidence={msg.confidence} />}
+
+                      {revealDetails && msg.suggestedActions && msg.suggestedActions.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {msg.suggestedActions.map((action) => action.prompt && (
+                            <button key={action.id} type="button" onClick={() => handleSendPrompt(action.prompt!)} disabled={isGenerating} className="min-h-8 rounded-full border border-indigo-200 bg-indigo-50 px-3 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50">
+                              {action.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Similar listings tool results rendered as structured cards */}
+                      {revealDetails && isSimilarListingsQuery && (
+                        <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100 bg-white shadow-xs">
+                          {fallbackSimilarRooms.map((room) => (
+                            <button
+                              type="button"
+                              key={room.id}
+                              onClick={() => {
+                                if (onSelectListing) {
+                                  requestClose(() => onSelectListing(room.id));
+                                }
+                              }}
+                              className="w-full p-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors cursor-pointer group text-left"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <img
+                                  src={room.thumbnail}
+                                  alt={room.title}
+                                  className="w-[52px] h-[52px] rounded-lg object-cover bg-slate-100 shrink-0"
+                                  onError={(e) => {
+                                    e.currentTarget.src = '/images/listing_warsaw_center_1790621476399.jpg';
+                                  }}
+                                />
+                                <div className="min-w-0">
+                                  <h4 className="text-[14px] font-semibold text-slate-900 truncate group-hover:text-indigo-600 transition-colors">
+                                    {room.title}
+                                  </h4>
+                                  <p className="text-[13px] text-slate-500 mt-0.5 truncate">
+                                    {room.district} Â· {room.squareMeters} mÂ² Â· PLN {room.monthlyRentPLN.toLocaleString()}/mo
+                                  </p>
+                                </div>
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Disclaimer under last answer */}
+                      {revealDetails && isLastAssistantMessage && (
+                        <p className="text-[12px] leading-[18px] text-slate-400 pt-2">
+                          {locale === 'pl'
+                            ? 'Onlo udziela wskazÃ³wek sÄ…siedzkich i nie Å›wiadczy formalnych porad prawnych. '
+                            : 'Onlo provides local guidance and does not provide formal legal advice. '}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              requestClose(() => {
+                                if (onOpenContact) onOpenContact();
+                                else window.location.href = `mailto:info@relok8.online?subject=Inquiry regarding room ${listing.id}`;
+                              });
+                            }}
+                            className="text-indigo-600 font-medium hover:underline cursor-pointer"
+                          >
+                            Talk to a person
+                          </button>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            );
+          })}
+
+          {/* Typing Indicator with Onlo Thinking Avatar */}
+          {isGenerating && (
+            <div className="onlo-message-entry flex items-start gap-3 py-1" role="status">
+              <OnloAvatar size={28} variant="avatar" state="thinking" className="mt-0.5 shrink-0" />
+              <div className="space-y-1.5 flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-900">Onlo</span>
+                  <span className="text-[11px] text-indigo-600 font-medium">
+                    Â· {locale === 'pl' ? 'przygotowuje odpowiedÅº' : 'preparing a reply'}
+                  </span>
+                </div>
+                <div className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl rounded-tl-xs bg-indigo-50/70 border border-indigo-100 text-indigo-950 text-xs shadow-2xs">
+                  <span className="onlo-typing-dot" />
+                  <span className="onlo-typing-dot [animation-delay:140ms]" />
+                  <span className="onlo-typing-dot [animation-delay:280ms]" />
+                  <span className="text-[12px] font-medium ml-1">
+                    {locale === 'pl' ? 'Sprawdzam ÅºrÃ³dÅ‚a' : 'Checking sources'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Inline Error State */}
+          {hasError && (
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between gap-3">
+              <span>Couldn't answer that. Try again.</span>
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="text-indigo-600 font-semibold hover:underline cursor-pointer shrink-0"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Composer pinned at the bottom */}
+        <div className="p-4 border-t border-slate-100 bg-white pb-[max(1rem,env(safe-area-inset-bottom))] shrink-0">
+          {isAuthenticated ? <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSendPrompt(inputPrompt);
+            }}
+            className="flex items-center gap-2"
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              value={inputPrompt}
+              onChange={(e) => setInputPrompt(e.target.value)}
+              placeholder={locale === 'pl' ? 'Zapytaj Onlo o ten pokÃ³j...' : 'Ask Onlo anything about this room...'}
+              className="flex-1 h-11 px-4 rounded-xl border border-slate-200 bg-white text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition-all"
+            />
+            <button
+              type="submit"
+              disabled={!inputPrompt.trim() || isGenerating}
+              aria-label="Send message"
+              className="w-11 h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            >
+              <ArrowUp className="w-5 h-5 stroke-[2.2]" />
+            </button>
+          </form> : (
+            <div className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 flex items-center gap-3">
+              <span className="w-9 h-9 rounded-lg bg-white border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                <LockKeyhole className="w-4 h-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900">{locale === 'pl' ? 'Zaloguj siÄ™, aby zapytaÄ‡ o ten pokÃ³j' : 'Sign in to ask about this room'}</p>
+                <p className="text-[11px] text-slate-500">{locale === 'pl' ? 'Onlo korzysta z aktualnych danych ogÅ‚oszenia.' : 'Onlo uses the current listing details.'}</p>
+              </div>
+              <button data-onlo-login type="button" onClick={() => requestClose(onRequireLogin)} className="min-h-10 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                {locale === 'pl' ? 'Zaloguj' : 'Sign in'}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
