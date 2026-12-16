@@ -262,7 +262,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
     <>
       <aside
         aria-label={locale === 'pl' ? 'Asystent Onlo' : 'Onlo assistant'}
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-4 md:right-6 z-40 select-none font-sans"
+        className="onlo-assistant-float fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-4 md:right-6 z-40 select-none font-sans"
       >
         <button
           ref={triggerRef}

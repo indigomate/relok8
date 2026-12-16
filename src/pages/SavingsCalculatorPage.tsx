@@ -128,8 +128,8 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
                 </div>
                 <p className="leading-relaxed">
                   {locale === 'pl'
-                    ? 'Agencje nieruchomości w Polsce pobierają zazwyczaj 100% jednomiesięcznego czynszu + 23% VAT. Na Relok8 dodanie ogłoszenia przez zdającego najem jest w 100% bezpłatne, a przejmujący najem potwierdza rezerwację opłatą 49 zł dopiero po formalnej akceptacji właściciela.'
-                    : 'Real estate agencies in Poland charge up to 100% of one month’s rent (+23% VAT) as commission. On Relok8, listing is 100% free for departing tenants, with zero broker commissions, and incoming tenants pay a transparent 49 PLN confirmation fee only after landlord approval.'}
+                    ? 'Porównaj koszty, które zostały Ci podane, z warunkami umowy. Płatności Relok8 są wyłączone; kwota 49 zł jest ceną proponowaną i nie jest obecnie należna przez platformę.'
+                    : 'Compare costs quoted to you with the relevant agreement. Relok8 checkout is disabled; 49 PLN is proposed pricing and is not currently payable through the platform.'}
                 </p>
               </div>
             </div>

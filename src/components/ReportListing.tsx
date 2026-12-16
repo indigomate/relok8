@@ -80,6 +80,15 @@ export function ReportListing({
               className="w-full min-h-24 rounded-xl border border-slate-300 p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
             />
           </FormField>
+          <p className="text-xs leading-relaxed text-slate-600">
+            {pl ? 'Nie masz konta? Zgłoś treść bez logowania: ' : 'No account? Report this content without signing in: '}
+            <a
+              href={`mailto:info@relok8.online?subject=${encodeURIComponent(`Listing report ${listingId}`)}&body=${encodeURIComponent(`Listing reference: ${listingId}\n\nDescribe the content and why you believe it is illegal or violates the listing rules.\n`)}`}
+              className="font-semibold text-indigo-700 underline underline-offset-2"
+            >
+              info@relok8.online
+            </a>
+          </p>
           {error && (
             <StatusMessage tone="error">{error}</StatusMessage>
           )}

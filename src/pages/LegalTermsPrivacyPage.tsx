@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { SupportedLocale } from '../utils/formatters';
+import { TermsOfServiceDraft } from './TermsOfServiceDraft';
 
 interface LegalTermsPrivacyPageProps {
   view: 'terms' | 'privacy' | 'cookies';
@@ -32,10 +33,12 @@ export const LegalTermsPrivacyPage: React.FC<LegalTermsPrivacyPageProps> = ({
         {/* Title */}
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            {view === 'cookies' ? (locale === 'pl' ? 'Polityka plików cookies' : 'Cookie Policy') : isTerms ? (locale === 'pl' ? 'Regulamin i zasady przejęcia najmu' : 'Terms of Service & Lease Assignment Policy') : (locale === 'pl' ? 'Polityka prywatności i RODO' : 'Privacy Policy & RODO / GDPR Compliance')}
+            {view === 'cookies' ? (locale === 'pl' ? 'Polityka plików cookies' : 'Cookie Policy') : isTerms ? (locale === 'pl' ? 'Regulamin usługi Relok8' : 'Relok8 Terms of Service') : (locale === 'pl' ? 'Polityka prywatności i RODO' : 'Privacy Policy & RODO / GDPR Compliance')}
           </h1>
           <p className="text-xs text-slate-500">
-            {locale === 'pl' ? 'Ostatnia aktualizacja: 29 listopada 2026 r.' : 'Last updated: 29 November 2026'}
+            {isTerms || view === 'privacy'
+              ? (locale === 'pl' ? 'Projekt · dane operatora wymagają uzupełnienia' : 'Draft · operator details outstanding')
+              : (locale === 'pl' ? 'Ostatnia aktualizacja: 29 listopada 2026 r.' : 'Last updated: 29 November 2026')}
           </p>
         </div>
 
@@ -48,30 +51,15 @@ export const LegalTermsPrivacyPage: React.FC<LegalTermsPrivacyPageProps> = ({
               <section className="space-y-2"><h2>{locale === 'pl' ? '3. Zarządzanie ustawieniami' : '3. Managing settings'}</h2><p>{locale === 'pl' ? 'Ustawienia przeglądarki pozwalają usuwać lub blokować dane witryn. Może to wpłynąć na logowanie i zapamiętywanie preferencji. Pytania kieruj na privacy@relok8.online.' : 'Browser settings allow you to clear or block site data. This may affect sign-in and saved preferences. Contact privacy@relok8.online with questions.'}</p></section>
             </>
           ) : isTerms ? (
-            <>
-              <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900">{locale === 'pl' ? "1. Charakter platformy" : "1. Nature of the Platform"}</h2>
-                <p>
-                  {locale === 'pl' ? "Relok8 (relok8.online) to platforma technologiczna ułatwiająca kontakt między ustępującymi najemcami, potencjalnymi nowymi najemcami i wynajmującymi w sprawie możliwego przejęcia najmu w Polsce. Relok8 nie jest stroną umowy najmu, nie świadczy porad prawnych, nie działa jako agencja nieruchomości i nie przechowuje kaucji ani innych środków klientów." : "Relok8 (relok8.online) is a technology platform that helps outgoing tenants, prospective replacement tenants and landlords communicate about a possible lease takeover in Poland. Relok8 is not a party to the lease, does not provide legal advice, does not act as a real estate agency and does not hold deposits or other client funds."}
-                </p>
-              </section>
-
-              <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900">{locale === 'pl' ? "2. Wymóg zgody wynajmującego" : "2. Landlord Consent Requirement"}</h2>
-                <p>
-                  {locale === 'pl' ? "Użytkownicy muszą zapoznać się z umową najmu i uzyskać wymaganą pisemną zgodę wynajmującego lub upoważnionego przedstawiciela przed skorzystaniem z ustaleń dotyczących przejęcia najmu. Forma i skutki prawne zależą od umowy i okoliczności; w razie wątpliwości należy skorzystać z profesjonalnej porady." : "Users must review their lease and obtain the written approval required from the landlord or an authorised representative before relying on any takeover arrangement. The legal form and effect of an arrangement depend on the contract and circumstances; users should obtain professional advice when unsure."}
-                </p>
-              </section>
-
-              <section className="space-y-2">
-                <h2 className="text-base font-bold text-slate-900">{locale === 'pl' ? "3. Kaucja i protokół oględzin" : "3. Security Deposits & Inspection Protocol"}</h2>
-                <p>
-                  {locale === 'pl' ? "Uczestnicy powinni udokumentować stan lokalu, przekazanie kluczy, odczyty liczników oraz uzgodniony sposób rozliczenia kaucji. Relok8 nie gwarantuje zwrotu kaucji ani nie rozstrzyga sporów między uczestnikami." : "Participants should document the property condition, keys, utility readings and their agreed deposit arrangement. Relok8 does not guarantee a deposit refund or decide any dispute between participants."}
-                </p>
-              </section>
-            </>
+            <TermsOfServiceDraft locale={locale} />
           ) : (
             <>
+              <section role="note" className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-amber-950 space-y-2">
+                <h2 className="text-base font-extrabold">{locale === 'pl' ? 'PROJEKT — ADMINISTRATOR DANYCH NIEZIDENTYFIKOWANY' : 'DRAFT — DATA CONTROLLER NOT IDENTIFIED'}</h2>
+                <p>{locale === 'pl'
+                  ? 'Właściciel produktu potwierdził, że operator nie został jeszcze zarejestrowany. Niniejsza informacja nie wskazuje rzeczywistego administratora i nie jest gotowa do użycia jako informacja RODO. Przed zbieraniem danych należy uzupełnić tożsamość administratora i sprawdzić podstawy prawne, cele, retencję oraz odbiorców z polskim prawnikiem.'
+                  : 'The product owner confirmed that the operator has not yet been registered. This notice does not identify the actual data controller and is not ready to serve as the GDPR collection notice. Before collecting data, complete the controller identity and review the legal bases, purposes, retention, and recipients with Polish counsel.'}</p>
+              </section>
               <section className="space-y-2">
                 <h2 className="text-base font-bold text-slate-900">{locale === 'pl' ? "1. Administrator danych osobowych" : "1. Data Controller (Administrator Danych Osobowych)"}</h2>
                 <p>

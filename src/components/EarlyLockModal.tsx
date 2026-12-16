@@ -98,8 +98,8 @@ export function EarlyLockModal({ isOpen, onClose, locale, currentUser, listing, 
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
           {locale === 'pl'
-            ? `Złożenie wniosku jest bezpłatne. Jeśli właściciel go zaakceptuje, opłata za potwierdzenie rezerwacji wyniesie ${RELOK8_LAUNCH_PRICING.tenantReservationConfirmationPLN} PLN. Nie blokujemy teraz żadnych środków.`
-            : `Applying is free. If the landlord accepts, the reservation confirmation fee will be ${RELOK8_LAUNCH_PRICING.tenantReservationConfirmationPLN} PLN. No money is charged or held now.`}
+            ? `Złożenie wniosku jest bezpłatne. Kwota ${RELOK8_LAUNCH_PRICING.tenantReservationConfirmationPLN} PLN jest proponowaną ceną; płatności Relok8 są wyłączone i obecnie nic nie jest należne ani blokowane.`
+            : `Applying is free. ${RELOK8_LAUNCH_PRICING.tenantReservationConfirmationPLN} PLN is proposed pricing; Relok8 checkout is disabled, so no fee is currently due or held.`}
         </p>
 
         {!eligible && (

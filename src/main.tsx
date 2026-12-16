@@ -6,6 +6,7 @@ import { ConvexProviderWithClerk } from 'convex/react-clerk';
 import App from './App';
 import { configureBackend } from './lib/backend';
 import './index.css';
+import './platform-polish.css';
 
 const envKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const envUrl = import.meta.env.VITE_CONVEX_URL;

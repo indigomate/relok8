@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
   Building2,
+  Brain,
   FileCheck2,
   Home,
   KeyRound,
   Layers,
   Lock,
   ShieldCheck,
-  Sparkles,
   Users,
   Wallet,
   Wrench,
@@ -473,7 +473,7 @@ export const ProductSurfacePreview: React.FC<{
               </p>
             </div>
           </div>
-          <Sparkles className="w-4 h-4 text-indigo-300" aria-hidden="true" />
+          <Brain className="w-4 h-4 text-indigo-300" aria-hidden="true" />
         </div>
         <div className="space-y-3 text-xs">
           <div className="rounded-xl bg-slate-900 border border-slate-800 p-3 text-slate-200">

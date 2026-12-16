@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpenCheck, CheckCircle2, Languages, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, Brain, CheckCircle2, Languages, ShieldCheck } from 'lucide-react';
 import { companyPath } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { CompanySubpageHero } from '../../components/company/CompanyLayout';
@@ -78,7 +78,7 @@ export const CompanyOnloPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) =
                     desc: pl ? 'Wyjaśnia czynsz, kaucję, cesję i meldunek po polsku oraz po angielsku.' : 'Explains czynsz, kaucja, cesja, and meldunek clearly.',
                   },
                   {
-                    icon: Sparkles,
+                    icon: Brain,
                     title: pl ? 'Szkice odpowiedzi w skrzynce' : 'Supervised thread drafts',
                     desc: pl ? 'Przygotowuje wersję roboczą do zatwierdzenia i edycji przez użytkownika.' : 'Generates editable draft replies rather than sending autonomously.',
                   },

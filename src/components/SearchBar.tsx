@@ -92,7 +92,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     : (locale === 'pl' ? 'Dowolny budżet' : 'Any budget');
 
   // Screenshot 6 clean pill format: "Anywhere in Poland · Flexible · Up to PLN 5,000"
-  const compactSummary = `${citySummary} · ${dateSummary} · ${budgetSummary}`;
+  const roomTypeSummary = searchState.roomType === 'All room types' || !searchState.roomType
+    ? strings.searchRoomTypeAll
+    : roomTypeOptions.find((option) => option.val === searchState.roomType)?.label || searchState.roomType;
+  const compactSummary = `${citySummary} · ${dateSummary} · ${roomTypeSummary} · ${budgetSummary}`;
 
   // COMPACT STATE IN HEADER
   if (mode === 'compact') {
@@ -149,13 +152,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   setActiveDropdown(null);
                 }}
                 className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between font-medium transition-colors ${
-                  searchState.city === 'All Poland' || !searchState.city
+                  searchState.city === 'All Poland' || searchState.city === 'Anywhere in Poland' || !searchState.city
                     ? 'bg-indigo-50 text-indigo-700'
                     : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 <span>{strings.searchWhereAny}</span>
-                {(searchState.city === 'All Poland' || !searchState.city) && <Check className="w-4 h-4 text-indigo-600" aria-hidden="true" />}
+                {(searchState.city === 'All Poland' || searchState.city === 'Anywhere in Poland' || !searchState.city) && <Check className="w-4 h-4 text-indigo-600" aria-hidden="true" />}
               </button>
               <div className="my-1 border-t border-slate-100" />
               {ENABLED_CITIES.map((c) => (
@@ -429,7 +432,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 type="button"
                 onClick={() => onSearchChange({ city: 'All Poland' })}
                 className={`min-h-[44px] p-3 rounded-xl border text-xs font-semibold text-left flex items-center cursor-pointer transition-colors ${
-                  searchState.city === 'All Poland' || !searchState.city
+                  searchState.city === 'All Poland' || searchState.city === 'Anywhere in Poland' || !searchState.city
                     ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
                     : 'border-slate-200 text-slate-800 hover:bg-slate-50'
                 }`}

@@ -10,6 +10,7 @@ import { companyPath, CompanySubpath, domainPath } from '../../utils/domains';
 import { navigateTo, RouteType } from '../../utils/router';
 import { COMPANY_SEO, PLATFORM_MODULES, ReadinessStatus } from '../../data/companyContent';
 import { ReadinessBadge } from './CompanyVisuals';
+import './company-site.css';
 
 interface CompanyLayoutProps {
   activeRoute: RouteType;
@@ -88,7 +89,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFB] text-slate-900 font-sans antialiased">
+    <div className="company-site min-h-screen flex flex-col bg-[#FAFAFB] text-slate-900 font-sans antialiased">
       {/* Skip link */}
       <a
         href="#company-main"
@@ -98,7 +99,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
       </a>
 
       {/* Corporate Floating Bar Header */}
-      <header className="sticky top-0 z-40 bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-800/80">
+      <header className="company-header sticky top-0 z-40 bg-[#0B1120]/95 backdrop-blur-md border-b border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-3">
           {/* Logo */}
           <a
@@ -113,7 +114,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
             aria-label="Relok8 Corporate Home (relok8.tech)"
           >
             <img
-              src="/relok8-logo-for-dark.svg"
+              src="/relok8-logo-for-light.svg"
               alt="Relok8"
               width={112}
               height={28}
@@ -220,6 +221,10 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
               {pl ? 'O nas' : 'About'}
             </button>
 
+            <button type="button" onClick={() => goExternalSite(osPath)} className={navLinkClass(false)}>
+              {pl ? 'Zarządzaj najmem' : 'Manage tenancy'}
+            </button>
+
             <button
               type="button"
               onClick={() => goCompany('/contact')}
@@ -261,7 +266,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   goExternalSite(marketplaceHome);
                 }
               }}
-              className="hidden sm:inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
+              className="company-header-cta hidden sm:inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
             >
               <span>{pl ? 'Marketplace' : 'Explore marketplace'}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -274,7 +279,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
               aria-expanded={mobileMenuOpen}
               aria-controls={mobileDrawerId}
               aria-label={mobileMenuOpen ? (pl ? 'Zamknij menu' : 'Close menu') : (pl ? 'Otwórz menu' : 'Open menu')}
-              className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-slate-700 text-slate-200 hover:bg-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              className="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-slate-300 text-slate-600 hover:bg-indigo-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
             </button>
@@ -285,7 +290,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
         {mobileMenuOpen && (
           <div
             id={mobileDrawerId}
-            className="lg:hidden border-t border-slate-800 bg-[#0B1120] px-4 py-4 space-y-3 text-left max-h-[calc(100dvh-74px)] overflow-y-auto"
+            className="company-mobile-drawer lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2 text-left max-h-[calc(100dvh-74px)] overflow-y-auto"
           >
             <div className="grid grid-cols-1 gap-1">
               {[
@@ -304,15 +309,19 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   key={item.subpath + item.label}
                   type="button"
                   onClick={() => goCompany(item.subpath)}
-                  className="min-h-11 w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                  className="min-h-11 w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 >
                   {item.label}
                 </button>
               ))}
+
+              <button type="button" onClick={() => goExternalSite(osPath)} className="min-h-11 w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
+                {pl ? 'Zarządzaj najmem · Relok8 OS' : 'Manage a tenancy · Relok8 OS'}
+              </button>
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-1 rounded-xl border border-slate-700 p-0.5">
+            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-1 rounded-xl border border-slate-300 p-0.5">
                 {(['en', 'pl'] as const).map((code) => (
                   <button
                     key={code}
@@ -320,7 +329,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                     aria-pressed={locale === code}
                     onClick={() => onSelectLocale(code)}
                     className={`min-h-9 px-3 rounded-lg text-xs font-semibold uppercase ${
-                      locale === code ? 'bg-indigo-600 text-white' : 'text-slate-300'
+                      locale === code ? 'bg-indigo-600 text-white' : 'text-slate-600'
                     }`}
                   >
                     {code === 'en' ? 'English' : 'Polski'}
@@ -349,12 +358,12 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
       </main>
 
       {/* Corporate Footer */}
-      <footer className="bg-[#0B1120] text-slate-300 border-t border-slate-800">
+      <footer className="company-footer bg-[#0B1120] text-slate-300 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 space-y-12 text-left">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10">
             <div className="lg:col-span-2 space-y-4">
               <img
-                src="/relok8-logo-for-dark.svg"
+                src="/relok8-logo-for-light.svg"
                 alt="Relok8"
                 width={120}
                 height={30}
@@ -514,9 +523,22 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   : 'Readiness labels reflect current implementation state across discovery, operations, AI, and ledger systems.'}
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 text-slate-300">
-              <Globe className="w-4 h-4 text-indigo-400" aria-hidden="true" />
-              <span>{pl ? 'Polska → Międzynarodowo' : 'Poland → International'}</span>
+            <div className="inline-flex flex-wrap items-center gap-x-6 gap-y-2 text-slate-300">
+              <span className="inline-flex items-center gap-2">
+                <Globe className="w-4 h-4 text-indigo-400" aria-hidden="true" />
+                <span>{pl ? 'Polska → Międzynarodowo' : 'Poland → International'}</span>
+              </span>
+              <a
+                href="#company-main"
+                onClick={(event) => {
+                  event.preventDefault();
+                  document.getElementById('company-main')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="onlo-back-top inline-flex min-h-10 items-center gap-1.5 font-semibold hover:text-white transition-colors"
+              >
+                {pl ? 'Wróć na górę' : 'Back to top'}
+                <ArrowRight className="w-3.5 h-3.5 -rotate-45" aria-hidden="true" />
+              </a>
             </div>
           </div>
         </div>
@@ -547,7 +569,7 @@ export function CompanySubpageHero({
   const breadcrumbLabel = seo ? (pl ? seo.breadcrumbPl : seo.breadcrumbEn) : kicker;
 
   return (
-    <section className="bg-[#0B1120] text-white border-b border-slate-800">
+    <section className="company-subpage-hero bg-[#0B1120] text-white border-b border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-6 text-left">
         <nav aria-label={pl ? 'Ścieżka nawigacji' : 'Breadcrumb'} className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
           <a

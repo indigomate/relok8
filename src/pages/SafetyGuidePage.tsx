@@ -74,8 +74,8 @@ export const SafetyGuidePage: React.FC<SafetyGuidePageProps> = ({
             <li>
               <strong>{pl ? '4. Opłaty za samo obejrzenie lokalu:' : '4. Unofficial upfront viewing fees:'}</strong>{' '}
               {pl
-                ? 'W Polsce legalne jest pobieranie prowizji dopiero po zawarciu umowy, nigdy za samą prezentację mieszkania.'
-                : 'In Poland, legitimate agencies only charge upon signing a lease, never upfront just to show a property.'}
+                ? 'Zanim zapłacisz za usługę pośrednictwa lub oględziny, sprawdź kto pobiera opłatę, za co, oraz warunki uzgodnionej umowy. Płatności Relok8 są obecnie wyłączone.'
+                : 'Before paying for a brokerage or viewing service, verify who is charging, what the charge covers and the terms you agreed to. Relok8 checkout is currently disabled.'}
             </li>
           </ul>
         </div>

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { SupportedLocale } from '../utils/formatters';
-import { RELOK8_LAUNCH_PRICING } from '../config/pricing';
 type Decision = 'approved' | 'declined' | 'withdrawn' | 'cancelled';
 export function ApplicationDecision({ landlord, applicant, status, busy, locale, onDecide }: {
   landlord: boolean; applicant: boolean; status: string; busy: boolean; locale: SupportedLocale;
@@ -17,8 +16,8 @@ export function ApplicationDecision({ landlord, applicant, status, busy, locale,
     {decision && <form className="rounded-lg bg-slate-50 border border-slate-200 p-4 space-y-3" onSubmit={async e => {e.preventDefault();await onDecide(decision, reason.trim()); /* Keep the form on errors; server state removes it on success. */}}>
       <p className="font-semibold">{labels[decision]}?</p>
       {decision === 'approved' ? <p className="text-sm text-slate-600">{say(
-        `Approval makes the applicant eligible for the ${RELOK8_LAUNCH_PRICING.tenantReservationConfirmationPLN} PLN reservation confirmation fee. Your ${RELOK8_LAUNCH_PRICING.landlordActiveTenancyMonthlyPLN} PLN monthly active-tenancy charge starts only at move-in. This does not record a payment or signed agreement.`,
-        `Akceptacja umożliwia kandydatowi opłacenie ${RELOK8_LAUNCH_PRICING.tenantReservationConfirmationPLN} PLN za potwierdzenie rezerwacji. Twoja miesięczna opłata ${RELOK8_LAUNCH_PRICING.landlordActiveTenancyMonthlyPLN} PLN za aktywny najem zaczyna się dopiero przy wprowadzeniu. To nie potwierdza płatności ani podpisania umowy.`,
+        `Approval records the landlord’s decision only. Relok8 checkout is disabled, so no reservation or monthly platform fee is currently payable; this action does not record a payment or signed agreement.`,
+        `Akceptacja zapisuje wyłącznie decyzję właściciela. Płatności Relok8 są wyłączone, więc opłata rezerwacyjna ani miesięczna opłata platformowa nie są obecnie należne; ta czynność nie zapisuje płatności ani podpisanej umowy.`,
       )}</p> : <label className="grid gap-2 text-sm">{say('Explain your decision', 'Wyjaśnij decyzję')}<textarea required maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)} className="w-full rounded-lg border border-slate-300 p-3" /></label>}
       <div className="flex flex-wrap gap-3"><button disabled={busy || (decision !== 'approved' && !reason.trim())} className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm text-white font-semibold disabled:opacity-50">{busy ? say('Saving…', 'Zapisywanie…') : say('Confirm decision', 'Potwierdź decyzję')}</button><button type="button" disabled={busy} className="min-h-11 px-4 font-semibold text-slate-600" onClick={() => setDecision(null)}>{say('Keep current status', 'Zachowaj obecny status')}</button></div>
     </form>}

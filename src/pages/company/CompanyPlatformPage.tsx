@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Building2, Home, Layers, Sparkles, Wallet } from 'lucide-react';
+import { ArrowRight, Brain, Building2, Home, Layers, Wallet } from 'lucide-react';
 import { companyPath } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { PLATFORM_MODULES } from '../../data/companyContent';
@@ -12,7 +12,7 @@ export const CompanyPlatformPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale 
     'property-dna': Layers,
     'tenant-os': Home,
     'landlord-os': Building2,
-    onlo: Sparkles,
+    onlo: Brain,
     payments: Wallet,
   } as const;
 

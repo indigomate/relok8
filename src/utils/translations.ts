@@ -16,7 +16,7 @@ export const t = {
     // Hero & Value Proposition
     heroTitle: "Find your next room. Or find someone to take over your lease.",
     heroSubtitle: "Connect with tenants moving out in Poland, discuss the details and ask the landlord to approve the handover.",
-    noBrokerFeeFact: 'Zero broker commissions (save 1 month rent + VAT) · Transparent 49 PLN confirmation fee upon landlord approval.',
+    noBrokerFeeFact: 'No broker commission · Proposed 49 PLN confirmation fee is not currently payable; checkout is disabled.',
     searchRooms: 'Search rooms',
     leavingEarlyQuestion: 'Leaving your lease early? How a lease takeover works →',
 
@@ -73,7 +73,7 @@ export const t = {
     step1Title: '1. Choose your place',
     step1Desc: "Browse room listings and contact the current tenant directly.",
     step2Title: '2. Landlord approves',
-    step2Desc: "The landlord reviews your request. Once approved, confirm your reservation with a transparent 49 PLN platform fee.",
+    step2Desc: "The landlord reviews your request. Approval records their decision; Relok8 checkout is disabled and no platform fee is currently payable.",
     step3Title: '3. Move in & register',
     step3Desc: "Arrange documents, deposit and key handover directly. Track participant confirmations in My Place.",
 
@@ -106,7 +106,7 @@ export const t = {
     footerTerms: 'Terms of service',
     footerPrivacy: 'Privacy policy',
     footerCookies: 'Cookie policy',
-    footerLegalNotice: 'Relok8 operates as a direct marketplace connecting tenants and landlords for compliant lease assignments under Polish civil law. We are not a broker and do not charge agency commissions. Departing tenants list for free; incoming tenants pay a nominal 49 PLN confirmation fee only after landlord approval.',
+    footerLegalNotice: 'Relok8 connects tenants and landlords. No checkout is currently active. Any 49 PLN fee shown in product plans is proposed pricing and is not currently payable through Relok8.',
     allRightsReserved: 'All rights reserved.',
 
     // Cookie Banner
@@ -147,7 +147,7 @@ export const t = {
     // Hero & Value Proposition
     heroTitle: "Znajdź pokój. Lub osobę, która przejmie Twój najem.",
     heroSubtitle: "Skontaktuj się z najemcami wyprowadzającymi się w Polsce, ustal szczegóły i uzyskaj zgodę właściciela na przekazanie.",
-    noBrokerFeeFact: 'Zero prowizji agencji (oszczędzasz 1-miesięczny czynsz + VAT) · Przejrzysta opłata 49 zł po akceptacji właściciela.',
+    noBrokerFeeFact: 'Bez prowizji pośrednika · Proponowana opłata 49 zł nie jest obecnie należna; płatności są wyłączone.',
     searchRooms: 'Szukaj pokoi',
     leavingEarlyQuestion: 'Kończysz najem wcześniej? Zobacz jak działa przejęcie umowy →',
 
@@ -204,7 +204,7 @@ export const t = {
     step1Title: '1. Wybierz lokal',
     step1Desc: "Przeglądaj ogłoszenia i kontaktuj się bezpośrednio z najemcą.",
     step2Title: '2. Zgoda właściciela',
-    step2Desc: "Właściciel rozpatruje wniosek. Po akceptacji potwierdzasz rezerwację jasną opłatą 49 zł.",
+    step2Desc: "Właściciel rozpatruje wniosek. Akceptacja zapisuje jego decyzję; płatności Relok8 są wyłączone i opłata platformowa nie jest obecnie należna.",
     step3Title: '3. Wprowadź się i zamelduj',
     step3Desc: "Ustal dokumenty, kaucję i przekazanie kluczy bezpośrednio. Śledź potwierdzenia w My Place.",
 
@@ -237,7 +237,7 @@ export const t = {
     footerTerms: 'Regulamin serwisu',
     footerPrivacy: 'Polityka prywatności',
     footerCookies: 'Polityka cookies',
-    footerLegalNotice: 'Relok8 to platforma łącząca najemców i właścicieli w procedurze zgodnego z prawem przejęcia umowy najmu. Nie jesteśmy agencją pośrednictwa i nie pobieramy prowizji maklerskich. Ogłoszenie jest bezpłatne dla zdającego najem; nowy najemca uiszcza opłatę 49 zł za potwierdzenie rezerwacji dopiero po zgodzie właściciela.',
+    footerLegalNotice: 'Relok8 łączy najemców i właścicieli. Płatności nie są obecnie aktywne. Kwota 49 zł widoczna w planach produktu jest ceną proponowaną i nie jest obecnie należna za pośrednictwem Relok8.',
     allRightsReserved: 'Wszelkie prawa zastrzeżone.',
 
     // Cookie Banner

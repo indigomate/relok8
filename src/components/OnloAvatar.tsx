@@ -72,7 +72,6 @@ export const OnloAvatar: React.FC<OnloAvatarProps> = ({
   const bubbleFill = isMono ? 'none' : '#0b101d';
   const dotColor = isMono ? 'currentColor' : '#a5b4fc';
   const mouthColor = isMono ? 'currentColor' : '#ff6454';
-  const sparkleColor = isMono ? 'currentColor' : '#ff8a7a';
   const zColor = isMono ? 'currentColor' : '#c7d2fe';
 
   const renderFaces = () => {
@@ -158,18 +157,6 @@ export const OnloAvatar: React.FC<OnloAvatarProps> = ({
               strokeWidth="4"
               strokeLinecap="round"
               fill="none"
-            />
-            {/* Sparkle 1 (top right) */}
-            <path
-              d="M 75 24 L 76.5 27.5 L 80 29 L 76.5 30.5 L 75 34 L 73.5 30.5 L 70 29 L 73.5 27.5 Z"
-              fill={sparkleColor}
-              className="onlo-anim-sparkle-1"
-            />
-            {/* Sparkle 2 (mid left) */}
-            <path
-              d="M 23 31 L 24.2 33.5 L 27 34.5 L 24.2 35.5 L 23 38 L 21.8 35.5 L 19 34.5 L 21.8 33.5 Z"
-              fill="#c7d2fe"
-              className="onlo-anim-sparkle-2"
             />
           </g>
         );
