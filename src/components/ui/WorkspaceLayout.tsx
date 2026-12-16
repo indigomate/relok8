@@ -99,10 +99,10 @@ export function WorkspaceLayout({
 
   return (
     <main className={classNames('r8-motion-page flex-1 bg-[var(--color-bg)] text-[var(--color-text)] pb-24', className)}>
-      <div className={classNames('mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6', widthClass)}>
+      <div className={classNames('mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6', widthClass)}>
         {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
 
-        <Surface as="header" padding="lg" elevation="xs" className="space-y-4">
+        <Surface as="header" padding="lg" elevation="xs" className="space-y-4 bg-white/90 backdrop-blur-xl">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
