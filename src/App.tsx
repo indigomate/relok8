@@ -1257,8 +1257,6 @@ function Relok8App() {
             </section>
           )}
 
-          <RentalLifecycleRail locale={locale} activeStage="discover" />
-
           {!activeCityConfig && (
             <nav aria-labelledby="browse-cities-title" className="r8-home-cities">
               <h2 id="browse-cities-title">{locale === 'pl' ? 'Oferty według miasta' : 'Browse by city'}</h2>
