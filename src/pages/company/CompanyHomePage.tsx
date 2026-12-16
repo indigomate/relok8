@@ -20,7 +20,7 @@ import { companyPath, domainPath } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { PLATFORM_MODULES } from '../../data/companyContent';
 import { ReadinessBadge } from '../../components/company/CompanyVisuals';
-import { CompanyJourneyDock } from '../../components/company/CompanyJourneyDock';
+import { RentalLifecycleRail } from '../../components/RentalLifecycleRail';
 
 interface PageProps {
   locale: 'en' | 'pl';
@@ -252,7 +252,7 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
       </section>
 
       <section className="bg-white px-4 py-5 sm:px-6 sm:py-7" aria-label={pl ? 'Przegląd modelu biznesowego Relok8' : 'Relok8 business model overview'}>
-        <CompanyJourneyDock locale={locale} />
+        <div className="mx-auto max-w-7xl"><RentalLifecycleRail locale={locale} /></div>
       </section>
 
       {/* 2. THE BIGGER PROBLEM */}
