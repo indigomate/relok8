@@ -9,10 +9,10 @@ const stageIcons = [Search, MessagesSquare, Home, Layers] as const;
 export function RentalLifecycleRail({ locale = 'en', activeStage }: { locale?: SupportedLocale; activeStage?: LifecycleStage }) {
   const pl = locale === 'pl';
   const stages = [
-    { id: 'discover' as const, domain: 'relok8.online', title: pl ? 'Znajdź i zapisz' : 'Find & save', description: pl ? 'Szukaj ofert i porównuj szczegóły.' : 'Search homes and compare the details.', href: domainPath('online', pl ? 'pl' : 'en') },
+    { id: 'discover' as const, domain: 'relok8.online', title: pl ? 'Znajdź i zapisz' : 'Find & save', description: pl ? 'Szukaj mieszkań i porównuj szczegóły.' : 'Search homes and compare the details.', href: domainPath('online', pl ? 'pl' : 'en') },
     { id: 'coordinate' as const, domain: 'relok8.online', title: pl ? 'Ustal i przekaż' : 'Agree & hand over', description: pl ? 'Rozmawiaj i śledź kolejne kroki.' : 'Message and follow the next steps.', href: pl ? '/pl/how-it-works' : '/how-it-works' },
-    { id: 'operate' as const, domain: 'relok8.io', title: pl ? 'Prowadź najem' : 'Manage the tenancy', description: pl ? 'Zarządzaj lokalem i sprawami najmu.' : 'Manage the home and tenancy records.', href: domainPath('io', pl ? 'pl' : 'en') },
-    { id: 'preserve' as const, domain: 'relok8.tech', title: pl ? 'Zachowaj historię' : 'Carry home history', description: pl ? 'Poznaj trwałe Property DNA.' : 'See how Property DNA carries forward.', href: companyPath('/platform/property-dna', pl ? 'pl' : 'en') },
+    { id: 'operate' as const, domain: 'relok8.io', title: pl ? 'Prowadź najem' : 'Manage the tenancy', description: pl ? 'Po znalezieniu mieszkania przejdź do swojego systemu najmu.' : 'After placement, continue in your Relok8 OS workspace.', href: domainPath('io', pl ? 'pl' : 'en') },
+    { id: 'preserve' as const, domain: 'relok8.tech', title: pl ? 'Zachowaj historię' : 'Carry home history', description: pl ? 'Trwała historia nieruchomości dzięki Property DNA.' : 'Property DNA carries property history forward.', href: companyPath('/platform/property-dna', pl ? 'pl' : 'en') },
   ];
 
   return (
