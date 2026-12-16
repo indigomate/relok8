@@ -348,28 +348,41 @@ body:has(.company-site) .onlo-launcher [class*="bg-emerald-400"] { border-color:
 }
 .company-agent-stage {
   z-index: 2;
-  background: linear-gradient(145deg, rgb(17 24 39 / 91%), rgb(29 33 67 / 88%));
+  background: linear-gradient(145deg, rgb(17 24 39 / 74%), rgb(29 33 67 / 60%));
   box-shadow: 0 24px 58px rgb(17 24 39 / 19%), inset 0 1px 0 rgb(255 255 255 / 16%);
   backdrop-filter: blur(18px);
 }
-.company-agent-stage > .company-stage-video {
+.company-home-hero > .company-hero-background {
   position: absolute;
   z-index: 0;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: .62;
+  object-position: center 54%;
 }
-.company-agent-stage::after {
+.company-home-hero::after {
   position: absolute;
-  z-index: 0;
+  z-index: 1;
   inset: 0;
   content: "";
   pointer-events: none;
-  background: linear-gradient(110deg, rgb(17 24 39 / 64%), rgb(17 24 39 / 24%) 78%);
+  background:
+    linear-gradient(90deg, rgb(10 13 26 / 83%) 0%, rgb(10 13 26 / 67%) 46%, rgb(10 13 26 / 35%) 100%),
+    linear-gradient(0deg, rgb(10 13 26 / 42%), transparent 48%);
 }
-.company-agent-stage > :not(.company-stage-video) { z-index: 1; }
+.company-home-hero {
+  isolation: isolate;
+  overflow: hidden !important;
+  background: #111827 !important;
+}
+.company-home-inner h1,
+.company-home-inner h1 span { color: #fff !important; }
+.company-home-inner p { color: #e2e8f0 !important; }
+.company-home-hero > .company-home-inner,
+.company-home-hero > .company-agent-stage,
+.company-home-hero > div:last-child { position: relative; z-index: 2; }
+.company-stage-topline { justify-content: flex-end; }
 .company-subpage-hero {
   background:
     radial-gradient(ellipse at 88% 10%, rgb(99 102 241 / 8%), transparent 34%),
@@ -447,7 +460,7 @@ body:has(.company-site) .onlo-launcher {
   .company-module-card { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .company-stage-video { display: none !important; }
+  .company-hero-background { display: none !important; }
 }
 @media (hover: none) {
   .company-site main article:hover { transform: none; }
