@@ -268,7 +268,15 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
           /* Stepped Intake Form */
           <form ref={formRef} onSubmit={handleSubmit} className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-8 space-y-6 sm:space-y-8 shadow-xs">
             
-            <p role="status" className="text-xs text-slate-500">{draftStatus} {locale==='pl'?'Korzystaj z zaufanego urządzenia.':'Use a trusted device.'}</p>
+            <div className="r8-list-progress" aria-label={locale === 'pl' ? 'Postęp tworzenia ogłoszenia' : 'Listing progress'}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-bold text-slate-900" aria-live="polite">{locale === 'pl' ? `Krok ${step} z 4` : `Step ${step} of 4`}</p>
+                <p role="status" className="text-xs text-slate-500">{draftStatus || (draftReady ? (locale === 'pl' ? 'Szkic zapisuje się na tym urządzeniu.' : 'Your draft is saved on this device.') : (locale === 'pl' ? 'Wczytywanie szkicu…' : 'Restoring your draft…'))}</p>
+              </div>
+              <div className="r8-list-progress-track" role="progressbar" aria-label={locale === 'pl' ? 'Postęp' : 'Progress'} aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-valuetext={locale === 'pl' ? `Krok ${step} z 4` : `Step ${step} of 4`}>
+                <span style={{ width: `${step * 25}%` }} />
+              </div>
+            </div>
             {photoError && <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">{photoError}</p>}
             {/* Step Indicators */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -282,6 +290,8 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   key={item.s}
                   type="button"
                   onClick={() => goToStep(item.s)}
+                  aria-current={step === item.s ? 'step' : undefined}
+                  aria-label={locale === 'pl' ? `Krok ${item.s} z 4: ${item.label}` : `Step ${item.s} of 4: ${item.label}`}
                   className={`flex items-center gap-2 text-xs font-bold cursor-pointer transition-colors ${
                     step === item.s
                       ? 'text-indigo-600'
@@ -745,3 +755,4 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
     </div>
   );
 };
+

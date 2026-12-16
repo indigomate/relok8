@@ -16,6 +16,7 @@ import { OnloAvatar } from '../components/OnloAvatar';
 import { useConvex } from '../lib/convex/client';
 import { Button, Dialog, FormField, StatusMessage, Textarea } from '../components/ui';
 import { formatSchoolDistance } from '../utils/schoolDistance';
+import { JourneyRoadmap } from '../components/JourneyRoadmap';
 
 interface ListingDetailPageProps {
   openComposer?: boolean;
@@ -358,6 +359,8 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
           </div>
         </div>
 
+        <JourneyRoadmap locale={locale} activeStep={0} compact heading={locale === 'pl' ? 'Co dalej?' : 'What happens next?'} />
+
         <ReportListing listingId={listing.id} locale={locale} onRequireLogin={onRequireLogin}/>
         <div className="border-t border-slate-100 my-4" />
 
@@ -591,4 +594,5 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
     </div>
   );
 };
+
 

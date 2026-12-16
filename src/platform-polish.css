@@ -188,3 +188,82 @@
   .r8-motion-app .r8-home-hero { overflow: visible; }
   .r8-motion-app .r8-home-search [id^="search-dropdown-"] { max-height: 55vh; }
 }
+
+/* A guided path stays short, clear and usable at every screen size. */
+.r8-journey-page { background: radial-gradient(ellipse at 86% 0%, #edf1ff 0, transparent 34rem), #f8fafc; }
+.r8-journey-selector, .r8-journey-workspace, .r8-journey-boundary {
+  border: 1px solid #e3e8f2;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 16px 42px rgb(22 34 64 / 6%), inset 0 1px 0 #fff;
+}
+.r8-journey-selector { padding: clamp(16px, 3vw, 24px); }
+.r8-journey-workspace { padding: clamp(16px, 3vw, 28px); }
+.r8-journey-progress-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.r8-journey-progress-track, .r8-list-progress-track { height: 7px; overflow: hidden; border-radius: 999px; background: #e9edf6; }
+.r8-journey-progress-track { margin: 18px 0 22px; }
+.r8-journey-progress-track > span, .r8-list-progress-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4f46e5, #7c6df2 72%, #a78bfa); transition: width 420ms cubic-bezier(.2,.75,.25,1); }
+.r8-journey-choice { display: flex; min-height: 72px; align-items: center; gap: 12px; border: 1px solid #e3e8f2; border-radius: 16px; padding: 12px 14px; background: #fff; color: #172033; text-align: left; transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+.r8-journey-choice:hover { transform: translateY(-2px); border-color: #b7c1ed; box-shadow: 0 8px 20px rgb(30 41 59 / 7%); }
+.r8-journey-choice.is-selected { border-color: #7772e8; background: linear-gradient(135deg, #f3f4ff, #fff); box-shadow: inset 0 0 0 1px rgb(79 70 229 / 14%), 0 7px 20px rgb(79 70 229 / 9%); }
+.r8-journey-choice-icon, .r8-journey-detail-icon, .r8-journey-boundary-icon { display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #e2e7fa; border-radius: 13px; background: #f0f2ff; color: #4f46e5; }
+.r8-journey-choice-icon { width: 38px; height: 38px; }
+.r8-journey-step-list { display: grid; align-content: start; gap: 8px; padding: 0; list-style: none; }
+.r8-journey-step { display: flex; width: 100%; min-height: 68px; align-items: center; gap: 12px; border: 1px solid transparent; border-radius: 15px; padding: 11px 12px; color: #172033; text-align: left; transition: background 180ms ease, border-color 180ms ease, transform 180ms ease; }
+.r8-journey-step:hover { transform: translateX(2px); background: #f8f9ff; }
+.r8-journey-step.is-current { border-color: #d7dcfb; background: #f2f3ff; box-shadow: inset 3px 0 0 #5b55db; }
+.r8-journey-step-number { display: grid; flex: 0 0 auto; width: 30px; height: 30px; place-items: center; border: 1px solid #dfe4ed; border-radius: 50%; background: #fff; color: #475569; font-size: 13px; font-weight: 800; }
+.r8-journey-step.is-current .r8-journey-step-number { border-color: #514bd3; background: #514bd3; color: #fff; box-shadow: 0 4px 12px rgb(79 70 229 / 24%); }
+.r8-journey-step.is-passed .r8-journey-step-number { border-color: #cce8de; background: #eaf8f1; color: #16835d; }
+.r8-journey-step-detail { display: flex; min-height: 330px; flex-direction: column; border: 1px solid #e7eaf3; border-radius: 20px; padding: clamp(18px, 3vw, 26px); background: linear-gradient(145deg, #fff 0%, #fbfbff 100%); }
+.r8-journey-detail-icon { width: 48px; height: 48px; margin-bottom: 18px; border-radius: 16px; }
+.r8-journey-cue { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; border: 1px solid #e4e9f4; border-radius: 14px; padding: 12px; background: #f8fafc; color: #475569; font-size: 12px; line-height: 1.55; }
+.r8-journey-cue svg { flex: 0 0 auto; margin-top: 1px; color: #5b55db; }
+.r8-journey-back { min-height: 44px; border-radius: 12px; padding: 10px 13px; color: #475569; font-size: 13px; font-weight: 700; }
+.r8-journey-back:not(:disabled):hover { background: #f1f3f8; }
+.r8-journey-next { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 9px; border: 1px solid #4f46e5; border-radius: 13px; padding: 10px 16px; background: linear-gradient(135deg, #5b55db, #4f46e5); color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 9px 22px rgb(79 70 229 / 20%), inset 0 1px 0 rgb(255 255 255 / 22%); transition: transform 180ms ease, box-shadow 180ms ease; }
+.r8-journey-next:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgb(79 70 229 / 25%), inset 0 1px 0 rgb(255 255 255 / 22%); }
+.r8-journey-boundary { display: flex; align-items: flex-start; gap: 13px; border-radius: 18px; padding: 16px 18px; }
+.r8-journey-boundary-icon { width: 36px; height: 36px; border-radius: 12px; }
+.r8-roadmap { border: 1px solid #e3e8f2; border-radius: 20px; padding: 20px; background: linear-gradient(145deg, #fff, #f9faff); }
+.r8-roadmap-heading { margin: 0 0 15px; color: #172033; font-size: 15px; font-weight: 800; }
+.r8-roadmap-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.r8-roadmap-list > li { position: relative; display: flex; min-width: 0; align-items: center; gap: 10px; border: 1px solid #e5e9f1; border-radius: 15px; padding: 12px; background: #fff; }
+.r8-roadmap-list > li.is-active { border-color: #a7adeb; background: #f2f3ff; box-shadow: inset 0 0 0 1px rgb(79 70 229 / 9%); }
+.r8-roadmap-list > li.is-past .r8-roadmap-marker { border-color: #c9e8dc; background: #eaf8f1; color: #16835d; }
+.r8-roadmap-marker { display: grid; flex: 0 0 auto; width: 32px; height: 32px; place-items: center; border: 1px solid #e0e5ef; border-radius: 11px; background: #f8fafc; color: #64748b; }
+.r8-roadmap-list > li.is-active .r8-roadmap-marker { border-color: #d8dafa; background: #fff; color: #4f46e5; }
+.r8-roadmap-copy { display: grid; min-width: 0; gap: 3px; }
+.r8-roadmap-copy strong { color: #1e293b; font-size: 12px; line-height: 1.3; }
+.r8-roadmap-copy small { color: #64748b; font-size: 10px; line-height: 1.35; }
+.r8-roadmap.is-compact { padding: 0; border: 0; background: transparent; }
+.r8-roadmap.is-compact .r8-roadmap-list { gap: 8px; }
+.r8-roadmap.is-compact .r8-roadmap-list > li { padding: 10px; }
+.r8-list-progress { display: grid; gap: 9px; }
+
+/* Progressive scroll reveals are activated only when motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  .r8-motion-app [data-r8-reveal="pending"] { opacity: 0; transform: translate3d(0, 18px, 0) scale(.99); filter: blur(1.2px); transition: opacity 520ms cubic-bezier(.2,.75,.25,1), transform 520ms cubic-bezier(.2,.75,.25,1), filter 520ms ease; transition-delay: var(--r8-reveal-delay, 0ms); }
+  .r8-motion-app [data-r8-reveal="visible"] { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+  .r8-journey-step-detail { animation: r8-guide-step-in 320ms cubic-bezier(.2,.75,.25,1) both; }
+  .r8-roadmap-list > li { transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease; }
+  .r8-roadmap-list > li.is-active { transform: translateY(-2px); }
+  .r8-journey-progress-track > span { transition: width 420ms cubic-bezier(.2,.75,.25,1); }
+  @media (hover: hover) and (pointer: fine) { .r8-roadmap-list > li:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgb(30 41 59 / 7%); } }
+}
+@keyframes r8-guide-step-in { from { opacity: .6; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .r8-motion-app [data-r8-reveal="pending"], .r8-motion-app [data-r8-reveal="visible"] { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+  .r8-journey-step-detail { animation: none !important; }
+  .r8-journey-choice, .r8-journey-step, .r8-journey-next, .r8-roadmap-list > li, .r8-journey-progress-track > span { transition: none !important; transform: none !important; }
+}
+
+@media (max-width: 760px) {
+  .r8-journey-progress-head { align-items: center; }
+  .r8-journey-step-detail { min-height: 300px; }
+  .r8-roadmap-list { grid-template-columns: 1fr; gap: 8px; }
+  .r8-roadmap-list > li { min-height: 60px; }
+  .r8-roadmap-list > li::after { position: absolute; top: 100%; left: 26px; width: 1px; height: 9px; background: #dce2ed; content: ''; }
+  .r8-roadmap-list > li:last-child::after { display: none; }
+}
+

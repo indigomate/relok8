@@ -16,6 +16,8 @@ import { DepartingTenantBanner } from './components/DepartingTenantBanner';
 import { ListingGridSkeleton } from './components/ListingCardSkeleton';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { JourneyRoadmap } from './components/JourneyRoadmap';
+import { useScrollReveal } from './hooks/useScrollReveal';
 
 // Modals & Pages
 import { CesjaGeneratorModal } from './components/CesjaGeneratorModal';
@@ -101,6 +103,7 @@ function Relok8App() {
   const [currentRoute, setCurrentRoute] = useState<ParsedRoute>(() =>
     parseRoute(window.location.pathname, window.location.hash, window.location.search)
   );
+  useScrollReveal();
 
   const [locale, setLocale] = useState<SupportedLocale>(() => {
     const route = parseRoute(window.location.pathname, window.location.hash, window.location.search);
@@ -1411,22 +1414,14 @@ function Relok8App() {
           {/* How It Works Section (§1 principles: Housing First, placed after rooms) */}
           <section id="how-it-works-section" className="r8-home-process">
             <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-indigo-700">{locale === 'pl' ? 'Cztery jasne etapy' : 'Four clear steps'}</p>
               <h2 className="r8-section-title">{strings.howItWorksTitle}</h2>
-              <p>{strings.howItWorksSub}</p>
+              <p>{locale === 'pl' ? 'Zobacz, kto działa na każdym etapie i co wydarzy się dalej.' : 'Know who acts at each stage and what comes next.'}</p>
             </div>
-
-            <ol className="grid gap-6 md:grid-cols-3">
-              {[
-                { title: strings.step1Title, description: strings.step1Desc },
-                { title: strings.step2Title, description: strings.step2Desc },
-                { title: strings.step3Title, description: strings.step3Desc }
-              ].map((step) => (
-                <li key={step.title} className="r8-home-step space-y-2">
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                </li>
-              ))}
-            </ol>
+            <JourneyRoadmap locale={locale} activeStep={0} compact />
+            <button type="button" onClick={() => navigateTo(locale === 'pl' ? '/pl/how-it-works' : '/how-it-works')} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-bold text-indigo-800 transition hover:border-indigo-400 hover:bg-indigo-50">
+              {locale === 'pl' ? 'Przejdź do przewodnika krok po kroku' : 'Open the step-by-step guide'} <ArrowRight size={16} aria-hidden="true" />
+            </button>
           </section>
 
           {/* Leaving Early Banner */}
@@ -1561,3 +1556,4 @@ export default function App() {
     </ConvexProvider>
   );
 }
+
