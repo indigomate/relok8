@@ -3,7 +3,7 @@ import { ENABLED_CITIES } from '../data/cities';
 import { SupportedLocale } from '../utils/formatters';
 import { t } from '../utils/translations';
 import { navigateTo, navigateToCity } from '../utils/router';
-import { corporateDestination } from '../utils/domains';
+import { corporateDestination, domainPath } from '../utils/domains';
 
 interface FooterProps {
   onOpenReportListing?: () => void;
@@ -19,6 +19,7 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
   const companyDest = corporateDestination('', locale === 'pl' ? 'pl' : 'en');
+  const osHref = domainPath('io', locale === 'pl' ? 'pl' : 'en');
 
   const handleLink = (path: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -212,6 +213,18 @@ export const Footer: React.FC<FooterProps> = ({
                   className="text-slate-600 hover:text-indigo-600 transition-colors flex items-center min-h-11 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
                   {locale === 'pl' ? 'Firma i wizja' : 'Company & vision'}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={osHref}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateTo(osHref);
+                  }}
+                  className="text-slate-600 hover:text-indigo-600 transition-colors flex items-center min-h-11 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                >
+                  {locale === 'pl' ? 'Otwórz Relok8 OS' : 'Open Relok8 OS'}
                 </a>
               </li>
               <li>
