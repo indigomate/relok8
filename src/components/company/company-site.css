@@ -732,3 +732,22 @@ body:has(.company-site) .onlo-company-mode .onlo-launcher {
   .company-dna-tenancies > div { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; padding: 13px; }
   .company-dna-tenancies small { grid-column: 2; }
 }
+
+
+/* Restore a true single-column reading flow on phones; keep preview cards inside the viewport. */
+@media (max-width: 640px) {
+  .company-product-story-grid,
+  .company-product-story-reverse,
+  .company-memory-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 30px !important; }
+  .company-product-story-reverse .company-product-copy { order: 0; }
+  .company-product-story-reverse .company-story-visual { order: 1; }
+  .company-product-copy { width: 100%; max-width: none; min-width: 0; }
+  .company-product-copy h2 { font-size: clamp(32px, 9vw, 42px); overflow-wrap: anywhere; }
+  .company-story-visual,
+  .company-preview-frame,
+  .company-preview-frame > * { width: 100%; min-width: 0; max-width: 100%; }
+  .company-listing-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .company-listing-preview > * { min-width: 0; }
+  .company-listing-preview strong { overflow-wrap: anywhere; }
+  .company-listing-preview button { grid-column: 1 / -1; }
+}
