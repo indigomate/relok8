@@ -1534,6 +1534,8 @@ function Relok8App() {
       {!landlordShell && !workspaceLoading && shouldShowGlobalOnlo(currentRoute.type) && !activeCardAIChat && (
         <OnloGlobalWidget
           compactMobile
+          companyMode={companyRoute}
+          autoOpenOnScroll={companyRoute}
           locale={locale}
           isOpen={isGlobalOnloOpen}
           isAuthenticated={isBackendAuthenticated}
