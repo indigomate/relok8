@@ -98,14 +98,14 @@ export const CompanyPaymentsPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale 
 
           <div className="flex flex-wrap gap-3">
             <a
-              href={companyPath('/technology', locale)}
+              href={companyPath('/platform', locale)}
               onClick={(e) => {
                 e.preventDefault();
-                navigateTo(companyPath('/technology', locale));
+                navigateTo(companyPath('/platform', locale));
               }}
               className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-semibold"
             >
-              <span>{pl ? 'Zobacz technologię i architekturę' : 'Explore Technology & Trust'}</span>
+              <span>{pl ? 'Poznaj platformę' : 'Explore the platform'}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>

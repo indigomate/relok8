@@ -9,7 +9,6 @@ export type CompanySubpath =
   | '/platform/landlord-os'
   | '/platform/onlo'
   | '/platform/payments'
-  | '/technology'
   | '/about'
   | '/contact';
 

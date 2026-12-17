@@ -9,7 +9,6 @@ import { CompanyTenantOsPage } from './CompanyTenantOsPage';
 import { CompanyLandlordOsPage } from './CompanyLandlordOsPage';
 import { CompanyOnloPage } from './CompanyOnloPage';
 import { CompanyPaymentsPage } from './CompanyPaymentsPage';
-import { CompanyTechnologyPage } from './CompanyTechnologyPage';
 import { CompanyAboutPage } from './CompanyAboutPage';
 import { CompanyContactPage } from './CompanyContactPage';
 
@@ -40,8 +39,6 @@ export const CompanySite: React.FC<CompanySiteProps> = ({
         return <CompanyOnloPage locale={locale} />;
       case 'company-payments':
         return <CompanyPaymentsPage locale={locale} />;
-      case 'company-technology':
-        return <CompanyTechnologyPage locale={locale} />;
       case 'company-about':
         return <CompanyAboutPage locale={locale} />;
       case 'company-contact':

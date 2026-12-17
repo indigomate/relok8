@@ -13,7 +13,6 @@ export type RouteType =
   | 'company-landlord-os'
   | 'company-onlo'
   | 'company-payments'
-  | 'company-technology'
   | 'company-about'
   | 'company-contact'
   | 'city'
@@ -147,7 +146,8 @@ export function parseRoute(
       if (sub2 === 'payments') return 'company-payments';
       return 'company-platform';
     }
-    if (sub1 === 'technology') return 'company-technology';
+    // Keep old links working, but retire the standalone Technology page.
+    if (sub1 === 'technology') return 'company-platform';
     if (sub1 === 'about') return 'company-about';
     if (sub1 === 'contact') return 'company-contact';
     return null;

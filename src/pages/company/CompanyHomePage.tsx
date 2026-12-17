@@ -286,14 +286,14 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
                 </p>
               </div>
               <a
-                href={companyPath('/technology', locale)}
+                href={companyPath('/platform', locale)}
                 onClick={(e) => {
                   e.preventDefault();
-                  navigateTo(companyPath('/technology', locale));
+                  navigateTo(companyPath('/platform', locale));
                 }}
                 className="inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:text-indigo-900"
               >
-                <span>{pl ? 'Technologia i portal API' : 'Explore technology & APIs'}</span>
+                <span>{pl ? 'Poznaj platformę' : 'Explore the platform'}</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>

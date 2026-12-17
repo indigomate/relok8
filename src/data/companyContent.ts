@@ -128,17 +128,6 @@ export const COMPANY_SEO: Record<string, CompanySeoEntry> = {
     breadcrumbEn: 'Relok8 Pay',
     breadcrumbPl: 'Relok8 Pay',
   },
-  'company-technology': {
-    subpath: '/technology',
-    titleEn: 'Technology & Trust Architecture — Privacy, Access Control & APIs | Relok8',
-    titlePl: 'Technologia i zaufanie — Prywatność, uprawnienia i API | Relok8',
-    descEn:
-      'Built on real-time relational schemas, role-bound access control, append-only audit trails, bilingual translation, and public REST + webhook APIs.',
-    descPl:
-      'Oparte na relacyjnych schematach czasu rzeczywistego, kontroli dostępu, dzienniku audytu i publicznym API z webhookami.',
-    breadcrumbEn: 'Technology',
-    breadcrumbPl: 'Technologia',
-  },
   'company-about': {
     subpath: '/about',
     titleEn: 'About Relok8 — Built in Poland for Connected Housing Operations | relok8.tech',

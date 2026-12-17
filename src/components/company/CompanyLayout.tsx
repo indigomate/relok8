@@ -159,19 +159,19 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   id={platformMenuId}
                   role="menu"
                   aria-label={pl ? 'Moduły platformy Relok8' : 'Relok8 platform modules'}
-                  className="absolute left-0 top-full mt-2 w-80 rounded-2xl bg-[#111827] border border-slate-700 shadow-[0_24px_48px_rgba(0,0,0,0.45)] p-2 z-50 text-left"
+                  className="company-platform-menu absolute left-0 top-full mt-3 w-[min(22rem,calc(100vw-24px))] rounded-2xl p-2.5 z-50 text-left"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => goCompany('/platform')}
-                    className="w-full text-left rounded-xl p-3 hover:bg-white/5 transition-colors flex items-center justify-between gap-2 border-b border-slate-800 mb-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                    className="company-platform-menu-overview w-full text-left rounded-xl p-3 transition-colors flex items-center justify-between gap-2 mb-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   >
                     <div>
-                      <span className="block text-sm font-semibold text-white">
+                      <span className="block text-sm font-semibold">
                         {pl ? 'Przegląd platformy' : 'Platform architecture'}
                       </span>
-                      <span className="block text-xs text-slate-400">
+                      <span className="block text-xs">
                         {pl ? 'Pięć połączonych warstw systemu' : 'Five connected layers across the lifecycle'}
                       </span>
                     </div>
@@ -184,17 +184,18 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                       type="button"
                       role="menuitem"
                       onClick={() => goCompany(mod.subpath)}
-                      className={`w-full text-left rounded-xl px-3 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-                        activeRoute === mod.route ? 'bg-indigo-500/20' : 'hover:bg-white/5'
+                      aria-current={activeRoute === mod.route ? 'page' : undefined}
+                      className={`company-platform-menu-item w-full text-left rounded-xl px-3 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                        activeRoute === mod.route ? 'is-current' : ''
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-white">
+                        <span className="text-sm font-medium">
                           {pl ? mod.namePl : mod.nameEn}
                         </span>
-                        <span className="text-[10px] font-mono text-indigo-300">{mod.domainTag}</span>
+                        <span className="company-platform-domain text-[10px] font-mono">{mod.domainTag}</span>
                       </div>
-                      <span className="block text-xs text-slate-400 line-clamp-1 mt-0.5">
+                      <span className="company-platform-summary block text-xs line-clamp-2 mt-0.5">
                         {pl ? mod.summaryPl : mod.summaryEn}
                       </span>
                     </button>
@@ -202,15 +203,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 </div>
               )}
             </div>
-
-            <button
-              type="button"
-              onClick={() => goCompany('/technology')}
-              aria-current={activeRoute === 'company-technology' ? 'page' : undefined}
-              className={navLinkClass(activeRoute === 'company-technology')}
-            >
-              {pl ? 'Technologia' : 'Technology'}
-            </button>
 
             <button
               type="button"
@@ -301,7 +293,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   label: `  · ${pl ? m.namePl : m.nameEn}`,
                   subpath: m.subpath,
                 })),
-                { label: pl ? 'Technologia' : 'Technology', subpath: '/technology' as CompanySubpath },
                 { label: pl ? 'O nas' : 'About', subpath: '/about' as CompanySubpath },
                 { label: pl ? 'Kontakt' : 'Contact', subpath: '/contact' as CompanySubpath },
               ].map((item) => (
@@ -391,7 +382,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 {[
                   { label: pl ? 'Strona główna' : 'Company home', subpath: '' as CompanySubpath },
                   { label: pl ? 'Wizja' : 'Vision', subpath: '/vision' as CompanySubpath },
-                  { label: pl ? 'Technologia' : 'Technology & trust', subpath: '/technology' as CompanySubpath },
                   { label: pl ? 'O nas' : 'About Relok8', subpath: '/about' as CompanySubpath },
                   { label: pl ? 'Kontakt' : 'Contact', subpath: '/contact' as CompanySubpath },
                 ].map((link) => (
