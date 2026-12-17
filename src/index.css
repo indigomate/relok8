@@ -1023,3 +1023,22 @@ video.r8-home-photo { display: block; background: #dbeafe; }
 .onlo-chat-note { margin: 8px 3px 0; color: #94a3b8; font-size: 10px; line-height: 1.45; text-align: center; }
 .onlo-chat-feedback { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 9px; color: #64748b; cursor: pointer; transition: background-color 140ms ease, color 140ms ease; }
 .onlo-chat-feedback:hover { background: #eef0ff; color: #4f46e5; }
+
+/* Small-screen layout guardrails and keyboard-safe chat sheets. */
+html, body { min-width:320px; }
+#root { width:100%; min-height:100vh; min-height:100dvh; overflow-x:clip; }
+img, video { max-width:100%; }
+.onlo-overlay { overscroll-behavior:contain; }
+.onlo-chat-thread { min-height:0; flex:1 1 0%; }
+.onlo-message-entry { min-width:0; }
+.onlo-chat-bubble { max-width:100%; overflow-wrap:anywhere; text-wrap:pretty; }
+@media (max-width:639px) {
+  .onlo-overlay { padding:0 !important; }
+  .onlo-panel { width:100% !important; height:min(94dvh,840px) !important; max-height:100dvh !important; margin:0; border-radius:24px 24px 0 0 !important; border-bottom:0 !important; }
+  .onlo-chat-header { min-height:72px; gap:8px; padding:10px 12px; }
+  .onlo-chat-tool { width:40px; height:40px; flex:0 0 40px; }
+  .onlo-chat-thread { padding:14px 12px !important; }
+  .onlo-chat-bubble { font-size:15px; line-height:1.6; }
+  .onlo-chat-composer-wrap { padding:10px 12px max(12px,env(safe-area-inset-bottom)); }
+  .onlo-chat-input { min-height:40px; max-height:96px; font-size:16px; }
+}

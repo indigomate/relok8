@@ -4,7 +4,6 @@ import { resolveDomainFromHost } from './domains';
 export type RouteType =
   | 'home'
   | 'os'
-  | 'developers'
   | 'company'
   | 'company-vision'
   | 'company-platform'
@@ -163,12 +162,12 @@ export function parseRoute(
     if (matched) return { type: matched, locale, path: pathname, searchParams };
   }
 
-  // Relok8 OS (relok8.io) and Developer Ecosystem (relok8.tech) path routes
+  // Relok8 OS (relok8.io) routes
   if (first === 'os' || first === 'io') {
     return { type: 'os', locale, path: pathname, searchParams };
   }
   if (first === 'developers' || first === 'developer' || first === 'tech' || first === 'api-docs') {
-    return { type: 'developers', locale, path: pathname, searchParams };
+    return { type: 'company-platform', locale, path: pathname, searchParams };
   }
 
   // Authentication deep links (/sign-up, /sign-in, /login, /register)

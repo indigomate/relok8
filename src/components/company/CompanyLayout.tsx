@@ -76,7 +76,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
 
   const marketplaceHome = locale === 'pl' ? '/pl' : '/';
   const osPath = domainPath('io', locale);
-  const devPath = locale === 'pl' ? '/pl/developers' : '/developers';
 
   const isPlatformRoute = activeRoute.startsWith('company-') && activeRoute.includes('platform') ||
     ['company-property-dna', 'company-tenant-os', 'company-landlord-os', 'company-onlo', 'company-payments'].includes(activeRoute);
@@ -464,18 +463,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                     {pl ? 'Otwórz Relok8 OS (relok8.io)' : 'Open Relok8 OS (relok8.io)'}
                   </a>
                 </li>
-                <li>
-                  <a
-                    href={devPath}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goExternalSite(devPath);
-                    }}
-                    className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
-                  >
-                    {pl ? 'Portal API (/developers)' : 'Developer APIs (/developers)'}
-                  </a>
-                </li>
+
                 <li>
                   <a
                     href={`${locale === 'pl' ? '/pl' : ''}/legal/privacy`}

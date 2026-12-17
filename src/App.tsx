@@ -48,7 +48,6 @@ const RewardsPage = React.lazy(() => import('./pages/RewardsPage').then(module =
 const ServicesPage = React.lazy(() => import('./pages/ServicesPage').then(module => ({ default: module.ServicesPage })));
 const EmailPreferencesPage = React.lazy(() => import('./pages/EmailPreferencesPage').then(module => ({ default: module.EmailPreferencesPage })));
 const Relok8OSPage = React.lazy(() => import('./pages/Relok8OSPage').then(module => ({ default: module.Relok8OSPage })));
-const DeveloperPortalPage = React.lazy(() => import('./pages/DeveloperPortalPage').then(module => ({ default: module.DeveloperPortalPage })));
 const CompanySite = React.lazy(() => import('./pages/company/CompanySite').then(module => ({ default: module.CompanySite })));
 import { OnloGlobalWidget } from './components/OnloGlobalWidget';
 import { PlaceErrorBoundary } from './components/PlaceErrorBoundary';
@@ -257,7 +256,7 @@ function Relok8App() {
   const landlordAccount = workspaceAccess?.landlord === true;
   const legalRoute = ['terms','privacy','cookies'].includes(currentRoute.type);
   const companyRoute = isCompanyRouteType(currentRoute.type);
-  const domainPortalRoute = currentRoute.type === 'os' || currentRoute.type === 'developers' || companyRoute;
+  const domainPortalRoute = currentRoute.type === 'os' || companyRoute;
   const landlordShell = landlordRoute || (landlordAccount && !legalRoute && !domainPortalRoute);
   const workspaceLoading = isBackendAuthenticated && workspaceAccess === undefined;
   useEffect(() => {
@@ -431,7 +430,7 @@ function Relok8App() {
     const canonicalOrigin =
       currentRoute.type === 'os'
         ? 'https://relok8.io'
-        : currentRoute.type === 'developers' || companyRoute
+        : companyRoute
         ? 'https://relok8.tech'
         : 'https://relok8.online';
     let canonicalUrl = companySeo
@@ -444,9 +443,6 @@ function Relok8App() {
     } else if (currentRoute.type === 'os') {
       pageTitle = locale === 'pl' ? 'Relok8 OS · relok8.io' : 'Relok8 Operating System · relok8.io';
       metaDesc = 'Unified Tenant OS and Landlord OS connected by persistent Property DNA, maintenance tracking, documents, and Relok8 Pay readiness.';
-    } else if (currentRoute.type === 'developers') {
-      pageTitle = locale === 'pl' ? 'Ekosystem Deweloperski i API · relok8.tech' : 'Relok8 Developer Ecosystem & API · relok8.tech';
-      metaDesc = 'Public OpenAPI 3.1 endpoints, Bearer API credentials, and HMAC-SHA256 webhooks for Relok8 housing infrastructure.';
     } else if (currentRoute.type === 'city' && currentRoute.cityName) {
       pageTitle = locale === 'pl'
         ? `Pokoje w ${currentRoute.cityName} · Bez Prowizji Agencyjnej | Relok8`
@@ -1150,13 +1146,6 @@ function Relok8App() {
             onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby otworzyć Relok8 OS.' : 'Sign in to access Relok8 OS.')}
           />
         </PlaceErrorBoundary>
-      ) : currentRoute.type === 'developers' ? (
-        <PlaceErrorBoundary pl={locale === 'pl'}>
-          <DeveloperPortalPage
-            locale={locale}
-            onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby zarządzać kluczami API.' : 'Sign in to manage API keys and webhooks.')}
-          />
-        </PlaceErrorBoundary>
       ) : companyRoute ? (
         <PlaceErrorBoundary pl={locale === 'pl'}>
           <CompanySite
@@ -1249,7 +1238,7 @@ function Relok8App() {
                 muted
                 loop
                 playsInline
-                preload="metadata"
+                preload="auto"
                 aria-label={locale === 'pl' ? 'Wizualizacja miasta i mieszkania' : 'Daytime view of the city and a home'}
               >
                 <source src="/media/relok8-marketplace-daytime.mp4" type="video/mp4" />

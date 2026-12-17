@@ -334,7 +334,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
-            className="onlo-panel w-full sm:w-[440px] h-[min(86dvh,720px)] sm:h-[min(720px,calc(100dvh-2.5rem))] bg-white rounded-t-[28px] sm:rounded-[28px] border border-slate-200/80 flex flex-col overflow-hidden font-sans"
+            className="onlo-panel w-full sm:w-[440px] h-[min(94dvh,840px)] sm:h-[min(760px,calc(100dvh-2.5rem))] bg-white rounded-t-[28px] sm:rounded-[28px] border border-slate-200/80 flex flex-col overflow-hidden font-sans"
           >
             <header className="onlo-chat-header">
               <div className="flex min-w-0 items-center gap-3">
@@ -364,7 +364,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
               </div>
             </header>
 
-            <div className="onlo-chat-thread flex-1 overflow-y-auto px-4 py-5 sm:px-5 space-y-5 overscroll-contain" aria-live="polite" aria-busy={isLoading}>
+            <div className="onlo-chat-thread min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5 space-y-5 overscroll-contain" aria-live="polite" aria-busy={isLoading}>
               {messages.map((message) => {
                 const isUser = message.sender === 'user';
                 const shouldType = !isUser && Boolean(message.animate);
@@ -381,7 +381,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
                           </time>
                         </div>
                       )}
-                      <div className={`onlo-chat-bubble whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[13px] leading-[1.65] ${isUser ? 'onlo-user-bubble rounded-br-md text-white' : 'onlo-assistant-bubble rounded-tl-md text-slate-800'}`}>
+                      <div className={`onlo-chat-bubble whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[14px] leading-[1.65] ${isUser ? 'onlo-user-bubble rounded-br-md text-white' : 'onlo-assistant-bubble rounded-tl-md text-slate-800'}`}>
                         {isUser ? message.text : (
                           <TypewriterText
                             text={message.text}

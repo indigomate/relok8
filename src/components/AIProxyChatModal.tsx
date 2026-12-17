@@ -257,7 +257,7 @@ export const AIProxyChatModal: React.FC<AIProxyChatModalProps> = ({
       {/* Bottom Sheet */}
       <div
         ref={panelRef}
-        className="onlo-panel w-full sm:w-[440px] bg-white rounded-t-[24px] sm:rounded-[24px] shadow-[0_24px_80px_rgba(15,23,42,0.28)] border border-slate-200 flex flex-col h-[82dvh] sm:h-[min(680px,calc(100dvh-3rem))] overflow-hidden"
+        className="onlo-panel w-full sm:w-[440px] bg-white rounded-t-[24px] sm:rounded-[24px] shadow-[0_24px_80px_rgba(15,23,42,0.28)] border border-slate-200 flex flex-col h-[min(92dvh,840px)] sm:h-[min(760px,calc(100dvh-3rem))] overflow-hidden"
       >
         {/* Top Drag Handle */}
         <div className="pt-2 pb-1 flex justify-center shrink-0">
@@ -298,33 +298,8 @@ export const AIProxyChatModal: React.FC<AIProxyChatModalProps> = ({
           </div>
         </div>
 
-        {/* Suggestion Chips */}
-        <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
-          {(locale === 'pl' ? [
-            'Co zawiera czynsz?',
-            'Dojazd na uczelnię',
-            'Czy jest meldunek?',
-            'Jak działa przejęcie umowy?'
-          ] : [
-            'What is in czynsz?',
-            'Commute to campus',
-            'Is meldunek allowed?',
-            'How does lease takeover work?'
-          ]).map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => handleSendPrompt(chip)}
-              disabled={isGenerating}
-              className="h-8 px-3.5 rounded-full bg-white border border-slate-200 hover:border-slate-300 active:bg-slate-100 text-[12px] font-medium text-slate-700 shrink-0 transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-
         {/* Messages Stream */}
-        <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-5 bg-white overscroll-contain" aria-live="polite" aria-busy={isGenerating}>
+        <div ref={chatContainerRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4 space-y-5 bg-white overscroll-contain" aria-live="polite" aria-busy={isGenerating}>
           {messages.map((msg, idx) => {
             const isUser = msg.sender === 'user';
             const uniqueKey = msg._id ? `${msg._id}_${idx}` : `msg_${idx}`;
@@ -371,16 +346,6 @@ export const AIProxyChatModal: React.FC<AIProxyChatModalProps> = ({
                       </div>
 
                       {revealDetails && <AnswerContextMeter locale={locale} sources={msg.sources} confidence={msg.confidence} />}
-
-                      {revealDetails && msg.suggestedActions && msg.suggestedActions.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {msg.suggestedActions.map((action) => action.prompt && (
-                            <button key={action.id} type="button" onClick={() => handleSendPrompt(action.prompt!)} disabled={isGenerating} className="min-h-8 rounded-full border border-indigo-200 bg-indigo-50 px-3 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50">
-                              {action.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
 
                       {/* Similar listings tool results rendered as structured cards */}
                       {revealDetails && isSimilarListingsQuery && (

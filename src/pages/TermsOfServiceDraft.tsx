@@ -10,7 +10,7 @@ const sections: Record<'en' | 'pl', Section[]> = {
     },
     {
       title: '2. Scope and service status',
-      body: 'Relok8 is intended to provide services through relok8.online (housing discovery, listings, saved homes, messaging and lease-transition coordination), relok8.io (tenancy and property workspaces), and relok8.tech (platform information and developer resources). Features may be unavailable, limited, in preview, or under development. Product descriptions and roadmaps are not a promise that a feature will launch by a particular date. Before launch, the operator must state which services are supplied under each contract and whether a user is acting as a consumer or for business purposes.',
+      body: 'Relok8 is intended to provide services through relok8.online (housing discovery, listings, saved homes, messaging and lease-transition coordination), relok8.io (tenancy and property workspaces), and relok8.tech (company and platform information). Features may be unavailable, limited, in preview, or under development. Product descriptions and roadmaps are not a promise that a feature will launch by a particular date. Before launch, the operator must state which services are supplied under each contract and whether a user is acting as a consumer or for business purposes.',
     },
     {
       title: '3. Accounts and lawful use',
@@ -37,8 +37,8 @@ const sections: Record<'en' | 'pl', Section[]> = {
       body: 'Relok8 checkout is currently disabled. The platform does not charge, collect, hold, transfer, or refund rent, deposits, reservation fees, or other participant funds, and does not provide escrow. Some product screens describe intended launch fees of PLN 49 once for an approved incoming tenant and PLN 49 per active tenancy month for a landlord; those displayed figures are not a request or authorization to pay through Relok8 while checkout is disabled. If paid services are introduced, the operator must first provide the contracting-party identity, total price and applicable tax, who supplies the paid service, duration, cancellation and complaint information, any statutory withdrawal information, and any recurring-payment consent. No recurring payment is authorized by these draft Terms alone.',
     },
     {
-      title: '9. Relok8 OS, Property DNA, and developer services',
-      body: 'Relok8 OS may let authorized participants organize tenancy records, maintenance requests, documents, reported payment schedules, and handover steps. Property DNA is a product design for separating persistent property information from private tenancy records; its availability and verification scope must be described accurately in the interface. A ledger entry records information and is not proof that money was paid. Online checkout, escrow, regulated payment services, and automated payouts are not enabled. API keys, webhooks, and integrations require separate developer terms and security instructions before production use.',
+      title: '9. Relok8 OS and Property DNA',
+      body: 'Relok8 OS may let authorized participants organize tenancy records, maintenance requests, documents, reported payment schedules, and handover steps. Property DNA is a product design for separating persistent property information from private tenancy records; its availability and verification scope must be described accurately in the interface. A ledger entry records information and is not proof that money was paid. Online checkout, escrow, regulated payment services, and automated payouts are not enabled.',
     },
     {
       title: '10. Prohibited activity and content notices',
@@ -68,7 +68,7 @@ const sections: Record<'en' | 'pl', Section[]> = {
     },
     {
       title: '2. Zakres i status usług',
-      body: 'Relok8 ma świadczyć usługi przez relok8.online (wyszukiwanie lokali, ogłoszenia, zapisane lokale, wiadomości i koordynacja zmian najemcy), relok8.io (przestrzenie do obsługi najmu i nieruchomości) oraz relok8.tech (informacje o platformie i zasoby dla deweloperów). Funkcje mogą być niedostępne, ograniczone, testowe lub w budowie. Opis produktu i plan rozwoju nie gwarantują uruchomienia funkcji w określonym terminie. Przed startem operator musi wskazać usługi objęte każdą umową oraz to, czy użytkownik działa jako konsument czy w związku z działalnością zawodową.',
+      body: 'Relok8 ma świadczyć usługi przez relok8.online (wyszukiwanie lokali, ogłoszenia, zapisane lokale, wiadomości i koordynacja zmian najemcy), relok8.io (przestrzenie do obsługi najmu i nieruchomości) oraz relok8.tech (informacje o firmie i platformie). Funkcje mogą być niedostępne, ograniczone, testowe lub w budowie. Opis produktu i plan rozwoju nie gwarantują uruchomienia funkcji w określonym terminie. Przed startem operator musi wskazać usługi objęte każdą umową oraz to, czy użytkownik działa jako konsument czy w związku z działalnością zawodową.',
     },
     {
       title: '3. Konto i zgodne z prawem korzystanie',
@@ -95,8 +95,8 @@ const sections: Record<'en' | 'pl', Section[]> = {
       body: 'Checkout Relok8 jest obecnie wyłączony. Platforma nie pobiera, nie przyjmuje, nie przechowuje, nie przekazuje ani nie zwraca czynszu, kaucji, opłat rezerwacyjnych ani innych środków uczestników i nie prowadzi escrow. Niektóre ekrany produktu opisują planowane opłaty startowe: jednorazowe 49 zł od zaakceptowanego nowego najemcy oraz 49 zł za każdy aktywny miesiąc najmu po stronie wynajmującego. Te kwoty nie są żądaniem ani upoważnieniem do zapłaty przez Relok8, dopóki checkout jest wyłączony. Przed uruchomieniem płatnych usług operator musi podać tożsamość strony umowy, łączną cenę i właściwe podatki, dostawcę płatnej usługi, czas trwania, zasady rezygnacji i reklamacji, informacje o ustawowym odstąpieniu, jeśli przysługuje, oraz wymaganą zgodę na płatności cykliczne. Sam projekt regulaminu nie upoważnia do płatności cyklicznej.',
     },
     {
-      title: '9. Relok8 OS, Property DNA i usługi dla deweloperów',
-      body: 'Relok8 OS może umożliwiać uprawnionym uczestnikom porządkowanie dokumentów najmu, zgłoszeń serwisowych, harmonogramów zgłoszonych opłat i etapów przekazania. Property DNA to projekt rozdzielenia trwałych informacji o nieruchomości od prywatnych danych dotyczących konkretnego najmu; dostępność i zakres weryfikacji trzeba rzetelnie opisać w interfejsie. Zapis w księdze jest zapisem informacji, a nie dowodem zapłaty. Checkout online, escrow, regulowane usługi płatnicze i automatyczne wypłaty są wyłączone. Klucze API, webhooki i integracje wymagają odrębnego regulaminu dla deweloperów i zasad bezpieczeństwa przed użyciem produkcyjnym.',
+      title: '9. Relok8 OS i Property DNA',
+      body: 'Relok8 OS może umożliwiać uprawnionym uczestnikom porządkowanie dokumentów najmu, zgłoszeń serwisowych, harmonogramów zgłoszonych opłat i etapów przekazania. Property DNA to projekt rozdzielenia trwałych informacji o nieruchomości od prywatnych danych dotyczących konkretnego najmu; dostępność i zakres weryfikacji trzeba rzetelnie opisać w interfejsie. Zapis w księdze jest zapisem informacji, a nie dowodem zapłaty. Checkout online, escrow, regulowane usługi płatnicze i automatyczne wypłaty są wyłączone.',
     },
     {
       title: '10. Zakazane działania i zgłaszanie treści',

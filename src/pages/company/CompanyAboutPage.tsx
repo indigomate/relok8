@@ -40,8 +40,8 @@ export const CompanyAboutPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) 
               </p>
               <p>
                 {pl
-                  ? 'Zamiast budować kolejną tablicę ogłoszeń, od początku projektowaliśmy głębszą infrastrukturę: marketplace przejęć (`relok8.online`) połączony ze środowiskiem operacyjnym (`relok8.io`) oraz wspólnym modelem Property DNA i otwartym API (`relok8.tech`).'
-                  : 'Rather than adding another classifieds feed, we structured Relok8 as a layered system: a bilingual discovery and transition marketplace (relok8.online), an operating workspace for ongoing tenancy life (relok8.io), and canonical Property DNA with developer infrastructure (relok8.tech).'}
+                  ? 'Zamiast budować kolejną tablicę ogłoszeń, od początku projektowaliśmy głębszą infrastrukturę: marketplace przejęć (`relok8.online`) połączony ze środowiskiem operacyjnym (`relok8.io`) oraz wspólnym modelem informacji o nieruchomości (`relok8.tech`).'
+                  : 'Rather than adding another classifieds feed, we structured Relok8 as a layered system: a bilingual discovery and transition marketplace (relok8.online), an operating workspace for ongoing tenancy life (relok8.io), and a shared property information model (relok8.tech).'}
               </p>
             </div>
 

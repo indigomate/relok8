@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Building2, Check, Copy, HelpCircle, Mail, ShieldCheck, Terminal } from 'lucide-react';
+import { ArrowRight, Building2, Check, Copy, HelpCircle, Mail, ShieldCheck } from 'lucide-react';
 import { navigateTo } from '../../utils/router';
 import { CompanySubpageHero } from '../../components/company/CompanyLayout';
 
@@ -32,8 +32,8 @@ export const CompanyContactPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }
         }
         subtitle={
           pl
-            ? 'Bezpośrednie kanały kontaktu dla właścicieli mieszkań, partnerów instytucjonalnych, deweloperów API, prasy i zapytań o prywatność.'
-            : 'Direct channels for landlords, housing operators, API integration partners, privacy inquiries, and media.'
+            ? 'Bezpośrednie kanały kontaktu dla właścicieli mieszkań, partnerów instytucjonalnych, partnerów mieszkaniowych, prasy i zapytań o prywatność.'
+            : 'Direct channels for landlords, housing operators, housing partners, privacy inquiries, and media.'
         }
       />
 
@@ -172,28 +172,7 @@ export const CompanyContactPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }
                 </span>
               </a>
 
-              <a
-                href={`${prefix}/developers`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateTo(`${prefix}/developers`);
-                }}
-                className="rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 p-6 space-y-3 transition-colors"
-              >
-                <Terminal className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-                <h3 className="text-base font-bold text-slate-900">
-                  {pl ? 'Integracje i klucze API (/developers)' : 'API & webhook portal (/developers)'}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {pl
-                    ? 'Dokumentacja OpenAPI 3.1, klucze uwierzytelniania oraz zarządzanie webhookami w czasie rzeczywistym.'
-                    : 'Generate sandbox/live API keys, inspect OpenAPI specs, and test webhook deliveries directly.'}
-                </p>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">
-                  <span>{pl ? 'Przejdź do Developer API' : 'Open Developer Portal'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </a>
+
 
               <a
                 href={`${prefix}/landlord`}

@@ -141,12 +141,12 @@ export const COMPANY_SEO: Record<string, CompanySeoEntry> = {
   },
   'company-contact': {
     subpath: '/contact',
-    titleEn: 'Contact Relok8 — Partnerships, Landlords, Developers & Press | relok8.tech',
-    titlePl: 'Kontakt Relok8 — Partnerstwa, właściciele, deweloperzy i prasa | relok8.tech',
+    titleEn: 'Contact Relok8 — Partnerships, Landlords & Press | relok8.tech',
+    titlePl: 'Kontakt Relok8 — Partnerstwa, właściciele i prasa | relok8.tech',
     descEn:
-      'Reach the Relok8 team directly for landlord pilots, ecosystem partnerships, API integration support, privacy inquiries, or press.',
+      'Reach the Relok8 team directly for landlord pilots, housing partnerships, privacy inquiries, or press.',
     descPl:
-      'Skontaktuj się z zespołem Relok8 w sprawie wdrożeń dla właścicieli, partnerstw, integracji API, prywatności lub zapytań prasowych.',
+      'Skontaktuj się z zespołem Relok8 w sprawie wdrożeń dla właścicieli, partnerstw mieszkaniowych, prywatności lub zapytań prasowych.',
     breadcrumbEn: 'Contact',
     breadcrumbPl: 'Kontakt',
   },

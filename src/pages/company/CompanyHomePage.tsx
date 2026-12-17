@@ -43,9 +43,8 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           aria-hidden="true"
-          poster="/images/home-hero-katowice.webp"
         >
           <source src="/media/relok8-tech-hero.mp4" type="video/mp4" />
         </video>
