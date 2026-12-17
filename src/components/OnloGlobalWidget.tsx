@@ -10,6 +10,8 @@ interface OnloGlobalWidgetProps {
   locale?: SupportedLocale;
   isOpen: boolean;
   compactMobile?: boolean;
+  companyMode?: boolean;
+  autoOpenOnScroll?: boolean;
   isAuthenticated: boolean;
   onOpenChange: (open: boolean) => void;
   onRequireLogin: () => void;
@@ -29,11 +31,15 @@ interface ChatMessage {
 
 const EXIT_DURATION = 190;
 
-function greeting(locale: SupportedLocale): ChatMessage {
+function greeting(locale: SupportedLocale, companyMode = false): ChatMessage {
   return {
     id: 'init-global-onlo',
     sender: 'onlo',
-    text: locale === 'pl'
+    text: companyMode
+      ? locale === 'pl'
+        ? 'Cześć, tu Onlo. Pokażę Ci Relok8.'
+        : 'Hi, I’m Onlo. I can show you around Relok8.'
+      : locale === 'pl'
       ? 'Cześć! Jestem Onlo. Pomagam w wynajmie i przejmowaniu umów w Polsce. Zapytaj mnie o czynsz, meldunek, kaucję lub cesję najmu.'
       : 'Hey! I’m Onlo, your guide to renting and lease takeovers in Poland. Ask me about czynsz, meldunek, deposits, or taking over a lease.',
     timestamp: Date.now(),
@@ -43,6 +49,8 @@ function greeting(locale: SupportedLocale): ChatMessage {
 export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
   locale = 'en',
   compactMobile = false,
+  companyMode = false,
+  autoOpenOnScroll = false,
   isOpen,
   isAuthenticated,
   onOpenChange,
@@ -52,7 +60,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(isOpen);
   const [isVisible, setIsVisible] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [greeting(locale)]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [greeting(locale, companyMode)]);
   const [sessionId, setSessionId] = useState<string | null>(() => {
     try { return localStorage.getItem('r8_onlo_general_session'); } catch { return null; }
   });
@@ -67,6 +75,20 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
   const descriptionId = useId();
   const sessionCreatedLocallyRef = useRef(false);
 
+  useEffect(() => {
+    if (!autoOpenOnScroll) return;
+    try {
+      if (sessionStorage.getItem('r8_company_onlo_autogreet') === 'true') return;
+    } catch {}
+    const handleScroll = () => {
+      if (window.scrollY < 120) return;
+      try { sessionStorage.setItem('r8_company_onlo_autogreet', 'true'); } catch {}
+      onOpenChange(true);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [autoOpenOnScroll, onOpenChange]);
+
   const [widgetState, setWidgetState] = useState<OnloState>(() => {
     try {
       const hasSeenHello = sessionStorage.getItem('r8_onlo_hello_shown');
@@ -80,9 +102,9 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
 
   useEffect(() => {
     setMessages((previous) => previous.length === 1 && previous[0].id === 'init-global-onlo'
-      ? [greeting(locale)]
+      ? [greeting(locale, companyMode)]
       : previous);
-  }, [locale]);
+  }, [locale, companyMode]);
 
   useEffect(() => {
     if (!isAuthenticated || !sessionId) return;
@@ -262,13 +284,18 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
     <>
       <aside
         aria-label={locale === 'pl' ? 'Asystent Onlo' : 'Onlo assistant'}
-        className="onlo-assistant-float fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-4 md:right-6 z-40 select-none font-sans"
+        className={`onlo-assistant-float fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-4 md:right-6 z-40 select-none font-sans ${companyMode ? 'onlo-company-mode' : ''}`}
       >
         <button
           ref={triggerRef}
           type="button"
-          onClick={() => onOpenChange(!isOpen)}
-          className={`onlo-launcher min-h-11 rounded-full flex items-center justify-center gap-2.5 bg-slate-950 hover:bg-slate-800 text-white border border-white/10 shadow-[0_12px_32px_rgba(15,23,42,0.22)] cursor-pointer ${compactMobile ? 'w-12 h-12 p-0 md:w-auto md:h-auto md:px-4' : 'px-3.5 sm:px-4'}`}
+          onClick={() => {
+            if (companyMode) {
+              try { sessionStorage.setItem('r8_company_onlo_autogreet', 'true'); } catch {}
+            }
+            onOpenChange(!isOpen);
+          }}
+          className={`onlo-launcher min-h-11 rounded-full flex items-center justify-center gap-2.5 bg-slate-950 hover:bg-slate-800 text-white border border-white/10 shadow-[0_12px_32px_rgba(15,23,42,0.22)] cursor-pointer ${companyMode ? 'w-12 h-12 p-0' : compactMobile ? 'w-12 h-12 p-0 md:w-auto md:h-auto md:px-4' : 'px-3.5 sm:px-4'}`}
           aria-label={locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
@@ -278,7 +305,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
             <OnloAvatar size={28} variant="avatar" state={widgetState} title="" />
             <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950" />
           </span>
-          <span className={`text-xs font-bold tracking-tight ${compactMobile ? 'hidden md:inline' : ''}`}>
+          <span className={`text-xs font-bold tracking-tight ${companyMode ? 'hidden' : compactMobile ? 'hidden md:inline' : ''}`}>
             {locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}
           </span>
         </button>
