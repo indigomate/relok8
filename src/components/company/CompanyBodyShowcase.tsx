@@ -51,7 +51,10 @@ export function CompanyBodyShowcase({ locale }: { locale: 'en' | 'pl' }) {
             <div className="company-marketplace-map">
               <div className="company-map-top"><span><Search aria-hidden="true" /> {pl ? 'Lublin, Polska' : 'Lublin, Poland'}</span><span>{pl ? 'Filtry' : 'Filters'}</span></div>
               <div className="company-listing-preview">
-                <div className="company-listing-photo"><Home aria-hidden="true" /><span>{pl ? 'Pokój · Śródmieście' : 'Room · City centre'}</span></div>
+                <div className="company-listing-photo">
+                  <img src="/images/listing_warsaw_mokotow_1790621438299.jpg" alt={pl ? 'Jasny salon w mieszkaniu w Warszawie' : 'Bright living room in a Warsaw apartment'} />
+                  <span>{pl ? 'Pokój · Śródmieście' : 'Room · City centre'}</span>
+                </div>
                 <div><small>{pl ? 'Dostępny od' : 'Available from'}</small><strong>01 Sep</strong></div>
                 <div><small>{pl ? 'Miesięcznie' : 'Monthly total'}</small><strong>2 450 zł</strong></div>
                 <button type="button" tabIndex={-1}>{pl ? 'Zobacz szczegóły' : 'View details'} <ArrowRight aria-hidden="true" /></button>
