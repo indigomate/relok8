@@ -465,3 +465,21 @@ body:has(.company-site) .onlo-launcher {
 @media (hover: none) {
   .company-site main article:hover { transform: none; }
 }
+.company-agent-stage {
+  width: min(100%, 560px);
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+body:has(.company-site) .onlo-company-mode .onlo-launcher {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  gap: 0;
+  border-radius: 50%;
+}
