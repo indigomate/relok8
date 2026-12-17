@@ -715,3 +715,20 @@ body:has(.company-site) .onlo-company-mode .onlo-launcher {
   .company-body-showcase>section { animation:none !important; }
   .company-listing-photo img { transition:none; }
 }
+
+
+/* Give the agent flow room on wide screens and keep every label readable. */
+@media (min-width: 901px) {
+  .company-home-hero { grid-template-columns: minmax(0, 1fr) minmax(390px, 1.02fr); }
+  .company-agent-stage { width: min(100%, 720px); }
+}
+.company-site main .company-product-story-night .company-product-copy h2 { color: #fff !important; }
+@media (max-width: 640px) {
+  .company-dna-story-visual { width: 100%; min-height: 0; gap: 14px; padding: 22px 16px; }
+  .company-dna-node { width: 100%; padding: 15px; }
+  .company-dna-connector { width: 1px; height: 34px; border-top: 0; border-left: 1px dashed rgb(165 162 255 / 55%); }
+  .company-dna-connector span:not(:first-child) { display: none; }
+  .company-dna-tenancies { width: 100%; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .company-dna-tenancies > div { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; padding: 13px; }
+  .company-dna-tenancies small { grid-column: 2; }
+}
