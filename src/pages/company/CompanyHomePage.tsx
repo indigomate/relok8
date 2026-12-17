@@ -142,13 +142,7 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
         </div>
 
         <div className="company-agent-stage" aria-label={pl ? 'Zespół agentów Relok8' : 'Relok8 agent team'}>
-          <div className="company-stage-topline">
-            <span className="company-stage-kicker">{pl ? 'ZESPÓŁ AGENTÓW' : 'YOUR AGENT TEAM'}</span>
-            <span className="company-stage-preview">{pl ? 'ONLO' : 'ONLO'}</span>
-          </div>
-          <h2 className="company-agent-title">{pl ? 'Każdy krok. Właściwy agent.' : 'Every step, the right agent.'}</h2>
-          <p className="company-agent-description">{pl ? 'Agenci Relok8 współpracują, by uprościć cały proces najmu.' : 'Relok8 agents work together to make the rental journey easier.'}</p>
-          <AgentRelay locale={locale} label="ONLO · ROUTER" />
+          <AgentRelay locale={locale} />
         </div>
 
         {/* Bottom Scroll Indicator */}
