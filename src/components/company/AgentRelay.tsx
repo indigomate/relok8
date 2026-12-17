@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Brain, Home, Layers, Search, Workflow } from 'lucide-react';
+import { Brain, Home, Layers, Search } from 'lucide-react';
 import './agent-relay.css';
 
 export interface RelayAgent {
@@ -53,7 +53,6 @@ function pathFor(index: number, total: number, step: number, height: number) {
 export default function AgentRelay({
   agents: configuredAgents,
   locale = 'en',
-  label = 'ONLO · ROUTER',
   spacing = 10,
   duration = 720,
   showTasks = true,
@@ -61,7 +60,6 @@ export default function AgentRelay({
 }: {
   agents?: RelayAgent[];
   locale?: 'en' | 'pl';
-  label?: string;
   spacing?: number;
   duration?: number;
   showTasks?: boolean;
@@ -120,10 +118,9 @@ export default function AgentRelay({
   };
 
   return (
-    <div className="agent-relay" style={{ '--ar-tint': selected.color } as React.CSSProperties}>
+    <div className="agent-relay" style={{ '--ar-tint': selected.color } as React.CSSProperties} aria-label={locale === 'pl' ? 'Przepływ agentów Relok8' : 'Relok8 agent flow'}>
       <div className="agent-relay__source" aria-hidden="true">
         <Brain ref={hub} className="agent-relay__brain" />
-        <span className="agent-relay__label">{label}</span>
       </div>
       <svg className="agent-relay__wires" viewBox={`0 0 120 ${total}`} style={{ height: total }} preserveAspectRatio="none" aria-hidden="true">
         {agents.map((agent, index) => (
@@ -170,8 +167,6 @@ export default function AgentRelay({
           );
         })}
       </div>
-      <p className="agent-relay__detail" aria-live="polite">{selected.detail}</p>
-      <div className="agent-relay__footer"><span><Workflow aria-hidden className="h-3.5 w-3.5" /> {locale === 'pl' ? 'PRZEPŁYW ZADAŃ' : 'ROUTED WORKFLOW'}</span><span>{selected.task}</span></div>
     </div>
   );
 }
