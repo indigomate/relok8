@@ -212,7 +212,12 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
               {pl ? 'O nas' : 'About'}
             </button>
 
-            <button type="button" onClick={() => goExternalSite(osPath)} className={navLinkClass(false)}>
+            <button
+              type="button"
+              onClick={() => goCompany('/tenancy')}
+              aria-current={activeRoute === 'company-tenant-os' ? 'page' : undefined}
+              className={navLinkClass(activeRoute === 'company-tenant-os')}
+            >
               {pl ? 'Zarządzaj najmem' : 'Manage tenancy'}
             </button>
 
@@ -305,8 +310,13 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 </button>
               ))}
 
-              <button type="button" onClick={() => goExternalSite(osPath)} className="min-h-11 w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600">
-                {pl ? 'Zarządzaj najmem · Relok8 OS' : 'Manage a tenancy · Relok8 OS'}
+              <button
+                type="button"
+                onClick={() => goCompany('/tenancy')}
+                aria-current={activeRoute === 'company-tenant-os' ? 'page' : undefined}
+                className="min-h-11 w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+              >
+                {pl ? 'Zarządzaj najmem' : 'Manage tenancy'}
               </button>
             </div>
 

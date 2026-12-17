@@ -149,6 +149,7 @@ export function parseRoute(
     if (sub1 === 'technology') return 'company-platform';
     if (sub1 === 'about') return 'company-about';
     if (sub1 === 'contact') return 'company-contact';
+    if (sub1 === 'tenancy') return 'company-tenant-os';
     return null;
   };
 
@@ -157,7 +158,7 @@ export function parseRoute(
     return { type: matched || 'company', locale, path: pathname, searchParams };
   }
 
-  if (hostDomain === 'tech' && ['vision', 'platform', 'technology', 'about', 'contact'].includes(first)) {
+  if (hostDomain === 'tech' && ['vision', 'platform', 'technology', 'about', 'contact', 'tenancy'].includes(first)) {
     const matched = matchCompanySubroute(first, second);
     if (matched) return { type: matched, locale, path: pathname, searchParams };
   }

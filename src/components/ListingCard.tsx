@@ -147,7 +147,17 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   const isDemo = isExampleListing(listing);
 
   return (
-    <article className="r8-motion-card group relative rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 transition-all duration-200 hover:shadow-md overflow-hidden flex flex-col justify-between text-left focus-within:ring-2 focus-within:ring-[var(--color-primary)]">
+    <article
+      className="r8-motion-card group relative rounded-2xl bg-white border border-slate-200/90 hover:border-slate-300 transition-all duration-200 hover:shadow-md overflow-hidden flex flex-col justify-between text-left focus-within:ring-2 focus-within:ring-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+      tabIndex={0}
+      aria-label={`Open listing: ${listing.title}`}
+      onClick={() => onSelectListing(listing)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        onSelectListing(listing);
+      }}
+    >
       {/* Photo Container */}
       <div
         className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 touch-pan-y"
@@ -257,7 +267,10 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           <h3 className="font-bold text-slate-900 text-[17px] leading-snug line-clamp-1">
             <button
               type="button"
-              onClick={() => onSelectListing(listing)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectListing(listing);
+              }}
               className="text-left hover:text-[var(--color-primary-text)] focus-visible:outline-none after:absolute after:inset-0 after:z-0 cursor-pointer"
             >
               {listing.title}

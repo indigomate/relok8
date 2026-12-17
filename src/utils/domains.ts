@@ -10,7 +10,8 @@ export type CompanySubpath =
   | '/platform/onlo'
   | '/platform/payments'
   | '/about'
-  | '/contact';
+  | '/contact'
+  | '/tenancy';
 
 /**
  * Flip via VITE_RELOK8_TECH_CONNECTED=true once relok8.tech DNS/SSL is connected

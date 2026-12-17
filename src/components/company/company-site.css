@@ -438,12 +438,19 @@ body:has(.company-site) .onlo-launcher [class*="bg-emerald-400"] { border-color:
   margin-top: clamp(24px, 3vw, 36px) !important;
 }
 .company-footer {
-  color: #475569 !important;
+  color: #334155 !important;
   background: #f8f9fc !important;
   border-color: #e6e8ec !important;
 }
+.company-footer h2 { color: #0f172a !important; }
+.company-footer p,
+.company-footer li,
+.company-footer a,
+.company-footer span { color: #475569 !important; }
+.company-footer a:hover,
+.company-footer a:focus-visible { color: #3730a3 !important; }
 .company-footer [class*="text-indigo-"] { color: #4f46e5 !important; }
-.company-footer .onlo-back-top { color: #4f46e5; }
+.company-footer .onlo-back-top { color: #4f46e5 !important; }
 body:has(.company-site) .onlo-launcher {
   color: #fff !important;
   background: #4f46e5 !important;

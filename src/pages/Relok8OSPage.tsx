@@ -93,6 +93,11 @@ export function Relok8OSPage({
     isAuthenticated && propertiesV2?.getWorkspaceOverview ? { role: roleFilter } : 'skip',
   );
   const overview = overviewQuery.data;
+  const myListingsQuery = useOptionalConvexQuery<any[]>(
+    api.leases?.mine,
+    isAuthenticated && api.leases?.mine ? {} : 'skip',
+  );
+  const myListings = Array.isArray(myListingsQuery.data) ? myListingsQuery.data : [];
 
   const launchPricingQuery = useOptionalConvexQuery<{
     tenantReservationConfirmationPLN: number;
@@ -422,6 +427,54 @@ export function Relok8OSPage({
       }
     >
       <RentalLifecycleRail locale={locale} activeStage="operate" />
+      {isAuthenticated && (
+        <Surface padding="md" className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-[var(--color-text)]">
+                {say('Your marketplace listings', 'Twoje ogłoszenia na marketplace')}
+              </h2>
+              <p className="text-sm text-[var(--color-text-muted)]">
+                {say('Listings you published are available here, with management in My Place.', 'Opublikowane przez Ciebie ogłoszenia są dostępne tutaj, a zarządzanie nimi w Moim Miejscu.')}
+              </p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>
+              {say('Open My Place', 'Otwórz Moje Miejsce')}
+            </Button>
+          </div>
+          {myListingsQuery.error ? (
+            <StatusMessage tone="error">{myListingsQuery.error.message}</StatusMessage>
+          ) : myListingsQuery.data === undefined ? (
+            <LoadingState label={say('Loading your listings…', 'Ładowanie ogłoszeń…')} />
+          ) : myListings.length === 0 ? (
+            <EmptyState
+              compact
+              title={say('No marketplace listings yet', 'Nie masz jeszcze ogłoszeń')}
+              description={say('Listings you publish from the marketplace will appear here.', 'Ogłoszenia opublikowane na marketplace pojawią się tutaj.')}
+              action={
+                <Button variant="secondary" size="sm" onClick={() => navigateTo((pl ? '/pl' : '') + '/list')}>
+                  {say('Create a listing', 'Dodaj ogłoszenie')}
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {myListings.map((listing: any) => (
+                <article key={String(listing.id)} className="rounded-xl border border-[var(--color-border)] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-sm text-[var(--color-text)] truncate">{listing.title}</h3>
+                    <p className="text-xs text-[var(--color-text-muted)]">{[listing.district, listing.city].filter(Boolean).join(', ')}</p>
+                    <p className="text-xs text-[var(--color-text-muted)]">{listing.status || 'AVAILABLE'}</p>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => navigateTo((pl ? '/pl' : '') + '/place', { listing: String(listing.id) })}>
+                    {say('Manage listing', 'Zarządzaj ogłoszeniem')}
+                  </Button>
+                </article>
+              ))}
+            </div>
+          )}
+        </Surface>
+      )}
       {!isAuthLoading && !isAuthenticated ? (
         <Surface padding="lg">
           <EmptyState
