@@ -82,7 +82,15 @@ export function UserDashboardPage({
   const say = (en: string, po: string) => (pl ? po : en);
   const go = (path: string) => navigateTo(prefix + path);
 
-  if (!currentUser || (!isAuthenticated && !isLoading)) {
+  if (isLoading || (isAuthenticated && !currentUser)) {
+    return (
+      <main className="min-h-screen bg-[var(--color-bg)] px-4 py-12">
+        <div className="mx-auto max-w-[var(--container-workspace)]"><LoadingState label={say('Loading your dashboard…', 'Wczytywanie pulpitu…')} /></div>
+      </main>
+    );
+  }
+
+  if (!currentUser || !isAuthenticated) {
     return (
       <main className="min-h-screen bg-[var(--color-bg)] px-4 py-16 text-[var(--color-text)]">
         <Surface padding="lg" elevation="xs" className="mx-auto max-w-lg text-center space-y-4">

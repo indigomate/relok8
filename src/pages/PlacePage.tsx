@@ -18,8 +18,9 @@ interface PlacePageProps {
   onOpenIntake?: () => void;
 }
 
-export function PlacePage({ onRequireLogin, onBack, locale = 'en', onDeleteListing, onOpenIntake }: PlacePageProps) {
+export function PlacePage({ onRequireLogin, onBack, locale = 'en', onDeleteListing, onOpenIntake, currentUser }: PlacePageProps) {
   const pl = locale === 'pl';
+  const isLandlord = currentUser?.role === 'landlord';
   return (
     <main className="r8-motion-page r8-place min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] pb-32">
       <div className="max-w-[var(--container-workspace)] mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
@@ -42,13 +43,15 @@ export function PlacePage({ onRequireLogin, onBack, locale = 'en', onDeleteListi
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              leadingIcon={<ShieldCheck size={16} />}
-              onClick={() => navigateTo(pl ? '/pl/approvals' : '/approvals')}
-            >
-              {pl ? 'Skrzynka zgód' : 'Approval inbox'}
-            </Button>
+            {isLandlord && (
+              <Button
+                variant="secondary"
+                leadingIcon={<ShieldCheck size={16} />}
+                onClick={() => navigateTo(pl ? '/pl/approvals' : '/approvals')}
+              >
+                {pl ? 'Skrzynka zgód' : 'Approval inbox'}
+              </Button>
+            )}
             <Button
               variant="primary"
               leadingIcon={<Plus size={16} />}

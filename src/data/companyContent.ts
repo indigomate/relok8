@@ -73,6 +73,25 @@ export const COMPANY_SEO: Record<string, CompanySeoEntry> = {
     breadcrumbEn: 'Platform',
     breadcrumbPl: 'Platforma',
   },
+  // Legacy aliases stay indexable but resolve to the platform overview.
+  developers: {
+    subpath: '/platform',
+    titleEn: 'The Relok8 Platform — Five Connected Layers for Renting & Operations | relok8.tech',
+    titlePl: 'Platforma Relok8 — Pięć połączonych warstw najmu i zarządzania | relok8.tech',
+    descEn: 'Explore the Relok8 platform for housing discovery, tenancy operations, landlord workflows, and structured property records.',
+    descPl: 'Poznaj platformę Relok8 do wyszukiwania lokali, obsługi najmu, pracy właścicieli i uporządkowanych rekordów nieruchomości.',
+    breadcrumbEn: 'Platform',
+    breadcrumbPl: 'Platforma',
+  },
+  'company-technology': {
+    subpath: '/platform',
+    titleEn: 'The Relok8 Platform — Five Connected Layers for Renting & Operations | relok8.tech',
+    titlePl: 'Platforma Relok8 — Pięć połączonych warstw najmu i zarządzania | relok8.tech',
+    descEn: 'Explore the Relok8 platform for housing discovery, tenancy operations, landlord workflows, and structured property records.',
+    descPl: 'Poznaj platformę Relok8 do wyszukiwania lokali, obsługi najmu, pracy właścicieli i uporządkowanych rekordów nieruchomości.',
+    breadcrumbEn: 'Platform',
+    breadcrumbPl: 'Platforma',
+  },
   'company-property-dna': {
     subpath: '/platform/property-dna',
     titleEn: 'Property DNA — Persistent Record for Every Home, Isolated per Tenancy | Relok8',

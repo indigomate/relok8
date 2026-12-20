@@ -10,6 +10,8 @@ interface SavedApartmentsPageProps {
   onRemoveSaved: (id: string) => void;
   onClearAll: () => void;
   onBrowseListings: () => void;
+  showSignIn?: boolean;
+  onRequireLogin?: () => void;
   locale?: SupportedLocale;
 }
 
@@ -19,6 +21,8 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
   onRemoveSaved,
   onClearAll,
   onBrowseListings,
+  showSignIn = false,
+  onRequireLogin,
   locale = 'en'
 }) => {
   return (
@@ -74,13 +78,24 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
                 {locale === 'pl' ? 'Zapisuj ulubione oferty, aby łatwo do nich wrócić.' : 'Save your favourite rooms to find and compare them here.'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onBrowseListings}
-              className="min-h-11 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors cursor-pointer"
-            >
-              {locale === 'pl' ? 'Przeglądaj pokoje' : 'Explore available rooms'}
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2 justify-center">
+              {showSignIn && onRequireLogin && (
+                <button
+                  type="button"
+                  onClick={onRequireLogin}
+                  className="min-h-11 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+                >
+                  {locale === 'pl' ? 'Zaloguj się, aby zapisywać' : 'Sign in to save homes'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onBrowseListings}
+                className="min-h-11 w-full sm:w-auto px-5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition-colors cursor-pointer"
+              >
+                {locale === 'pl' ? 'Przeglądaj pokoje' : 'Explore available rooms'}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
@@ -131,8 +146,12 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
                       <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                       <span className="truncate">{listing.address}</span>
                     </div>
-                    <div className="pt-1 flex items-center gap-2 text-[11px] text-emerald-700 font-medium">
-                      <span>✓ Address registration (meldunek) OK</span>
+                    <div className={`pt-1 flex items-center gap-2 text-[11px] font-medium ${listing.meldunekAllowed ? 'text-emerald-700' : 'text-slate-500'}`}>
+                      <span>
+                        {listing.meldunekAllowed
+                          ? (locale === 'pl' ? '✓ Meldunek: według ogłoszenia dozwolony' : '✓ Address registration: reported allowed')
+                          : (locale === 'pl' ? 'Meldunek: potwierdź z wynajmującym' : 'Address registration: confirm with landlord')}
+                      </span>
                     </div>
                   </div>
 

@@ -136,6 +136,9 @@ function Relok8App() {
     }
     return [];
   });
+  // Preserve the user's intent when Save is pressed before authentication finishes.
+  // The pending listing is applied as soon as the Clerk + Convex sessions are ready.
+  const [pendingSaveId, setPendingSaveId] = useState<string | null>(null);
 
   // Authenticated User State
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
@@ -256,16 +259,16 @@ function Relok8App() {
   const dashboardRoute = currentRoute.type === 'dashboard';
   const landlordPath = /^\/(?:pl\/)?(?:landlord|landlord-dashboard)(?:\/|$)/.test(currentRoute.path);
   const landlordAccount = workspaceAccess?.landlord === true;
-  const landlordRoute = currentRoute.type === 'approvals' || landlordInvitation || landlordPath || (dashboardRoute && landlordAccount);
-  const legalRoute = ['terms','privacy','cookies'].includes(currentRoute.type);
+  const landlordRoute = currentRoute.type === 'approvals' || landlordInvitation || landlordPath || (dashboardRoute && landlordAccount) || (currentRoute.type === 'place' && landlordAccount);
   const companyRoute = isCompanyRouteType(currentRoute.type);
-  const domainPortalRoute = currentRoute.type === 'os' || companyRoute;
-  const landlordShell = landlordRoute || (landlordAccount && !legalRoute && !domainPortalRoute);
-  const workspaceLoading = isBackendAuthenticated && workspaceAccess === undefined;
-  useEffect(() => {
-    if (!landlordAccount || landlordRoute || dashboardRoute || legalRoute || domainPortalRoute) return;
-    navigateTo((locale === 'pl' ? '/pl' : '') + '/landlord');
-  }, [landlordAccount, landlordRoute, dashboardRoute, legalRoute, domainPortalRoute, locale, currentRoute.type]);
+  // Only landlord-specific routes use the landlord shell. A landlord must still be able to
+  // browse the marketplace, open Messages, manage their account, and use public guides.
+  const landlordShell = landlordRoute;
+  // Permission discovery is only blocking when the requested route needs to decide between
+  // the tenant dashboard and the landlord workspace. Public pages should never wait on it.
+  const workspaceLoading = isBackendAuthenticated && workspaceAccess === undefined && (
+    dashboardRoute || landlordPath || currentRoute.type === 'approvals' || landlordInvitation
+  );
   const savedProfile = useQuery(api.profiles.getProfile, isBackendAuthenticated && clerkUser?.id ? { userId: clerkUser.id } : "skip");
   useEffect(() => {
     if (!savedProfile || !isBackendAuthenticated || savedProfile.userId !== clerkUser?.id) return;
@@ -303,6 +306,29 @@ function Relok8App() {
     }).then((result: { synced: boolean }) => { if (!result.synced) console.warn('Relok8 email account sync incomplete'); }).catch(() => { console.warn('Relok8 email account sync failed'); });
   }, [currentUser?.id, currentUser?.email, clerkUser?.firstName, clerkUser?.fullName, clerkUser?.lastName, isBackendAuthenticated, locale, syncEmailAccount]);
   useEffect(() => { if (remoteFavorites) setSavedIds(remoteFavorites); }, [remoteFavorites]);
+
+  useEffect(() => {
+    if (!pendingSaveId || !currentUser?.id || !isBackendAuthenticated) return;
+    if (savedIds.includes(pendingSaveId)) {
+      setPendingSaveId(null);
+      return;
+    }
+
+    let active = true;
+    saveRemote({ listingId: pendingSaveId, userId: currentUser.id })
+      .then(() => {
+        if (!active) return;
+        setPendingSaveId(null);
+        showToast(locale === 'pl' ? 'Oferta została zapisana.' : 'Home saved to your shortlist.');
+      })
+      .catch((error: any) => {
+        if (!active) return;
+        setPendingSaveId(null);
+        showToast(error?.message || (locale === 'pl' ? 'Nie udało się zapisać oferty.' : 'Could not save this home.'));
+      });
+
+    return () => { active = false; };
+  }, [pendingSaveId, currentUser?.id, isBackendAuthenticated, savedIds, saveRemote, locale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -799,7 +825,11 @@ function Relok8App() {
 // Convex is the only data backend.
   const handleToggleSave = async (id: string, e?: React.MouseEvent) => {
     e?.stopPropagation(); e?.preventDefault();
-    if (!currentUser) { handleOpenLogin('signup', locale === 'pl' ? 'Utwórz konto, aby zapisać ten lokal. Po zalogowaniu wybierz Zapisz ponownie.' : 'Create an account to save this home. After signing in, select Save again.'); return; }
+    if (!currentUser) {
+      setPendingSaveId(id);
+      handleOpenLogin('signup', locale === 'pl' ? 'Utwórz konto, aby zapisać ten lokal. Po zalogowaniu zapiszemy go automatycznie.' : 'Create an account to save this home. We will save it automatically after you sign in.');
+      return;
+    }
     if (!isBackendAuthenticated) { showToast(locale === 'pl' ? 'Łączenie z kontem. Spróbuj ponownie za chwilę.' : 'Connecting your account. Please try again shortly.'); return; }
     try {
       if (savedIds.includes(id)) await removeRemote({ listingId: id, userId: currentUser.id });
@@ -1006,7 +1036,8 @@ function Relok8App() {
               openComposer={currentRoute.searchParams.get("compose") === "1"}
               listing={detailListing}
               onBack={() => {
-                window.history.back();
+                if (window.history.length > 1 && window.history.state?.relok8Route) window.history.back();
+                else navigateTo(locale === 'pl' ? '/pl' : '/');
               }}
               isSaved={savedIds.includes(detailListing.id)}
               onToggleSave={(id) => handleToggleSave(id)}
@@ -1026,6 +1057,8 @@ function Relok8App() {
           onRemoveSaved={(id) => handleToggleSave(id)}
           onClearAll={() => setSavedIds([])}
           onBrowseListings={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          showSignIn={isAuthLoaded && !isClerkSignedIn}
+          onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby otworzyć zapisane oferty.' : 'Sign in to open your saved homes.')}
           locale={locale}
         />
       ) : currentRoute.type === 'how-it-works' ? (
@@ -1034,7 +1067,9 @@ function Relok8App() {
           onOpenLeaveYourLease={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
           onOpenBrowse={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
-        /> : null
+        /> : <main className="flex-1 min-h-[40vh] grid place-items-center px-6 text-center" role="status">
+          <p className="text-sm text-slate-500">{isAuthLoaded ? (locale === 'pl' ? 'Przekierowanie do Twojego pulpitu…' : 'Taking you to your dashboard…') : (locale === 'pl' ? 'Ładowanie…' : 'Loading…')}</p>
+        </main>
       ) : currentRoute.type === 'meldunek-guide' ? (
         <MeldunekGuidePage
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
@@ -1488,6 +1523,7 @@ function Relok8App() {
         <LoginModal
           isOpen={isLoginOpen}
           onClose={() => {
+            setPendingSaveId(null);
             setIsLoginOpen(false);
             if (currentRoute.type === 'sign-in' || currentRoute.type === 'sign-up') {
               const returnPath = authReturnPath(window.location.pathname, window.location.search);

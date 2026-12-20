@@ -5,6 +5,8 @@ export type RouteType =
   | 'home'
   | 'os'
   | 'company'
+  | 'developers'
+  | 'company-technology'
   | 'company-vision'
   | 'company-platform'
   | 'company-property-dna'
@@ -41,7 +43,7 @@ export type RouteType =
   | 'cookies';
 
 export function isCompanyRouteType(type: RouteType | string): boolean {
-  return type === 'company' || type.startsWith('company-');
+  return type === 'company' || type === 'developers' || type.startsWith('company-');
 }
 
 export interface ParsedRoute {
@@ -145,8 +147,8 @@ export function parseRoute(
       if (sub2 === 'payments') return 'company-payments';
       return 'company-platform';
     }
-    // Keep old links working, but retire the standalone Technology page.
-    if (sub1 === 'technology') return 'company-platform';
+    // Keep old links working: Technology now lives in the platform overview.
+    if (sub1 === 'technology') return 'company-technology';
     if (sub1 === 'about') return 'company-about';
     if (sub1 === 'contact') return 'company-contact';
     if (sub1 === 'tenancy') return 'company-tenant-os';
@@ -168,7 +170,7 @@ export function parseRoute(
     return { type: 'os', locale, path: pathname, searchParams };
   }
   if (first === 'developers' || first === 'developer' || first === 'tech' || first === 'api-docs') {
-    return { type: 'company-platform', locale, path: pathname, searchParams };
+    return { type: 'developers', locale, path: pathname, searchParams };
   }
 
   // Authentication deep links (/sign-up, /sign-in, /login, /register)
@@ -327,7 +329,9 @@ export function navigateTo(path: string, searchParams?: URLSearchParams | Record
       finalPath += (finalPath.includes('?') ? '&' : '?') + queryString;
     }
   }
-  window.history.pushState({}, '', finalPath);
+  // Mark SPA entries so a listing opened directly from an external link does not
+  // send the visitor back to an unrelated site when they press “Back”.
+  window.history.pushState({ relok8Route: true }, '', finalPath);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 

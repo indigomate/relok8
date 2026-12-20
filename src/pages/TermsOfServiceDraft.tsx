@@ -5,7 +5,7 @@ type Section = { title: string; body: string };
 const sections: Record<'en' | 'pl', Section[]> = {
   en: [
     {
-      title: '1. Who operates Relok8 and the status of this draft',
+      title: '1. Nature of the Platform — who operates Relok8 and the status of this draft',
       body: 'The Relok8 operator has not yet supplied a confirmed legal name, legal form, registered or business address, registration number, tax identifiers, or telephone number. Those details are essential and must be completed from the actual operator records before these Terms are published or accepted. “Relok8” is a product name, not the identity of a contracting party. This is a pre-launch working draft; it does not form a user agreement and must not be used to collect a fee or represent that a registered operator exists.',
     },
     {
@@ -63,7 +63,7 @@ const sections: Record<'en' | 'pl', Section[]> = {
   ],
   pl: [
     {
-      title: '1. Operator Relok8 i status tego projektu regulaminu',
+      title: '1. Charakter platformy — operator Relok8 i status tego projektu regulaminu',
       body: 'Operator Relok8 nie podał jeszcze potwierdzonej firmy ani nazwy prawnej, formy prawnej, adresu siedziby lub działalności, numeru rejestrowego, identyfikatorów podatkowych ani numeru telefonu. Te dane są niezbędne i przed publikacją lub akceptacją regulaminu należy uzupełnić je na podstawie dokumentów rzeczywistego operatora. „Relok8” jest nazwą produktu, a nie oznaczeniem strony umowy. To projekt przedpremierowy; nie zawiera umowy z użytkownikiem i nie może służyć do pobierania opłat ani sugerować istnienia zarejestrowanego operatora.',
     },
     {

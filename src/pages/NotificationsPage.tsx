@@ -56,7 +56,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const clearUndo = useCallback(() => setUndoAction(null), []);
 
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated, isLoading } = useConvexAuth();
   const whatsappPreferences = useQuery(api.whatsapp.getPreferences, isAuthenticated ? {} : 'skip');
   const recentWhatsappDeliveries = useQuery(api.whatsapp.getRecentDeliveries, isAuthenticated ? {} : 'skip');
   const configureWhatsapp = useMutation(api.whatsapp.configurePreferences);
@@ -197,8 +197,9 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   };
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     loadData();
-  }, []);
+  }, [isAuthenticated]);
 
   const handleMarkAsRead = async (id: string) => {
     try {
@@ -252,6 +253,26 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   }, [notifications, activeFilter]);
 
   const unreadCount = notifications.filter((n) => !n.readAt).length;
+
+  if (!isLoading && !isAuthenticated) {
+    return (
+      <main className="min-h-screen bg-[var(--color-bg)] px-4 py-16 text-[var(--color-text)]">
+        <Surface padding="lg" elevation="xs" className="mx-auto max-w-lg text-center space-y-4">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--color-secondary)] text-[var(--color-primary)]">
+            <Bell className="h-7 w-7" aria-hidden="true" />
+          </div>
+          <h1 className="text-2xl font-bold">{locale === 'pl' ? 'Powiadomienia' : 'Notifications'}</h1>
+          <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
+            {locale === 'pl' ? 'Zaloguj się, aby zobaczyć wiadomości, wnioski i alerty dotyczące lokali.' : 'Sign in to see messages, applications and alerts about your homes.'}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button variant="primary" onClick={() => onRequireLogin?.()}>{locale === 'pl' ? 'Zaloguj się' : 'Sign in'}</Button>
+            <Button variant="secondary" onClick={onBack}>{locale === 'pl' ? 'Wróć' : 'Back'}</Button>
+          </div>
+        </Surface>
+      </main>
+    );
+  }
 
   return (
     <main className="r8-notifications flex-1 w-full bg-[var(--color-bg)] text-[var(--color-text)] text-left pb-24">

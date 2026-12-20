@@ -26,6 +26,7 @@ import { useLiveTranslations } from '../hooks/useLiveTranslations';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { SwipeToDelete } from '../components/SwipeToDelete';
 import { UndoAction, UndoToast } from '../components/UndoToast';
+import { navigateTo } from '../utils/router';
 
 interface MessagesPageProps {
   onBack: () => void;
@@ -386,7 +387,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   };
 
   // Landlord: Approve as replacement
-  const handleApproveReplacement = () => { window.location.assign('/landlord'); };
+  const handleApproveReplacement = () => { navigateTo((locale === 'pl' ? '/pl' : '') + '/landlord'); };
 
   // Day divider formatting
   const getDayDividerLabel = (timestamp: number): string => {

@@ -18,10 +18,18 @@ export const CityLandingHeader: React.FC<CityLandingHeaderProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${city.name} rooms`, url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // The native share sheet may be dismissed; keep the city page usable.
+    }
   };
 
   const isPl = locale === 'pl';

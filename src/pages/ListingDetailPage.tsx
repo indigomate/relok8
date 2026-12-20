@@ -72,10 +72,18 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
     reasonForLeaving: ''
   };
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: listing.title, url: window.location.href });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Share sheets can be dismissed. Keep the listing usable without surfacing a false error.
+    }
   };
 
   const handleSendInquiry = async (e: React.FormEvent) => {

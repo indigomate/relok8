@@ -6,6 +6,7 @@ import type { Listing } from '../types';
 import type { SupportedLocale } from '../utils/formatters';
 import { canRequestTakeover } from '../utils/leaseTiming';
 import { Button, Dialog, StatusMessage } from './ui';
+import { navigateTo } from '../utils/router';
 
 interface Props {
   isOpen: boolean;
@@ -69,11 +70,14 @@ export function EarlyLockModal({ isOpen, onClose, locale, currentUser, listing, 
 
   const sent = status?.kind === 'success';
   const eligible = canRequestTakeover(listing);
+  const prefix = locale === 'pl' ? '/pl' : '';
 
   return (
     <Dialog
       open={isOpen}
       onClose={onClose}
+      // Keep the stable DOM id for existing integrations while the visible title
+      // and dialog label describe the actual takeover-request action.
       titleId="payment-status-title"
       title={locale === 'pl' ? 'Wniosek o przejęcie najmu' : 'Request a lease takeover'}
       closeLabel={locale === 'pl' ? 'Zamknij' : 'Close'}
@@ -83,6 +87,17 @@ export function EarlyLockModal({ isOpen, onClose, locale, currentUser, listing, 
           <Button variant="secondary" onClick={onClose}>
             {locale === 'pl' ? 'Zamknij' : 'Close'}
           </Button>
+          {sent && (
+            <Button
+              variant="tertiary"
+              onClick={() => {
+                onClose();
+                navigateTo(prefix + '/place');
+              }}
+            >
+              {locale === 'pl' ? 'Otwórz Moje miejsce' : 'Open My Place'}
+            </Button>
+          )}
           <Button
             variant="primary"
             disabled={!eligible || sent}

@@ -28,6 +28,8 @@ export const CompanySite: React.FC<CompanySiteProps> = ({
       case 'company-vision':
         return <CompanyVisionPage locale={locale} />;
       case 'company-platform':
+      case 'company-technology':
+      case 'developers':
         return <CompanyPlatformPage locale={locale} />;
       case 'company-property-dna':
         return <CompanyPropertyDnaPage locale={locale} />;
