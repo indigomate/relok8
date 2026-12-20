@@ -10,8 +10,10 @@ const stages = [
 
 export function JourneyRoadmap({ locale = 'en', activeStep = 0, compact = false, heading }: { locale?: SupportedLocale; activeStep?: number; compact?: boolean; heading?: string }) {
   const pl = locale === 'pl';
+  // This is essential guidance, so it must remain visible even when a user
+  // jumps past the section before an optional reveal animation can run.
   return (
-    <section className={`r8-roadmap ${compact ? 'is-compact' : ''}`} aria-label={pl ? 'Etapy przejęcia najmu' : 'Lease takeover steps'} data-motion-reveal>
+    <section className={`r8-roadmap ${compact ? 'is-compact' : ''}`} aria-label={pl ? 'Etapy przejęcia najmu' : 'Lease takeover steps'}>
       {heading && <h2 className="r8-roadmap-heading">{heading}</h2>}
       <WorkflowStepper
         label={pl ? 'Etapy przejęcia najmu' : 'Lease takeover steps'}

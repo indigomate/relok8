@@ -104,7 +104,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         <button
           type="button"
           onClick={onExpandClick}
-          aria-label="Expand search"
+          aria-label={locale === 'pl' ? 'Rozwiń wyszukiwanie' : 'Expand search'}
           className="flex items-center gap-2.5 px-4 py-2 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 shadow-xs hover:shadow-sm transition-all text-xs font-semibold text-slate-800 cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none"
         >
           <span className="truncate max-w-[280px] sm:max-w-[380px]">{compactSummary}</span>

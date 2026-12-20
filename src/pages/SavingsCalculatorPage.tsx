@@ -58,8 +58,8 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
           </h1>
           <p className="text-base text-slate-600 leading-relaxed">
             {locale === 'pl'
-              ? 'Wcześniejsze zerwanie umowy najmu na czas oznaczony w Polsce wiąże się ze stratą kaucji i koniecznością opłacenia kary za okres wypowiedzenia. Sprawdź dokładną różnicę:'
-              : 'Breaking a fixed-term tenancy early in Poland typically costs 2–3 months of rent penalties plus forfeiture of the security deposit. Compare the numbers below:'}
+              ? 'Wcześniejsze zakończenie umowy najmu na czas oznaczony może wiązać się z kosztami wypowiedzenia, karą lub pytaniami o kaucję. Użyj symulacji do porównania scenariuszy — ostateczne warunki wynikają z umowy i uzgodnień z właścicielem.'
+              : 'Breaking a fixed-term tenancy early can involve notice costs, penalties or deposit questions. Use this estimate to compare scenarios; your signed agreement and landlord decision control the actual outcome.'}
           </p>
         </div>
 
@@ -75,10 +75,11 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="savings-rent" className="block text-xs font-bold text-slate-700 mb-1.5">
                   {locale === 'pl' ? 'Miesięczny czynsz najmu (PLN)' : 'Monthly rent in Poland (PLN)'}
                 </label>
                 <input
+                  id="savings-rent"
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
@@ -91,10 +92,11 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label htmlFor="savings-penalty" className="block text-xs font-bold text-slate-700 mb-1.5">
                     {locale === 'pl' ? 'Żądanie kary właściciela' : 'Landlord penalty demand'}
                   </label>
                   <select
+                    id="savings-penalty"
                     value={penaltyMonths}
                     onChange={(e) => setPenaltyMonths(Number(e.target.value))}
                     className="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 bg-white"
@@ -106,10 +108,11 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label htmlFor="savings-deposit" className="block text-xs font-bold text-slate-700 mb-1.5">
                     {locale === 'pl' ? 'Wpłacona kaucja (PLN)' : 'Security deposit paid (PLN)'}
                   </label>
                   <input
+                    id="savings-deposit"
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
@@ -139,15 +142,15 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
           <div className="lg:col-span-5 bg-gradient-to-b from-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl text-left">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">
-                {locale === 'pl' ? 'Łączne Oszczędności' : 'Total Net Savings with Relok8'}
+                {locale === 'pl' ? 'Szacowana różnica' : 'Illustrative cost difference'}
               </span>
               <div className="text-4xl sm:text-5xl font-extrabold text-white mt-1">
                 {formatPLN(netSavings, locale)}
               </div>
               <p className="text-xs text-indigo-200 mt-2">
                 {locale === 'pl'
-                  ? 'Zamiast tracić środki, odzyskujesz pełną kaucję i płacisz 0 zł za zerwanie umowy.'
-                  : 'Instead of losing money, you walk away with your full deposit and zero contract penalties.'}
+                  ? 'To symulacja, a nie obietnica zwrotu kaucji ani uniknięcia kary. Sprawdź umowę i uzgodnij warunki z właścicielem.'
+                  : 'This is an estimate, not a promise of deposit return or waived penalties. Check your agreement and confirm terms with the landlord.'}
               </p>
             </div>
 
