@@ -1,6 +1,6 @@
 import { useClerk } from '@clerk/react';
 import { useConvexAuth, useQuery } from 'convex/react';
-import { Banknote, LogOut, ShieldCheck } from 'lucide-react';
+import { Banknote, CalendarClock, Home, ListChecks, LogOut, ShieldCheck, Users } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { Relok8Logo } from '../components/BrandLogo';
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
@@ -25,11 +25,21 @@ export function LandlordWorkspacePage({
   const search = typeof window !== 'undefined' ? window.location.search : '';
   const invite = new URLSearchParams(search).has('invite');
   const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
+  const places = useQuery(
+    api.workflow.activity,
+    isAuthenticated && access?.landlord && !invite ? { workspace: 'landlord' } : 'skip',
+  ) as Array<{ status?: string; applications?: Array<{ status?: string }> }> | undefined;
   const readinessQuery = useOptionalConvexQuery<{ status?: string }>(
     api.payments?.getLandlordPaymentReadiness,
     isAuthenticated && access?.landlord && !invite && api.payments?.getLandlordPaymentReadiness ? {} : 'skip',
   );
   const readiness = readinessQuery.data;
+  const propertyCount = places?.length;
+  const pendingApplications = places?.reduce(
+    (count, place) => count + (place.applications || []).filter((application) => application.status === 'requested').length,
+    0,
+  );
+  const occupiedCount = places?.filter((place) => ['APPROVED', 'TRANSFERRED', 'LEASED'].includes(place.status || '')).length;
 
   return (
     <main className="r8-motion-page min-h-dvh bg-[var(--color-bg)] px-4 sm:px-6 pb-16 text-[var(--color-text)]">
@@ -104,6 +114,29 @@ export function LandlordWorkspacePage({
             </div>
           )}
         </Surface>
+
+        {access?.landlord && !invite && (
+          <section aria-label={say('Portfolio snapshot', 'Podsumowanie portfela')} className="grid gap-3 sm:grid-cols-3">
+            {[
+              { label: say('Connected properties', 'Powiązane lokale'), value: propertyCount, icon: Home, tone: 'bg-[var(--color-secondary)] text-[var(--color-primary)]' },
+              { label: say('Requests to review', 'Wnioski do rozpatrzenia'), value: pendingApplications, icon: ListChecks, tone: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]' },
+              { label: say('Active handovers', 'Aktywne przekazania'), value: occupiedCount, icon: Users, tone: 'bg-[var(--color-success-bg)] text-[var(--color-success)]' },
+            ].map(({ label, value, icon: Icon, tone }) => (
+              <Surface key={label} padding="md" elevation="xs" className="flex items-center gap-3 bg-white">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                <div><p className="text-2xl font-bold tnum">{value === undefined ? '—' : value}</p><p className="text-xs font-semibold text-[var(--color-text-muted)]">{label}</p></div>
+              </Surface>
+            ))}
+          </section>
+        )}
+
+        {access?.landlord && !invite && (
+          <nav aria-label={say('Property management sections', 'Sekcje zarządzania lokalami')} className="flex gap-2 overflow-x-auto pb-1">
+            <Button variant="tertiary" size="sm" leadingIcon={<Home className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/landlord')}>{say('Properties', 'Lokale')}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<ListChecks className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/approvals')}>{say('Applications', 'Wnioski')}</Button>
+            <Button variant="secondary" size="sm" leadingIcon={<CalendarClock className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/os')}>{say('Property records', 'Rekordy lokali')}</Button>
+          </nav>
+        )}
 
         <PlaceErrorBoundary pl={pl}>
           <TakeoverProgress workspace="landlord" locale={locale} onRequireLogin={onRequireLogin} />

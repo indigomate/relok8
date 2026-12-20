@@ -39,6 +39,7 @@ const ListPage = React.lazy(() => import('./pages/ListPage').then(module => ({ d
 const LeaveYourLeasePage = React.lazy(() => import('./pages/LeaveYourLeasePage').then(module => ({ default: module.LeaveYourLeasePage })));
 const SavingsCalculatorPage = React.lazy(() => import('./pages/SavingsCalculatorPage').then(module => ({ default: module.SavingsCalculatorPage })));
 const AccountPage = React.lazy(() => import('./pages/AccountPage').then(module => ({ default: module.AccountPage })));
+const UserDashboardPage = React.lazy(() => import('./pages/UserDashboardPage').then(module => ({ default: module.UserDashboardPage })));
 const MessagesPage = React.lazy(() => import('./pages/MessagesPage').then(module => ({ default: module.MessagesPage })));
 const PlacePage = React.lazy(() => import('./pages/PlacePage').then(module => ({ default: module.PlacePage })));
 const LandlordWorkspacePage = React.lazy(() => import('./pages/LandlordWorkspacePage').then(module => ({ default: module.LandlordWorkspacePage })));
@@ -252,17 +253,19 @@ function Relok8App() {
   const { isAuthenticated: isBackendAuthenticated } = useConvexAuth();
   const workspaceAccess = useQuery(api.workflow.workspaceAccess, isBackendAuthenticated ? {} : 'skip');
   const landlordInvitation = currentRoute.searchParams.has('invite') && ['place','dashboard','approvals'].includes(currentRoute.type);
-  const landlordRoute = currentRoute.type === 'dashboard' || currentRoute.type === 'approvals' || landlordInvitation;
+  const dashboardRoute = currentRoute.type === 'dashboard';
+  const landlordPath = /^\/(?:pl\/)?(?:landlord|landlord-dashboard)(?:\/|$)/.test(currentRoute.path);
   const landlordAccount = workspaceAccess?.landlord === true;
+  const landlordRoute = currentRoute.type === 'approvals' || landlordInvitation || landlordPath || (dashboardRoute && landlordAccount);
   const legalRoute = ['terms','privacy','cookies'].includes(currentRoute.type);
   const companyRoute = isCompanyRouteType(currentRoute.type);
   const domainPortalRoute = currentRoute.type === 'os' || companyRoute;
   const landlordShell = landlordRoute || (landlordAccount && !legalRoute && !domainPortalRoute);
   const workspaceLoading = isBackendAuthenticated && workspaceAccess === undefined;
   useEffect(() => {
-    if (!landlordAccount || landlordRoute || legalRoute || domainPortalRoute) return;
+    if (!landlordAccount || landlordRoute || dashboardRoute || legalRoute || domainPortalRoute) return;
     navigateTo((locale === 'pl' ? '/pl' : '') + '/landlord');
-  }, [landlordAccount, landlordRoute, legalRoute, domainPortalRoute, locale, currentRoute.type]);
+  }, [landlordAccount, landlordRoute, dashboardRoute, legalRoute, domainPortalRoute, locale, currentRoute.type]);
   const savedProfile = useQuery(api.profiles.getProfile, isBackendAuthenticated && clerkUser?.id ? { userId: clerkUser.id } : "skip");
   useEffect(() => {
     if (!savedProfile || !isBackendAuthenticated || savedProfile.userId !== clerkUser?.id) return;
@@ -486,6 +489,11 @@ function Relok8App() {
     } else if (currentRoute.type === 'account') {
       pageTitle = locale === 'pl' ? 'Konto Użytkownika | Relok8' : 'User Account & Profile | Relok8';
       metaDesc = 'Manage your saved rooms, lease transfer listings, and account settings on Relok8.';
+    } else if (currentRoute.type === 'dashboard') {
+      pageTitle = locale === 'pl' ? 'Pulpit Relok8 | Twoje lokale i wnioski' : 'Relok8 Dashboard | Homes and Applications';
+      metaDesc = locale === 'pl'
+        ? 'Zarządzaj swoimi lokalami, wnioskami o przejęcie najmu, zapisanymi ogłoszeniami i kolejnymi krokami.'
+        : 'Manage your homes, lease takeover applications, saved listings and next steps in one dashboard.';
     } else if (currentRoute.type === 'sign-up') {
       pageTitle = locale === 'pl' ? 'Zarejestruj się | Relok8' : 'Create Account | Relok8';
       metaDesc = 'Create your Relok8 account to find a home or transfer your active lease across Poland, whether you are moving locally or internationally.';
@@ -980,7 +988,14 @@ function Relok8App() {
 
       {/* Route Views */}
       <React.Suspense fallback={<main className="flex-1 min-h-[40vh] grid place-items-center" role="status">{locale === 'pl' ? 'Ładowanie…' : 'Loading…'}</main>}>
-      {workspaceLoading ? <main role="status" className="p-8">{locale === 'pl' ? 'Ładowanie konta…' : 'Loading account…'}</main> : landlordShell ? (currentRoute.type === 'approvals' && !landlordInvitation ? <LandlordApprovalsPage locale={locale} onRequireLogin={() => handleOpenLogin('signin', 'Sign in with the invited email.')}/> : <PlaceErrorBoundary pl={locale === 'pl'}><LandlordWorkspacePage key={currentRoute.searchParams.get('invite') || currentRoute.searchParams.get('chat') || 'landlord'} locale={locale} onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.')}/></PlaceErrorBoundary>) : currentRoute.type === 'listing-detail' && currentRoute.listingId ? (
+      {workspaceLoading ? <main role="status" className="p-8">{locale === 'pl' ? 'Ładowanie konta…' : 'Loading account…'}</main> : landlordShell ? (currentRoute.type === 'approvals' && !landlordInvitation ? <LandlordApprovalsPage locale={locale} onRequireLogin={() => handleOpenLogin('signin', 'Sign in with the invited email.')}/> : <PlaceErrorBoundary pl={locale === 'pl'}><LandlordWorkspacePage key={currentRoute.searchParams.get('invite') || currentRoute.searchParams.get('chat') || 'landlord'} locale={locale} onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.')}/></PlaceErrorBoundary>) : currentRoute.type === 'dashboard' ? (
+        <UserDashboardPage
+          currentUser={currentUser}
+          locale={locale}
+          savedListings={listings.filter((l) => savedIds.includes(l.id))}
+          onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby otworzyć pulpit.' : 'Sign in to open your dashboard.')}
+        />
+      ) : currentRoute.type === 'listing-detail' && currentRoute.listingId ? (
         (() => {
           const detailListing = selectedLease
             ? mapConvexListingToAppListing(selectedLease as any, listingTranslations[String((selectedLease as any)._id)])
