@@ -90,6 +90,63 @@ export const processLifecycleEvent = internalMutation({
           });
         }
       }
+      const memberships = await ctx.db
+        .query('organizationMembers')
+        .withIndex('by_user', (query) => query.eq('userId', args.subject))
+        .collect();
+      for (const membership of memberships) {
+        if (membership.status !== 'removed') {
+          await ctx.db.patch(membership._id, {
+            status: 'removed',
+            removedAt: args.eventTimestamp,
+            updatedAt: args.eventTimestamp,
+          });
+        }
+      }
+      const affectedOrganizationIds = new Set(memberships.map((membership) => String(membership.organizationId)));
+      for (const organizationId of affectedOrganizationIds) {
+        const normalizedOrganizationId = ctx.db.normalizeId('organizations', organizationId);
+        if (!normalizedOrganizationId) continue;
+        const organization = await ctx.db.get(normalizedOrganizationId);
+        if (!organization || organization.status !== 'active') continue;
+        const remainingMembers = await ctx.db
+          .query('organizationMembers')
+          .withIndex('by_organization', (query) => query.eq('organizationId', normalizedOrganizationId))
+          .collect();
+        const hasControlOwner = remainingMembers.some((member) => member.status === 'active' && ['owner', 'admin'].includes(member.role));
+        if (!hasControlOwner) {
+          await ctx.db.patch(normalizedOrganizationId, { status: 'suspended', updatedAt: args.eventTimestamp });
+          await ctx.db.insert('auditEvents', {
+            eventId: crypto.randomUUID(),
+            action: 'organization_suspended_after_last_admin_deleted',
+            resourceType: 'organization',
+            resourceId: organizationId,
+            source: 'clerk_user_deleted',
+            createdAt: args.eventTimestamp,
+          });
+        }
+      }
+      const apiKeys = await ctx.db
+        .query('apiKeys')
+        .withIndex('by_owner', (query) => query.eq('ownerUserId', args.subject))
+        .collect();
+      for (const key of apiKeys) {
+        if (key.status === 'active') await ctx.db.patch(key._id, { status: 'revoked', revokedAt: args.eventTimestamp });
+      }
+      const webhookEndpoints = await ctx.db
+        .query('webhookEndpoints')
+        .withIndex('by_owner', (query) => query.eq('ownerUserId', args.subject))
+        .collect();
+      for (const endpoint of webhookEndpoints) {
+        if (endpoint.status === 'active') await ctx.db.patch(endpoint._id, { status: 'disabled', updatedAt: args.eventTimestamp });
+      }
+      const whatsappSubscriptions = await ctx.db
+        .query('whatsappSubscriptions')
+        .withIndex('by_user', (query) => query.eq('userId', args.subject))
+        .collect();
+      for (const subscription of whatsappSubscriptions) {
+        if (subscription.active) await ctx.db.patch(subscription._id, { active: false, optedOutAt: args.eventTimestamp, updatedAt: args.eventTimestamp });
+      }
       const pendingApplications = await ctx.db
         .query('domainRecords')
         .withIndex('by_owner', (query) => query.eq('kind', 'application').eq('ownerId', args.subject))

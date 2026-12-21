@@ -5,16 +5,20 @@ export const publicListingsForApi = internalQuery({
   args: {
     city: v.optional(v.string()),
     limit: v.number(),
+    cursor: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const cap = Math.max(1, Math.min(100, args.limit));
-    const published = await ctx.db
+    const page = await ctx.db
       .query('propertyListings')
       .withIndex('by_status', (query) => query.eq('status', 'published'))
-      .take(cap * 2);
+      // Keep the database page the same size as the public page. Filtering by
+      // city requires a property join, so returning a partial page is safer
+      // than over-fetching and advancing the cursor past unseen matches.
+      .paginate({ numItems: cap, cursor: args.cursor ?? null });
 
     const results = [];
-    for (const listing of published) {
+    for (const listing of page.page) {
       const property = await ctx.db.get(listing.propertyId);
       if (!property || property.status === 'archived') continue;
       if (args.city && property.city.toLowerCase() !== args.city.trim().toLowerCase()) continue;
@@ -31,9 +35,22 @@ export const publicListingsForApi = internalQuery({
         depositMinor: listing.depositMinor,
         currency: listing.currency,
       });
-      if (results.length >= cap) break;
     }
-    return results;
+    return {
+      items: results,
+      nextCursor: page.isDone ? null : page.continueCursor,
+    };
+  },
+});
+
+export const healthSnapshot = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    // Keep readiness cheap: this verifies that the Convex deployment can read
+    // the two canonical domains without scanning customer data.
+    await ctx.db.query('leases').take(1);
+    await ctx.db.query('properties').take(1);
+    return { database: 'ok' as const, checkedAt: new Date().toISOString() };
   },
 });
 

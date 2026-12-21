@@ -281,7 +281,7 @@ function Relok8App() {
     });
   }, [savedProfile, isBackendAuthenticated, clerkUser]);
   const liveConvexLeases = useQuery(api.leases.get, {});
-  const selectedLease = useQuery(api.leases.getById, currentRoute.type === "listing-detail" && currentRoute.listingId ? {id:currentRoute.listingId} : "skip");
+  const selectedLease = useQuery(api.leases.getPublishedById, currentRoute.type === "listing-detail" && currentRoute.listingId ? {id:currentRoute.listingId} : "skip");
   const translatePublicListings = useAction((api as any).services.translatePublicListings);
   const [listingTranslations, setListingTranslations] = useState<Record<string, {
     title?: string;

@@ -3,7 +3,7 @@ import { consume, removeLease } from "./domain";
 import { requireIdentity, requireSelf, isLandlord, requireOwner, requireLandlord, requireAdmin, publicListing, validateListing, requireTrustedDisplayName } from "./lib/auth";
 import { rememberEmailContact } from './lib/emailContacts';
 import { queueEmailDelivery } from './emails';
-import { query, mutation } from "./_generated/server";
+import { query, mutation, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 import { appOrigin } from './lib/appUrl';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
@@ -63,6 +63,59 @@ export const getById = query({
     const id = ctx.db.normalizeId("leases", args.id);
     const lease = id ? await ctx.db.get(id) : null;
     return lease ? publicListing(lease) : null;
+  },
+});
+
+/** Public detail projection. Inactive and expired listings must not remain
+ * reachable through a copied URL after they leave the catalog. The legacy
+ * getById query remains for authenticated workspace compatibility while the
+ * marketplace uses this stricter endpoint. */
+export const getPublishedById = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId('leases', args.id);
+    const lease = id ? await ctx.db.get(id) : null;
+    if (!lease || leaseHasEnded(lease.leaseEndDate) || ['PAUSED', 'APPROVED', 'TRANSFERRED', 'LEASED'].includes(lease.status)) return null;
+    return publicListing(lease);
+  },
+});
+
+/**
+ * Durable reaper for early-lock holds. Public queries may project an expired
+ * hold as available for a responsive UI, but only this mutation changes the
+ * canonical record so every client and downstream workflow sees the same
+ * state.
+ */
+export const releaseExpiredHolds = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const candidates = [
+      ...(await ctx.db.query('leases').withIndex('by_status', (q) => q.eq('status', 'PENDING_HOLD')).collect()),
+      ...(await ctx.db.query('leases').withIndex('by_status', (q) => q.eq('status', 'RESERVED_PENDING')).collect()),
+    ];
+    let released = 0;
+    for (const lease of candidates) {
+      if (!lease.isLocked || !lease.lockedUntil || lease.lockedUntil > now) continue;
+      await ctx.db.patch(lease._id, {
+        isLocked: false,
+        lockedUntil: undefined,
+        lockedByUserId: undefined,
+        reservedByName: undefined,
+        status: 'AVAILABLE',
+      });
+      await ctx.db.insert('auditEvents', {
+        eventId: crypto.randomUUID(),
+        action: 'listing_hold_expired',
+        resourceType: 'lease',
+        resourceId: String(lease._id),
+        source: 'lease_hold_reaper',
+        metadata: { previousStatus: lease.status, expiredAt: lease.lockedUntil },
+        createdAt: now,
+      });
+      released += 1;
+    }
+    return { released };
   },
 });
 

@@ -21,7 +21,7 @@ import {
 } from './lib/emailContacts';
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { appOrigin } from './lib/appUrl';
-import { syncLegacyLeaseToPropertyV2 } from './lib/propertySync';
+import { syncLegacyLeaseToPropertyV2, recordPropertyAudit } from './lib/propertySync';
 
 const APP_ORIGIN = appOrigin();
 
@@ -244,6 +244,14 @@ export const request = mutation({
       },
     });
     await event(ctx, l._id, u.subject, "application requested");
+    await recordPropertyAudit(ctx, {
+      actorId: u.subject,
+      action: 'takeover_application_requested',
+      resourceType: 'lease',
+      resourceId: String(l._id),
+      source: 'workflow_request',
+      metadata: { applicationId: String(id) },
+    });
     await notify(
       ctx,
       l.ownerId,
@@ -386,6 +394,14 @@ export const decide = mutation({
       },
     });
     await event(ctx, l._id, u.subject, "application " + a.decision);
+    await recordPropertyAudit(ctx, {
+      actorId: u.subject,
+      action: `takeover_application_${a.decision}`,
+      resourceType: 'lease',
+      resourceId: String(l._id),
+      source: 'workflow_decide',
+      metadata: { applicationId: String(r._id), reason: a.reason.trim() },
+    });
     for (const who of new Set([r.ownerId, l.ownerId, l.landlordUserId]))
       await notify(
         ctx,
@@ -510,6 +526,14 @@ export const confirm = mutation({
       u.subject,
       "participant reported " + a.step + " " + a.confirmed,
     );
+    await recordPropertyAudit(ctx, {
+      actorId: u.subject,
+      action: 'handover_confirmation_updated',
+      resourceType: 'lease',
+      resourceId: String(l._id),
+      source: 'workflow_confirm',
+      metadata: { applicationId: String(r._id), step: a.step, confirmed: a.confirmed, completed },
+    });
     for (const who of new Set([r.ownerId, l.ownerId, l.landlordUserId]))
       await notify(
         ctx,
@@ -571,6 +595,13 @@ export const publication = mutation({
       u.subject,
       a.published ? "listing published" : "listing paused",
     );
+    await recordPropertyAudit(ctx, {
+      actorId: u.subject,
+      action: a.published ? 'listing_published' : 'listing_paused',
+      resourceType: 'lease',
+      resourceId: String(l._id),
+      source: 'workflow_publication',
+    });
   },
 });
 export const permission = mutation({
@@ -592,6 +623,13 @@ export const permission = mutation({
       source: 'workflow_permission',
     });
     await event(ctx, l._id, u.subject, "advertising permission " + a.approved);
+    await recordPropertyAudit(ctx, {
+      actorId: u.subject,
+      action: a.approved ? 'advertising_permission_granted' : 'advertising_permission_revoked',
+      resourceType: 'lease',
+      resourceId: String(l._id),
+      source: 'workflow_permission',
+    });
     await notify(
       ctx,
       l.ownerId,

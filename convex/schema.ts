@@ -248,8 +248,37 @@ export default defineSchema({
     .index('by_event', ['eventId'])
     .index('by_subject', ['subject']),
 
+  // Enterprise portfolio boundary. A user may belong to multiple operators;
+  // properties and API credentials must not rely on a global user-only scope.
+  organizations: defineTable({
+    name: v.string(),
+    legalName: v.optional(v.string()),
+    countryCode: v.string(),
+    status: v.union(v.literal('active'), v.literal('suspended'), v.literal('archived')),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_created_by', ['createdBy'])
+    .index('by_status', ['status']),
+
+  organizationMembers: defineTable({
+    organizationId: v.id('organizations'),
+    userId: v.string(),
+    role: v.union(v.literal('owner'), v.literal('admin'), v.literal('manager'), v.literal('agent'), v.literal('viewer')),
+    status: v.union(v.literal('active'), v.literal('invited'), v.literal('suspended'), v.literal('removed')),
+    invitedEmail: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    removedAt: v.optional(v.number()),
+  })
+    .index('by_organization', ['organizationId'])
+    .index('by_user', ['userId'])
+    .index('by_organization_user', ['organizationId', 'userId']),
+
   // Property V2 is additive while legacy leases remain the production source.
   properties: defineTable({
+    organizationId: v.optional(v.id('organizations')),
     publicRef: v.string(),
     kind: v.union(v.literal('building'), v.literal('apartment'), v.literal('room'), v.literal('house'), v.literal('rental_unit')),
     parentPropertyId: v.optional(v.id('properties')),
@@ -272,6 +301,7 @@ export default defineSchema({
   })
     .index('by_public_ref', ['publicRef'])
     .index('by_parent', ['parentPropertyId'])
+    .index('by_organization', ['organizationId'])
     .index('by_address_fingerprint', ['addressFingerprint'])
     .index('by_legacy_lease', ['legacyLeaseId']),
 
@@ -505,6 +535,7 @@ export default defineSchema({
     description: v.optional(v.string()),
     events: v.array(v.string()),
     signingSecretHash: v.string(),
+    signingSecretEncrypted: v.optional(v.string()),
     signingSecretPreview: v.string(),
     status: v.union(v.literal('active'), v.literal('disabled')),
     createdAt: v.number(),
@@ -520,7 +551,7 @@ export default defineSchema({
     eventType: v.string(),
     payload: v.string(),
     signature: v.string(),
-    status: v.union(v.literal('queued'), v.literal('delivered'), v.literal('failed')),
+    status: v.union(v.literal('queued'), v.literal('sending'), v.literal('delivered'), v.literal('failed')),
     attempts: v.number(),
     httpStatus: v.optional(v.number()),
     errorMessage: v.optional(v.string()),

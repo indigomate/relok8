@@ -14,6 +14,8 @@ npm run check
 
 The app shows a setup screen when browser configuration is missing. Backend secrets belong in the Convex deployment environment, never in VITE_ variables or committed files.
 
+Organization-aware portfolio controls are available for the Property OS: organization membership can scope portfolio properties, and tenancy documents/maintenance records require a matching tenancy party. Set `WEBHOOK_ENCRYPTION_KEY` in Convex before enabling outbound developer webhooks. Browser configuration now fails closed instead of silently connecting to a shared developer deployment.
+
 ## Authentication
 
 Configure Clerk's Convex integration/JWT template with application ID `convex`, including the verified email claims. Set `CLERK_JWT_ISSUER_DOMAIN` in the corresponding Convex development deployment. The issuer and publishable key must belong to the same Clerk instance. `ConvexProviderWithClerk` supplies and refreshes authenticated tokens. The backend derives identity from validated tokens and checks resource ownership/participants on private operations. Self-selected UI roles do not grant permissions.

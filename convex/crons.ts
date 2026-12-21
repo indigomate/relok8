@@ -3,6 +3,13 @@ import { internal } from './_generated/api';
 
 const crons = cronJobs();
 
+crons.interval(
+  'release expired listing holds',
+  { minutes: 1 },
+  (internal as any).leases.releaseExpiredHolds,
+  {},
+);
+
 // Run hourly because Europe/Warsaw changes between CET and CEST. The dispatcher
 // checks each subscriber's local hour and an idempotent per-day delivery key.
 crons.hourly(

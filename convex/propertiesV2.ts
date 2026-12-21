@@ -1,10 +1,59 @@
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireIdentity, validateMoney } from './lib/auth';
-import { requirePropertyPermission } from './lib/propertyAuth';
+import { requirePropertyPermission, requireTenancyAccess, requireTenancyBelongsToProperty } from './lib/propertyAuth';
+import { requireOrganizationRole } from './organizations';
 import { addressFingerprint, minorUnits } from './lib/propertyIdentity';
 import { recordPropertyAudit, V2_LANDLORD_PERMISSIONS } from './lib/propertySync';
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
+import { leaseHasEnded } from '../src/utils/leaseTiming';
+
+async function activeWorkspaceRelationships(ctx: any, userId: string) {
+  const now = Date.now();
+  const direct = await ctx.db
+    .query('propertyRelationships')
+    .withIndex('by_user', (builder: any) => builder.eq('userId', userId))
+    .collect();
+  const activeDirect = direct.filter((item: any) =>
+    item.status === 'active' &&
+    !item.revokedAt &&
+    item.validFrom <= now &&
+    (!item.validTo || item.validTo > now),
+  );
+  const existing = new Set(activeDirect.map((item: any) => String(item.propertyId)));
+  const memberships: any[] = await ctx.db
+    .query('organizationMembers')
+    .withIndex('by_user', (builder: any) => builder.eq('userId', userId))
+    .collect();
+  const organizationRelationships: any[] = [];
+  for (const membership of memberships.filter((item: any) => item.status === 'active')) {
+    const properties: any[] = await ctx.db
+      .query('properties')
+      .withIndex('by_organization', (builder: any) => builder.eq('organizationId', membership.organizationId))
+      .collect();
+    for (const property of properties) {
+      if (existing.has(String(property._id))) continue;
+      existing.add(String(property._id));
+      const permissions = membership.role === 'viewer'
+        ? ['view_property']
+        : membership.role === 'agent'
+          ? ['view_property', 'manage_listing', 'view_applications']
+          : ['view_property', 'edit_property', 'manage_listing', 'view_applications', 'decide_applications', 'view_tenancy', 'manage_handover', 'manage_relationships'];
+      organizationRelationships.push({
+        propertyId: property._id,
+        userId,
+        relationshipType: membership.role === 'viewer' || membership.role === 'agent' ? 'tenant' : 'manager',
+        status: 'active',
+        permissions,
+        authorizationSource: 'admin',
+        validFrom: membership.createdAt,
+        createdAt: membership.createdAt,
+        updatedAt: membership.updatedAt,
+      });
+    }
+  }
+  return [...activeDirect, ...organizationRelationships] as any[];
+}
 
 export const getPrivate = query({
   args: { propertyId: v.id('properties') },
@@ -20,11 +69,7 @@ export const listMine = query({
   args: {},
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
-    const relationships = await ctx.db
-      .query('propertyRelationships')
-      .withIndex('by_user', (builder) => builder.eq('userId', identity.subject))
-      .collect();
-    const active = relationships.filter((item) => item.status === 'active' && !item.revokedAt);
+    const active = await activeWorkspaceRelationships(ctx, identity.subject);
     return Promise.all(active.map(async (relationship) => ({
       relationship,
       property: await ctx.db.get(relationship.propertyId),
@@ -36,7 +81,7 @@ export const getPublicListing = query({
   args: { listingId: v.id('propertyListings') },
   handler: async (ctx, args) => {
     const listing = await ctx.db.get(args.listingId);
-    if (!listing || listing.status !== 'published') throw new Error('Listing unavailable');
+    if (!listing || listing.status !== 'published' || (listing.leaseEndDate && leaseHasEnded(listing.leaseEndDate))) throw new Error('Listing unavailable');
     const property = await ctx.db.get(listing.propertyId);
     if (!property || property.status !== 'active') throw new Error('Listing unavailable');
     return {
@@ -70,6 +115,7 @@ export const getPublicListingsCatalog = query({
     for (const listing of published) {
       const property = await ctx.db.get(listing.propertyId);
       if (!property || property.status === 'archived') continue;
+      if (listing.leaseEndDate && leaseHasEnded(listing.leaseEndDate)) continue;
       if (
         args.city &&
         args.city !== 'All Poland' &&
@@ -113,10 +159,7 @@ export const getWorkspaceOverview = query({
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
     const now = Date.now();
-    const relationships = (await ctx.db
-      .query('propertyRelationships')
-      .withIndex('by_user', (query) => query.eq('userId', identity.subject))
-      .collect())
+    const relationships: any[] = (await activeWorkspaceRelationships(ctx, identity.subject))
       .filter((rel) =>
         rel.status === 'active' &&
         !rel.revokedAt &&
@@ -131,7 +174,7 @@ export const getWorkspaceOverview = query({
     const uniquePropertyIds = [...new Set(relationships.map((rel) => String(rel.propertyId)))];
     const items = await Promise.all(uniquePropertyIds.map(async (propIdStr) => {
       const rel = relationships.find((r) => String(r.propertyId) === propIdStr)!;
-      const property = await ctx.db.get(rel.propertyId);
+      const property: any = await ctx.db.get(rel.propertyId);
       if (!property || property.status === 'archived') return null;
 
       const isManager = ['landlord', 'manager', 'representative'].includes(rel.relationshipType);
@@ -211,6 +254,7 @@ export const getWorkspaceOverview = query({
 
 export const createProperty = mutation({
   args: {
+    organizationId: v.optional(v.id('organizations')),
     kind: v.union(v.literal('building'), v.literal('apartment'), v.literal('room'), v.literal('house'), v.literal('rental_unit')),
     parentPropertyId: v.optional(v.id('properties')),
     city: v.string(),
@@ -230,9 +274,13 @@ export const createProperty = mutation({
     if (args.parentPropertyId) {
       await requirePropertyPermission(ctx, args.parentPropertyId, 'edit_property');
     }
+    if (args.organizationId) {
+      await requireOrganizationRole(ctx, args.organizationId, 'manager');
+    }
     const now = Date.now();
     const fingerprint = await addressFingerprint('PL', args.city, args.addressLine1);
     const propertyId = await ctx.db.insert('properties', {
+      ...(args.organizationId ? { organizationId: args.organizationId } : {}),
       publicRef: `R8-${crypto.randomUUID()}`,
       kind: args.kind,
       ...(args.parentPropertyId ? { parentPropertyId: args.parentPropertyId } : {}),
@@ -292,7 +340,9 @@ export const createMaintenanceRequest = mutation({
     priority: v.union(v.literal('low'), v.literal('medium'), v.literal('high'), v.literal('urgent')),
   },
   handler: async (ctx, args) => {
-    const { identity } = await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy');
+    const { identity } = args.tenancyId
+      ? await requireTenancyAccess(ctx, args.propertyId, args.tenancyId)
+      : await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy');
     if (!args.title.trim() || args.title.length > 160 || !args.description.trim() || args.description.length > 4000) {
       throw new Error('Provide a concise title and issue description');
     }
@@ -371,7 +421,9 @@ export const addPropertyDocument = mutation({
     visibility: v.union(v.literal('landlord_only'), v.literal('tenant_only'), v.literal('tenancy_parties')),
   },
   handler: async (ctx, args) => {
-    const { identity, relationship } = await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy');
+    const { identity, relationship } = args.tenancyId
+      ? await requireTenancyAccess(ctx, args.propertyId, args.tenancyId, { allowHistorical: true })
+      : await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy');
     if (!args.title.trim() || args.title.length > 200) throw new Error('Invalid document title');
     if (args.visibility === 'landlord_only' && !['landlord', 'manager', 'representative'].includes(relationship.relationshipType)) {
       throw new Error('Forbidden');
@@ -420,6 +472,7 @@ export const recordRentScheduleEntry = mutation({
       throw new Error('Forbidden');
     }
     validateMoney(args.amountPLN, true, 100000);
+    if (args.tenancyId) await requireTenancyBelongsToProperty(ctx, args.propertyId, args.tenancyId);
     if (!args.description.trim() || args.description.length > 300) throw new Error('Invalid ledger description');
     const idempotencyKey = args.idempotencyKey?.trim() || `ledger:${args.propertyId}:${args.kind}:${Date.now()}:${crypto.randomUUID()}`;
     const existing = await ctx.db

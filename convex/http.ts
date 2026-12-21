@@ -220,18 +220,29 @@ const authenticatedJsonResponse = (data: unknown, status = 200) =>
     },
   });
 
-const apiHealth = httpAction(async () =>
-  publicJsonResponse({
-    service: 'relok8-platform-api',
-    domains: {
-      public: 'https://relok8.online',
-      os: 'https://relok8.io',
-      developer: 'https://relok8.tech',
-    },
-    status: 'operational',
-    timestamp: new Date().toISOString(),
-  }),
-);
+const apiHealth = httpAction(async (ctx) => {
+  try {
+    const snapshot = await ctx.runQuery((internal as any).httpApi.healthSnapshot, {});
+    return publicJsonResponse({
+      service: 'relok8-platform-api',
+      domains: {
+        public: 'https://relok8.online',
+        os: 'https://relok8.io',
+        developer: 'https://relok8.tech',
+      },
+      status: 'operational',
+      dependencies: snapshot,
+      timestamp: new Date().toISOString(),
+    });
+  } catch {
+    return publicJsonResponse({
+      service: 'relok8-platform-api',
+      status: 'degraded',
+      dependencies: { database: 'unavailable' },
+      timestamp: new Date().toISOString(),
+    }, 503);
+  }
+});
 
 const apiOpenApi = httpAction(async () =>
   publicJsonResponse({
@@ -244,7 +255,7 @@ const apiOpenApi = httpAction(async () =>
     servers: [{ url: '/api/v1' }],
     paths: {
       '/health': { get: { summary: 'Platform service health and domain topology' } },
-      '/listings': { get: { summary: 'Public redacted Property DNA listings catalog' } },
+      '/listings': { get: { summary: 'Public redacted Property DNA listings catalog', parameters: [{ name: 'city', in: 'query' }, { name: 'limit', in: 'query' }, { name: 'cursor', in: 'query' }], responses: { '200': { description: 'Page of listings with nextCursor' } } } },
       '/properties': { get: { summary: 'Authenticated Property DNA records (Bearer r8_* API key with properties:read scope)' } },
       '/openapi.json': { get: { summary: 'OpenAPI 3.1 machine-readable specification' } },
     },
@@ -256,8 +267,9 @@ const apiPublicListings = httpAction(async (ctx, request) => {
   const city = url.searchParams.get('city') || undefined;
   const rawLimit = Number(url.searchParams.get('limit') || '25');
   const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.floor(rawLimit))) : 25;
-  const items = await ctx.runQuery((internal as any).httpApi.publicListingsForApi, { city, limit });
-  return publicJsonResponse({ data: items, count: items.length });
+  const cursor = url.searchParams.get('cursor') || undefined;
+  const page = await ctx.runQuery((internal as any).httpApi.publicListingsForApi, { city, limit, ...(cursor ? { cursor } : {}) });
+  return publicJsonResponse({ data: page.items, count: page.items.length, nextCursor: page.nextCursor });
 });
 
 const apiAuthenticatedProperties = httpAction(async (ctx, request) => {
@@ -272,6 +284,9 @@ const apiAuthenticatedProperties = httpAction(async (ctx, request) => {
   });
   if (!verified) {
     return authenticatedJsonResponse({ error: 'Invalid or insufficiently scoped API key' }, 403);
+  }
+  if (verified.rateLimited) {
+    return authenticatedJsonResponse({ error: 'API rate limit exceeded' }, 429);
   }
   const properties = await ctx.runQuery((internal as any).developer.listAuthorizedPropertiesForOwner, {
     ownerUserId: verified.ownerUserId,

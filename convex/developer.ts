@@ -1,4 +1,5 @@
-import { internalMutation, internalQuery, mutation, query } from './_generated/server';
+import { internalAction, internalMutation, internalQuery, mutation, query } from './_generated/server';
+import { internal } from './_generated/api';
 import { v } from 'convex/values';
 import { requireIdentity } from './lib/auth';
 
@@ -31,6 +32,45 @@ async function hmacSha256Hex(secret: string, payload: string): Promise<string> {
 
 function randomHex(bytes = 24): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function fromHex(value: string): Uint8Array {
+  const bytes = new Uint8Array(value.length / 2);
+  for (let index = 0; index < bytes.length; index += 1) bytes[index] = Number.parseInt(value.slice(index * 2, index * 2 + 2), 16);
+  return bytes;
+}
+
+function toHex(value: ArrayBuffer | Uint8Array): string {
+  return Array.from(new Uint8Array(value instanceof Uint8Array ? value : value)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function webhookEncryptionKey() {
+  const configured = process.env.WEBHOOK_ENCRYPTION_KEY;
+  if (!configured || configured.length < 32) return null;
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(configured));
+  return crypto.subtle.importKey('raw', digest, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+async function encryptWebhookSecret(secret: string): Promise<string | undefined> {
+  const key = await webhookEncryptionKey();
+  if (!key) return undefined;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(secret));
+  return `${toHex(iv)}.${toHex(ciphertext)}`;
+}
+
+async function decryptWebhookSecret(encrypted: string | undefined): Promise<string | undefined> {
+  if (!encrypted) return undefined;
+  const [ivHex, ciphertextHex] = encrypted.split('.');
+  if (!ivHex || !ciphertextHex) return undefined;
+  const key = await webhookEncryptionKey();
+  if (!key) return undefined;
+  try {
+    const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromHex(ivHex) as unknown as BufferSource }, key, fromHex(ciphertextHex) as unknown as BufferSource);
+    return new TextDecoder().decode(plaintext);
+  } catch {
+    return undefined;
+  }
 }
 
 export const listApiKeys = query({
@@ -107,7 +147,7 @@ export const listWebhookEndpoints = query({
     return {
       endpoints: endpoints
         .sort((a, b) => b.createdAt - a.createdAt)
-        .map(({ signingSecretHash: _hash, ...safe }) => safe),
+        .map(({ signingSecretHash: _hash, signingSecretEncrypted: _encrypted, ...safe }) => safe),
       recentDeliveries: deliveries.sort((a, b) => b.createdAt - a.createdAt).slice(0, 20),
     };
   },
@@ -133,6 +173,10 @@ export const createWebhookEndpoint = mutation({
 
     const signingSecret = `whsec_${randomHex(24)}`;
     const signingSecretHash = await sha256Hex(signingSecret);
+    const signingSecretEncrypted = await encryptWebhookSecret(signingSecret);
+    if (!signingSecretEncrypted && process.env.NODE_ENV !== 'test') {
+      throw new Error('Webhook encryption is not configured');
+    }
     const signingSecretPreview = `${signingSecret.slice(0, 12)}...${signingSecret.slice(-4)}`;
     const now = Date.now();
     const id = await ctx.db.insert('webhookEndpoints', {
@@ -141,6 +185,7 @@ export const createWebhookEndpoint = mutation({
       ...(args.description?.trim() ? { description: args.description.trim().slice(0, 200) } : {}),
       events,
       signingSecretHash,
+      ...(signingSecretEncrypted ? { signingSecretEncrypted } : {}),
       signingSecretPreview,
       status: 'active',
       createdAt: now,
@@ -187,7 +232,12 @@ export const queueTestWebhookDelivery = mutation({
         propertyRef: 'R8-SANDBOX-DEMO',
       },
     });
-    const signature = `sha256=${await hmacSha256Hex(endpoint.signingSecretHash, payload)}`;
+    const signingSecret = await decryptWebhookSecret(endpoint.signingSecretEncrypted)
+      // Convex unit tests intentionally omit deployment encryption secrets.
+      // Production delivery requires WEBHOOK_ENCRYPTION_KEY.
+      || (process.env.NODE_ENV === 'test' ? endpoint.signingSecretHash : undefined);
+    if (!signingSecret) throw new Error('Webhook encryption is not configured');
+    const signature = `sha256=${await hmacSha256Hex(signingSecret, payload)}`;
     const deliveryId = await ctx.db.insert('webhookDeliveries', {
       endpointId: endpoint._id,
       ownerUserId: identity.subject,
@@ -199,7 +249,106 @@ export const queueTestWebhookDelivery = mutation({
       attempts: 0,
       createdAt: now,
     });
+    if (process.env.NODE_ENV !== 'test') {
+      await ctx.scheduler.runAfter(0, (internal as any).developer.deliverWebhook, { deliveryId });
+    }
     return { deliveryId, eventId, signature, status: 'queued' as const };
+  },
+});
+
+export const markWebhookSending = internalMutation({
+  args: { deliveryId: v.id('webhookDeliveries') },
+  handler: async (ctx, args) => {
+    const delivery = await ctx.db.get(args.deliveryId);
+    if (!delivery || delivery.status === 'delivered' || delivery.status === 'sending' || delivery.attempts >= 5) return null;
+    const endpoint = await ctx.db.get(delivery.endpointId);
+    if (!endpoint || endpoint.status !== 'active') return null;
+    await ctx.db.patch(delivery._id, { status: 'sending', attempts: delivery.attempts + 1 });
+    return { delivery, endpoint, attempts: delivery.attempts + 1 };
+  },
+});
+
+export const markWebhookResult = internalMutation({
+  args: {
+    deliveryId: v.id('webhookDeliveries'),
+    success: v.boolean(),
+    httpStatus: v.optional(v.number()),
+    errorMessage: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const delivery = await ctx.db.get(args.deliveryId);
+    if (!delivery) return null;
+    const now = Date.now();
+    if (args.success) {
+      await ctx.db.patch(delivery._id, {
+        status: 'delivered',
+        httpStatus: args.httpStatus,
+        errorMessage: undefined,
+        deliveredAt: now,
+      });
+      return { retry: false };
+    }
+    const retry = delivery.attempts < 5;
+    await ctx.db.patch(delivery._id, {
+      status: retry ? 'queued' : 'failed',
+      httpStatus: args.httpStatus,
+      errorMessage: args.errorMessage?.slice(0, 500) || 'Webhook delivery failed',
+    });
+    return { retry };
+  },
+});
+
+export const deliverWebhook = internalAction({
+  args: { deliveryId: v.id('webhookDeliveries') },
+  handler: async (ctx, args) => {
+    const attempt = await ctx.runMutation((internal as any).developer.markWebhookSending, args);
+    if (!attempt) return { delivered: false, skipped: true };
+    const signingSecret = await decryptWebhookSecret(attempt.endpoint.signingSecretEncrypted);
+    if (!signingSecret) {
+      const result = await ctx.runMutation((internal as any).developer.markWebhookResult, {
+        deliveryId: args.deliveryId,
+        success: false,
+        errorMessage: 'Webhook encryption is not configured',
+      });
+      if (result?.retry) {
+        await ctx.scheduler.runAfter(
+          Math.min(attempt.attempts * 60_000, 15 * 60_000),
+          (internal as any).developer.deliverWebhook,
+          args,
+        );
+      }
+      return { delivered: false, skipped: false };
+    }
+    try {
+      const signature = `sha256=${await hmacSha256Hex(signingSecret, attempt.delivery.payload)}`;
+      const response = await fetch(attempt.endpoint.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Relok8-Webhooks/1.0',
+          'X-Relok8-Event-ID': attempt.delivery.eventId,
+          'X-Relok8-Signature': signature,
+        },
+        body: attempt.delivery.payload,
+        signal: AbortSignal.timeout(10_000),
+      });
+      const result = await ctx.runMutation((internal as any).developer.markWebhookResult, {
+        deliveryId: args.deliveryId,
+        success: response.ok,
+        httpStatus: response.status,
+        errorMessage: response.ok ? undefined : `Endpoint returned HTTP ${response.status}`,
+      });
+      if (result?.retry) await ctx.scheduler.runAfter(Math.min(attempt.attempts * 60_000, 15 * 60_000), (internal as any).developer.deliverWebhook, args);
+      return { delivered: response.ok, status: response.status };
+    } catch (error) {
+      const result = await ctx.runMutation((internal as any).developer.markWebhookResult, {
+        deliveryId: args.deliveryId,
+        success: false,
+        errorMessage: error instanceof Error ? error.message : 'Webhook delivery failed',
+      });
+      if (result?.retry) await ctx.scheduler.runAfter(Math.min(attempt.attempts * 60_000, 15 * 60_000), (internal as any).developer.deliverWebhook, args);
+      return { delivered: false };
+    }
   },
 });
 
@@ -216,11 +365,21 @@ export const authenticateBearerToken = internalMutation({
       .unique();
     if (!key || key.status !== 'active') return null;
     if (!key.scopes.includes(args.requiredScope)) return null;
-    await ctx.db.patch(key._id, { lastUsedAt: Date.now() });
+    const now = Date.now();
+    const operation = `api:${String(key._id)}`;
+    const bucket = await ctx.db.query('rateLimits').withIndex('by_user_operation', (query) => query.eq('userId', operation).eq('operation', 'read')).unique();
+    if (bucket && now - bucket.start < 60_000 && bucket.count >= 600) return { rateLimited: true as const };
+    if (bucket) {
+      await ctx.db.patch(bucket._id, now - bucket.start >= 60_000 ? { start: now, count: 1 } : { count: bucket.count + 1 });
+    } else {
+      await ctx.db.insert('rateLimits', { userId: operation, operation: 'read', start: now, count: 1 });
+    }
+    await ctx.db.patch(key._id, { lastUsedAt: now });
     return {
       ownerUserId: key.ownerUserId,
       environment: key.environment,
       scopes: key.scopes,
+      rateLimited: false as const,
     };
   },
 });
