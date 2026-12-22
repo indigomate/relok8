@@ -26,7 +26,7 @@ Disallow: /pl/checkout
 Disallow: /workspace
 Disallow: /pl/workspace
 
-# Host & XML Sitemaps
-Host: https://relok8.online
+# XML Sitemaps are shared by the marketplace and the corporate host. The Host
+# directive is intentionally omitted because this file is served on both hosts.
 Sitemap: https://relok8.online/sitemap.xml
 Sitemap: https://relok8.tech/sitemap-tech.xml
