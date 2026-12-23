@@ -16,12 +16,14 @@ interface CompanySiteProps {
   route: RouteType;
   locale: 'en' | 'pl';
   onSelectLocale: (next: 'en' | 'pl') => void;
+  onOpenOnlo?: () => void;
 }
 
 export const CompanySite: React.FC<CompanySiteProps> = ({
   route,
   locale,
   onSelectLocale,
+  onOpenOnlo = () => {},
 }) => {
   const renderPage = () => {
     switch (route) {
@@ -38,7 +40,7 @@ export const CompanySite: React.FC<CompanySiteProps> = ({
       case 'company-landlord-os':
         return <CompanyLandlordOsPage locale={locale} />;
       case 'company-onlo':
-        return <CompanyOnloPage locale={locale} />;
+        return <CompanyOnloPage locale={locale} onOpenOnlo={onOpenOnlo} />;
       case 'company-payments':
         return <CompanyPaymentsPage locale={locale} />;
       case 'company-about':

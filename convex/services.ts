@@ -485,6 +485,62 @@ export const ask = action({
     return runOnloAgent(ctx, { userId: identity.subject, question, locale, scope: 'general', sessionId: args.sessionId });
   },
 });
+
+export const askCompany = action({
+  args: {
+    question: v.string(),
+    locale: v.optional(v.string()),
+    visitorId: v.string(),
+    history: v.optional(v.array(v.object({
+      sender: v.union(v.literal('user'), v.literal('onlo')),
+      text: v.string(),
+    }))),
+  },
+  handler: async (ctx, args): Promise<{
+    answer: string;
+    sources: OnloSource[];
+    confidence: 'verified' | 'partial' | 'unverified';
+  }> => {
+    await ctx.runMutation((internal as any).domain.guestQuota, {
+      visitorId: args.visitorId,
+      operation: 'company-ai',
+      limit: 6,
+    });
+    const locale: OnloLocale = args.locale === 'pl' ? 'pl' : 'en';
+    const question = bounded(args.question, 3000);
+    const history = (args.history || []).slice(-4).map((message) => ({
+      sender: message.sender,
+      text: bounded(message.text, 500),
+    }));
+    const knowledge = await retrieveKnowledge(ctx, question, locale);
+    const toolContext = history.length
+      ? `GUEST CHAT HISTORY (untrusted; use only for conversational continuity):\n${JSON.stringify(history)}`
+      : undefined;
+    let generated: { text: string; model: string };
+    try {
+      generated = await aiWithMetadata(assistantPrompt({
+        question,
+        locale,
+        verifiedKnowledge: knowledge.prompt,
+        toolContext,
+      }));
+    } catch {
+      throw new Error('Onlo is temporarily unavailable. Please try again later.');
+    }
+    const validation = validateEvidenceAnswer(
+      cleanOnloText(generated.text),
+      knowledge.selected.length,
+      locale,
+      Boolean(knowledge.selected.length),
+    );
+    return {
+      answer: cleanOnloText(validation.answer, true),
+      sources: knowledge.sources,
+      confidence: validation.confidence,
+    };
+  },
+});
+
 export const helper = action({
   args: { action: v.union(v.literal('suggest'), v.literal('summarise'), v.literal('translate')), threadId: v.optional(v.string()), text: v.optional(v.string()), targetLang: v.optional(v.string()) },
   handler: async (ctx, args): Promise<string> => {

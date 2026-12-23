@@ -55,12 +55,26 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
   onOpenChange,
   onRequireLogin,
 }) => {
+  const canChat = companyMode || isAuthenticated;
+  const guestChat = companyMode && !isAuthenticated;
+  const [visitorId] = useState(() => {
+    try {
+      const existing = sessionStorage.getItem('r8_company_onlo_visitor');
+      if (existing) return existing;
+      const next = crypto.randomUUID();
+      sessionStorage.setItem('r8_company_onlo_visitor', next);
+      return next;
+    } catch {
+      return crypto.randomUUID();
+    }
+  });
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(isOpen);
   const [isVisible, setIsVisible] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(() => [greeting(locale, companyMode)]);
   const [sessionId, setSessionId] = useState<string | null>(() => {
+    if (!isAuthenticated) return null;
     try { return localStorage.getItem('r8_onlo_general_session'); } catch { return null; }
   });
   const [ratedRuns, setRatedRuns] = useState<Set<string>>(() => new Set());
@@ -170,7 +184,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = 'hidden';
     const focusTimer = window.setTimeout(() => {
-      if (isAuthenticated) inputRef.current?.focus();
+      if (canChat) inputRef.current?.focus();
       else panelRef.current?.querySelector<HTMLButtonElement>('[data-onlo-login]')?.focus();
     }, 220);
 
@@ -182,7 +196,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
       const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
       ));
       if (!focusable.length) return;
       const first = focusable[0];
@@ -203,7 +217,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
       document.removeEventListener('keydown', onKeyDown);
       (previousFocus || triggerRef.current)?.focus();
     };
-  }, [isAuthenticated, isOpen, onOpenChange]);
+  }, [canChat, isOpen, onOpenChange]);
 
   useEffect(() => {
     if (!isOpen || !messagesEndRef.current) return;
@@ -216,7 +230,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
   const handleSend = async (questionText: string) => {
     const trimmed = questionText.trim();
     if (!trimmed || isLoading) return;
-    if (!isAuthenticated) {
+    if (!canChat) {
       onRequireLogin();
       return;
     }
@@ -234,8 +248,15 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
     setWidgetState('thinking');
 
     try {
-      const data: any = await backend().action((api as any).services.ask, { question: trimmed, locale, ...(sessionId ? { sessionId } : {}) });
-      if (data.sessionId && data.sessionId !== sessionId) {
+      const data = guestChat
+        ? await backend().action((api as any).services.askCompany, {
+            question: trimmed,
+            locale: locale === 'pl' ? 'pl' : 'en',
+            visitorId,
+            history: messages.slice(1).slice(-4).map(({ sender, text }) => ({ sender, text: text.slice(0, 500) })),
+          })
+        : await backend().action((api as any).services.ask, { question: trimmed, locale, ...(sessionId ? { sessionId } : {}) });
+      if (isAuthenticated && 'sessionId' in data && data.sessionId !== sessionId) {
         sessionCreatedLocallyRef.current = true;
         setSessionId(data.sessionId);
         try { localStorage.setItem('r8_onlo_general_session', data.sessionId); } catch {}
@@ -246,8 +267,8 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
         text: data.answer || (locale === 'pl' ? 'W czym mogę jeszcze pomóc?' : 'What else can I help with?'),
         timestamp: Date.now(),
         sources: data.sources,
-        runId: data.runId,
-        confidence: data.confidence,
+        runId: 'runId' in data ? data.runId : undefined,
+        confidence: 'confidence' in data ? data.confidence : undefined,
         animate: true,
       }]);
       setWidgetState('happy');
@@ -281,9 +302,12 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
   };
 
   const clearConversation = async () => {
-    if (sessionId) await backend().mutation((api as any).onloSessions.deleteSession, { sessionId });
-    try { localStorage.removeItem('r8_onlo_general_session'); } catch {}
+    if (isAuthenticated) {
+      if (sessionId) await backend().mutation((api as any).onloSessions.deleteSession, { sessionId });
+      try { localStorage.removeItem('r8_onlo_general_session'); } catch {}
+    }
     setSessionId(null);
+    setTypedMessageIds(new Set());
     setMessages([greeting(locale, companyMode)]);
   };
 
@@ -349,14 +373,14 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
               </div>
               <div className="flex items-center gap-1">
                 {isAuthenticated && (
-                  <>
-                    <button type="button" onClick={toggleMemory} className={`onlo-chat-tool ${memoryEnabled ? 'is-active' : ''}`} aria-label={memoryEnabled ? (locale === 'pl' ? 'Wyłącz pamięć osobistą' : 'Turn personal memory off') : (locale === 'pl' ? 'Włącz pamięć osobistą' : 'Turn personal memory on')} title={memoryEnabled ? (locale === 'pl' ? 'Pamięć osobista włączona' : 'Personal memory on') : (locale === 'pl' ? 'Pamięć osobista wyłączona' : 'Personal memory off')}>
-                      <Brain className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button type="button" onClick={clearConversation} className="onlo-chat-tool" aria-label={locale === 'pl' ? 'Wyczyść rozmowę' : 'Clear conversation'} title={locale === 'pl' ? 'Wyczyść rozmowę' : 'Clear conversation'}>
-                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </>
+                  <button type="button" onClick={toggleMemory} className={`onlo-chat-tool ${memoryEnabled ? 'is-active' : ''}`} aria-label={memoryEnabled ? (locale === 'pl' ? 'Wyłącz pamięć osobistą' : 'Turn personal memory off') : (locale === 'pl' ? 'Włącz pamięć osobistą' : 'Turn personal memory on')} title={memoryEnabled ? (locale === 'pl' ? 'Pamięć osobista włączona' : 'Personal memory on') : (locale === 'pl' ? 'Pamięć osobista wyłączona' : 'Personal memory off')}>
+                    <Brain className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+                {canChat && (
+                  <button type="button" onClick={clearConversation} disabled={isLoading} className="onlo-chat-tool" aria-label={locale === 'pl' ? 'Wyczyść rozmowę' : 'Clear conversation'} title={locale === 'pl' ? 'Wyczyść rozmowę' : 'Clear conversation'}>
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 )}
                 <button type="button" onClick={() => onOpenChange(false)} className="onlo-chat-tool" aria-label={locale === 'pl' ? 'Zamknij czat Onlo' : 'Close Onlo chat'}>
                   <X className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -454,7 +478,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
             </div>
 
             <div className="onlo-chat-composer-wrap shrink-0">
-              {isAuthenticated ? (
+              {canChat ? (
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -514,7 +538,9 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
                 </div>
               )}
               <p className="onlo-chat-note">
-                {locale === 'pl' ? 'Wskazówki informacyjne — potwierdź warunki w umowie.' : 'General guidance — confirm important terms in your agreement.'}
+                {guestChat
+                  ? (locale === 'pl' ? 'Czat gościa. Nie podawaj danych osobowych.' : 'Guest chat. Keep personal details private.')
+                  : (locale === 'pl' ? 'Wskazówki informacyjne — potwierdź warunki w umowie.' : 'General guidance — confirm important terms in your agreement.')}
               </p>
             </div>
           </div>

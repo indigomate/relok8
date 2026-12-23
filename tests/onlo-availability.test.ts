@@ -35,4 +35,8 @@ describe('global Onlo route availability', () => {
   ])('stays out of the %s focused workflow', (route) => {
     expect(shouldShowGlobalOnlo(route)).toBe(false);
   });
+
+  it.each(['company', 'company-onlo', 'company-platform'])('is available on the %s company route', (route) => {
+    expect(shouldShowGlobalOnlo(route)).toBe(true);
+  });
 });

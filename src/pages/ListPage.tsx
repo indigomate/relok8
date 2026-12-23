@@ -1,6 +1,7 @@
 import { timingLabels, isDateOnly } from '../utils/leaseTiming';
 import {invalidListingStep, draftStore, normalizeLandlordPhone, normalizeLandlordEmail, knownMonthlyCost, billsLabel} from '../utils/listingFlow';
 import React, { useState, useEffect, useRef } from 'react';
+import { useAuth } from '@clerk/react';
 import { ArrowLeft, CheckCircle2, UploadCloud, MapPin, Home, DollarSign, Shield, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Listing } from '../types';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
@@ -12,14 +13,47 @@ import { WorkflowStepper } from '../components/WorkflowStepper';
 interface ListPageProps {
   onBack: () => void;
   onSubmitListing: (newListing: Listing) => Promise<Listing>;
-  onRequireLogin?: () => void;
+  onRequireLogin: (mode: 'signup' | 'signin') => void;
   locale?: SupportedLocale;
-  currentUser?: { id?: string; name?: string; email?: string } | null;
+  currentUser: { id: string; name?: string; email?: string } | null;
 }
 
-export const ListPage: React.FC<ListPageProps> = ({
+export function ListPage({ currentUser, locale = 'en', onRequireLogin, ...props }: ListPageProps) {
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  const pl = locale === 'pl';
+  // Never mount the draft reader or photo uploader until the profile matches the session.
+  if (!isLoaded || (isSignedIn && (!currentUser || currentUser.id !== userId))) {
+    return <main role="status" className="p-8">{pl ? 'Ładowanie konta…' : 'Loading account…'}</main>;
+  }
+  if (!isSignedIn || !currentUser) {
+    return (
+      <main className="mx-auto w-full max-w-lg flex-1 px-6 py-16 text-center">
+        <Home aria-hidden="true" className="mx-auto mb-4 h-8 w-8 text-indigo-600" />
+        <h1 className="text-2xl font-bold tracking-tight">{pl ? 'Dodaj ogłoszenie' : 'List your place'}</h1>
+        <p className="mt-3 text-slate-600">
+          {pl ? 'Załóż konto, aby przygotować ogłoszenie i zarządzać nim w zakładce Moje miejsce.'
+            : 'Create an account to start your listing and manage it in My Place.'}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => onRequireLogin('signup')} className="min-h-11 rounded-xl bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700">
+            {pl ? 'Załóż konto' : 'Sign up'}
+          </button>
+          <button type="button" onClick={() => onRequireLogin('signin')} className="min-h-11 rounded-xl border border-slate-200 px-5 font-semibold text-slate-700 hover:bg-slate-50">
+            {pl ? 'Zaloguj się' : 'Sign in'}
+          </button>
+        </div>
+      </main>
+    );
+  }
+  return <ListingForm key={userId} {...props} locale={locale} currentUser={currentUser} />;
+}
+
+type ListingFormProps = Omit<ListPageProps, 'onRequireLogin' | 'currentUser'> & {
+  currentUser: NonNullable<ListPageProps['currentUser']>;
+};
+
+const ListingForm: React.FC<ListingFormProps> = ({
   onBack,
-  onRequireLogin,
   onSubmitListing,
   locale = 'en',
   currentUser
@@ -69,13 +103,13 @@ export const ListPage: React.FC<ListPageProps> = ({
   // Real photos uploaded from device or captured from site camera
   const [photos, setPhotos] = useState<string[]>([]);
 
-  const draftKey = currentUser?.id || 'anonymous';
+  const draftKey = currentUser.id;
   const [draftReady,setDraftReady] = useState(false);
   const [draftStatus,setDraftStatus] = useState('');
   const formRef=useRef<HTMLFormElement>(null);
   const errorRef=useRef<HTMLParagraphElement>(null);
   const draft = {occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,landlordEmail,landlordEmailPending,tenantName,tenantEmail,reasonForLeaving,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos};
-  useEffect(()=>{let active=true;(async()=>{try{const saved=await draftStore('read',draftKey)||(draftKey!=='anonymous'?await draftStore('read','anonymous'):undefined);if(active&&saved){if(typeof saved.title === typeof title) setTitle(saved.title);
+  useEffect(()=>{let active=true;(async()=>{try{const saved=await draftStore('read',draftKey);if(active&&saved){if(typeof saved.title === typeof title) setTitle(saved.title);
 if(typeof saved.city === typeof city) setCity(saved.city);
 if(typeof saved.district === typeof district) setDistrict(saved.district);
 if(typeof saved.address === typeof address) setAddress(saved.address);
@@ -114,7 +148,6 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
     const invalid=invalidListingStep(draft);
     if(invalid){setStep(invalid);setPhotoError(locale==='pl'?'Sprawdź wymagane pola, kwoty, daty oraz dane kontaktowe właściciela.':'Check required fields, amounts, dates and the landlord contact details.');requestAnimationFrame(()=>errorRef.current?.focus());return;}
     if(!reviewed){setReviewed(true);return;}
-    if(!currentUser){onRequireLogin?.();return;}
     if (photos.length === 0) {
       setPhotoError(
         locale === 'pl'
@@ -160,7 +193,7 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
       landlordContactPhone: normalizeLandlordPhone(landlordPhone),
       likesCount: 0,
       currentTenant: {
-        name: tenantName || currentUser?.name || 'Departing Tenant',
+        name: tenantName || currentUser.name || 'Departing Tenant',
         nationality: 'Tenant',
         role: 'Departing Tenant',
         avatar: '',
@@ -177,10 +210,8 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
       floor: ''
     };
 
-    if (currentUser?.id) {
-      (created as any).userId = currentUser.id;
-    }
-    if (currentUser?.email) {
+    (created as any).userId = currentUser.id;
+    if (currentUser.email) {
       (created as any).ownerEmail = currentUser.email;
     }
 
@@ -190,7 +221,6 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
       setPublishedId(published.id);
       setIsSuccess(true);
       await draftStore('delete',draftKey).catch(()=>{});
-      await draftStore('delete','anonymous').catch(()=>{});
       try { const mine=JSON.parse(localStorage.getItem('r8_my_listing_ids')||'[]');localStorage.setItem('r8_my_listing_ids',JSON.stringify([published.id,...mine.filter((id:string)=>id!==published.id)])); } catch {}
     } catch (error: any) {
       setPhotoError(error.message || 'Publishing failed. Please try again.');
@@ -723,7 +753,7 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                     disabled={isSubmitting || !draftReady}
                     className="w-full sm:w-auto px-6 sm:px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-md cursor-pointer disabled:opacity-50 text-center"
                   >
-                    {isSubmitting ? (locale === 'pl' ? 'Publikowanie...' : 'Publishing...') : (!reviewed ? (locale==='pl'?'Sprawdź przed publikacją':'Review before publishing') : !currentUser ? (locale==='pl'?'Zaloguj się, aby opublikować':'Sign in to publish') : (locale==='pl'?'Opublikuj ogłoszenie':'Publish listing'))}
+                    {isSubmitting ? (locale === 'pl' ? 'Publikowanie...' : 'Publishing...') : !reviewed ? (locale==='pl'?'Sprawdź przed publikacją':'Review before publishing') : (locale==='pl'?'Opublikuj ogłoszenie':'Publish listing')}
                   </button>
                 </div>
               </div>

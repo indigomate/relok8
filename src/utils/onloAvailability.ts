@@ -1,3 +1,5 @@
+import { isCompanyRouteType } from './router';
+
 const GLOBAL_ONLO_ROUTES = new Set([
   'home',
   'city',
@@ -19,5 +21,5 @@ const GLOBAL_ONLO_ROUTES = new Set([
  * account, legal, inbox, and listing-detail routes have their own focused UI.
  */
 export function shouldShowGlobalOnlo(routeType: string): boolean {
-  return GLOBAL_ONLO_ROUTES.has(routeType) || routeType.startsWith('company');
+  return GLOBAL_ONLO_ROUTES.has(routeType) || isCompanyRouteType(routeType);
 }

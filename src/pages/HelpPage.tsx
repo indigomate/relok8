@@ -105,8 +105,8 @@ const FAQS: FAQItem[] = [
       pl: 'Jak szybko znajdę kogoś na przejęcie mojego pokoju?'
     },
     answer: {
-      en: "Response times depend on demand and your listing. We cannot promise a match or response time. Complete the four-step form and review your details before publishing. Drafts are saved in this browser on this device, including photos.",
-      pl: "Czas odpowiedzi zależy od popytu i ogłoszenia. Nie obiecujemy dopasowania ani czasu odpowiedzi. Uzupełnij cztery etapy i sprawdź dane przed publikacją. Szkic wraz ze zdjęciami zapisuje się w tej przeglądarce na tym urządzeniu."
+      en: "Response times depend on demand and your listing. We cannot promise a match or response time. Sign up or sign in to start the four-step form. Review your details before publishing. Drafts are saved in this browser on this device, including photos.",
+      pl: "Czas odpowiedzi zależy od popytu i ogłoszenia. Nie obiecujemy dopasowania ani czasu odpowiedzi. Załóż konto lub zaloguj się, aby rozpocząć wypełnianie czteroetapowego formularza. Sprawdź dane przed publikacją. Szkic wraz ze zdjęciami zapisuje się w tej przeglądarce na tym urządzeniu."
     },
     relatedLink: {
       text: { en: 'List your room for lease transfer', pl: 'Dodaj swój pokój do bazy' },

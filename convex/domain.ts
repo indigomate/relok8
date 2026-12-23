@@ -113,6 +113,14 @@ export async function consume(ctx: any, identity: any, operation: string, limit 
 }
 export const quota = internalMutation({ args: { operation: v.string(), limit: v.number() }, handler: async (ctx, args) => { const identity = await requireIdentity(ctx); await consume(ctx, identity, args.operation, args.limit); } });
 
+export const guestQuota = internalMutation({
+  args: { visitorId: v.string(), operation: v.string(), limit: v.number() },
+  handler: async (ctx, args) => {
+    const visitorId = text(args.visitorId, 120);
+    await consume(ctx, { subject: `guest:${visitorId}` }, args.operation, args.limit);
+  },
+});
+
 export const recordOnloReply = internalMutation({
   args: { threadId: v.string(), requestedBy: v.string(), body: v.string() },
   handler: async (ctx, args) => {

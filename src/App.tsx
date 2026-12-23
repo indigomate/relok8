@@ -376,6 +376,9 @@ function Relok8App() {
   const [isLoginOpen, setIsLoginOpen] = useState(() => !isClerkSignedIn && (currentRoute.type === 'sign-in' || currentRoute.type === 'sign-up'));
   const [loginMode, setLoginMode] = useState<'signin' | 'signup'>(() => currentRoute.type === 'sign-up' ? 'signup' : 'signin');
   const [loginReason, setLoginReason] = useState('');
+  const listingSignupReason = locale === 'pl'
+    ? 'Załóż konto lub zaloguj się, aby dodać ogłoszenie.'
+    : 'Create an account or sign in to list your place.';
 
   // Prevent re-renders of LoginModal when the authentication state is already handled by ClerkProvider
   useEffect(() => {
@@ -393,17 +396,25 @@ function Relok8App() {
     }
   }, [isAuthLoaded, isClerkSignedIn, isLoginOpen, currentRoute.type, currentRoute.searchParams, locale]);
 
-  // Automatically open auth modal when navigating to /sign-in, /sign-up only if NOT already authenticated
+  // Keep the listing URL intact so Clerk returns to the same form after signup.
   useEffect(() => {
     if (isAuthLoaded && isClerkSignedIn) return;
-    if (currentRoute.type === 'sign-up') {
+    if (currentRoute.type === 'list' && isAuthLoaded) {
+      setLoginMode('signup');
+      setLoginReason(listingSignupReason);
+      setIsLoginOpen(true);
+      return () => {
+        setIsLoginOpen(false);
+        setLoginReason('');
+      };
+    } else if (currentRoute.type === 'sign-up') {
       setLoginMode('signup');
       setIsLoginOpen(true);
     } else if (currentRoute.type === 'sign-in') {
       setLoginMode('signin');
       setIsLoginOpen(true);
     }
-  }, [currentRoute.type, isAuthLoaded, isClerkSignedIn]);
+  }, [currentRoute.type, isAuthLoaded, isClerkSignedIn, listingSignupReason]);
 
   const handleOpenLogin = (mode: 'signin' | 'signup' = 'signin', reason: string = '') => {
     if (isClerkSignedIn) {
@@ -1115,7 +1126,8 @@ function Relok8App() {
           locale={locale}
         />
       ) : currentRoute.type === 'list' ? (
-        <ListPage key={currentUser?.id || "anonymous"} onRequireLogin={() => {setLoginReason(locale === "pl" ? "Zaloguj się, aby opublikować zapisany szkic." : "Sign in to publish your saved draft.");setIsLoginOpen(true);}}
+        <ListPage
+          onRequireLogin={(mode) => handleOpenLogin(mode, listingSignupReason)}
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           onSubmitListing={handleAddListing}
           locale={locale}
@@ -1200,6 +1212,7 @@ function Relok8App() {
         <PlaceErrorBoundary pl={locale === 'pl'}>
           <CompanySite
             route={currentRoute.type}
+            onOpenOnlo={() => setIsGlobalOnloOpen(true)}
             locale={locale === 'pl' ? 'pl' : 'en'}
             onSelectLocale={(newLoc) => {
               setLocale(newLoc);
@@ -1573,12 +1586,13 @@ function Relok8App() {
 
       {!landlordShell && !workspaceLoading && shouldShowGlobalOnlo(currentRoute.type) && !activeCardAIChat && (
         <OnloGlobalWidget
+          key={`${companyRoute ? 'company' : 'marketplace'}:${isBackendAuthenticated && isClerkSignedIn ? clerkUser?.id : 'guest'}`}
           compactMobile
           companyMode={companyRoute}
           autoOpenOnScroll={companyRoute}
           locale={locale}
           isOpen={isGlobalOnloOpen}
-          isAuthenticated={isBackendAuthenticated}
+          isAuthenticated={isBackendAuthenticated && Boolean(isClerkSignedIn)}
           onOpenChange={setIsGlobalOnloOpen}
           onRequireLogin={() => {
             setIsGlobalOnloOpen(false);

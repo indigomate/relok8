@@ -20,6 +20,7 @@ import { Navbar } from '../src/components/Navbar';
 import { Footer } from '../src/components/Footer';
 import { MobileBottomNav } from '../src/components/MobileBottomNav';
 import { CompanySite } from '../src/pages/company/CompanySite';
+import { CompanyOnloPage } from '../src/pages/company/CompanyOnloPage';
 import { COMPANY_SEO } from '../src/data/companyContent';
 import { RouteType } from '../src/utils/router';
 
@@ -170,6 +171,15 @@ describe('relok8.tech corporate site pages', () => {
     expect(html).toContain('info@relok8.online');
     expect(html).toContain('privacy@relok8.online');
     expect(html).not.toContain('<form');
+  });
+
+  test('company Onlo opens the guest chat entry point', () => {
+    const html = renderToStaticMarkup(
+      createElement(CompanyOnloPage, { locale: 'en', onOpenOnlo: vi.fn() }),
+    );
+    expect(html).toContain('Chat with Onlo');
+    expect(html).toContain('aria-haspopup="dialog"');
+    expect(html).not.toContain('See Onlo in Help Center');
   });
 });
 
