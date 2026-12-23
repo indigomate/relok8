@@ -172,3 +172,58 @@ describe('relok8.tech corporate site pages', () => {
     expect(html).not.toContain('<form');
   });
 });
+
+describe('corporate redesign contract', () => {
+  const pages = {
+    'company-vision':'vision',
+    'company-platform':'platform',
+    'company-property-dna':'property-dna',
+    'company-tenant-os':'tenant-os',
+    'company-landlord-os':'landlord-os',
+    'company-onlo':'onlo',
+    'company-payments':'payments',
+    'company-about':'about',
+    'company-contact':'contact',
+  } as const;
+  const render = (route: RouteType, locale: 'en'|'pl') =>
+    renderToStaticMarkup(createElement(CompanySite,{route,locale,onSelectLocale:vi.fn()}));
+
+  test.each(Object.entries(pages))('%s uses the shared corporate page system in both languages', (route,name) => {
+    for(const locale of ['en','pl'] as const){
+      const html=render(route as RouteType,locale);
+      expect(html).toContain('data-corporate-page="'+name+'"');
+      expect(html.match(/<h1(?:\s|>)/g)).toHaveLength(1);
+      expect(html).toContain('id="r8-page-title"');
+      expect(html).toContain('id="company-main"');
+      expect(html).toContain('aria-current="page"');
+    }
+  });
+
+  test.each(['company-platform','company-property-dna','company-tenant-os','company-landlord-os','company-onlo','company-payments'] as const)('%s identifies sample interactions as conceptual',route=>{
+    expect(render(route,'en')).toContain('Concept preview');
+    expect(render(route,'pl')).toContain('Model koncepcyjny');
+    expect(render(route,'en')).toContain('aria-pressed="true"');
+  });
+
+  test('corporate host directs ecosystem, help, legal and product links to the correct domains',()=>{
+    const original=window.location.hostname;
+    try{
+      Object.assign(window.location,{hostname:'relok8.tech'});
+      for(const locale of ['en','pl'] as const){
+        const prefix=locale==='pl'?'/pl':'';
+        const contact=render('company-contact',locale);
+        expect(contact).toContain('href="https://relok8.online'+(prefix||'/')+'"');
+        expect(contact).toContain('href="https://relok8.online'+prefix+'/help"');
+        expect(contact).toContain('href="https://relok8.online'+prefix+'/legal/privacy"');
+        expect(contact).toContain('href="https://relok8.online'+prefix+'/legal/terms"');
+        expect(contact).toContain('href="https://relok8.io'+prefix+'/os"');
+        expect(contact).toContain('href="https://relok8.io'+prefix+'/landlord"');
+      }
+    }finally{Object.assign(window.location,{hostname:original});}
+  });
+
+  test('legacy platform routes still use the same redesign',()=>{
+    for(const alias of ['developers','company-technology'] as const)
+      expect(render(alias,'en')).toContain('data-corporate-page="platform"');
+  });
+});

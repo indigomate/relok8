@@ -1,116 +1,22 @@
 import React from 'react';
-import { AlertCircle, ArrowRight, FileSpreadsheet, ShieldCheck, Wallet } from 'lucide-react';
+import { CalendarDays, CircleDollarSign, FileCheck2, Fingerprint, LockKeyhole, ReceiptText } from 'lucide-react';
 import { companyPath } from '../../utils/domains';
-import { navigateTo } from '../../utils/router';
-import { CompanySubpageHero } from '../../components/company/CompanyLayout';
-import { ProductSurfacePreview } from '../../components/company/CompanyVisuals';
+import { CorporateFeatures, CorporateHero, CorporateLink, CorporateNext, CorporatePage, CorporateSection, CorporateStatus, tr, type CompanyLocale } from '../../components/company/CompanyPageSystem';
+import { LedgerDemo } from '../../components/company/CompanyProductDemos';
 
-export const CompanyPaymentsPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) => {
-  const pl = locale === 'pl';
-
-  return (
-    <div className="text-left">
-      <CompanySubpageHero
-        route="company-payments"
-        locale={locale}
-        status="planned"
-        kicker="Relok8 Pay · Financial Architecture"
-        title={
-          pl
-            ? 'Przejrzysta warstwa rozliczeń najmu — zaprojektowana od podstaw dla zaufania.'
-            : 'Financial ledger architecture designed for transparent renting.'
-        }
-        subtitle={
-          pl
-            ? 'Projektujemy Relok8 Pay tak, aby uporządkować harmonogramy czynszu, rozliczenia kaucji i opłaty przejęcia. Złożony schemat rejestru istnieje w bazie danych, a same płatności online są w fazie planowania.'
-            : 'We are architecting Relok8 Pay to bring structure to rent schedules, deposit tracking, and handover fees. Ledger schemas are modeled in our backend; live payment processing is planned and not yet active.'
-        }
-      />
-
-      <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
-          {/* Explicit Current Reality Callout */}
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 flex items-start gap-4">
-            <AlertCircle className="w-5 h-5 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
-            <div className="space-y-1.5 text-sm text-slate-800">
-              <p className="font-bold text-slate-900">
-                {pl ? 'Ważna informacja o obecnej dostępności (Stan na grudzień 2026)' : 'Clear availability disclosure'}
-              </p>
-              <p className="leading-relaxed text-slate-700">
-                {pl
-                  ? 'Przetwarzanie płatności online w Relok8 Pay nie jest jeszcze uruchomione (`Planowane`). Relok8 nie pobiera, nie przechowuje ani nie pośredniczy dziś w przekazywaniu czynszu, kaucji ani środków powierniczych. Wszelkie rozliczenia uczestnicy ustalają i realizują bezpośrednio między sobą.'
-                  : 'Live online checkout and automated fund processing in Relok8 Pay are not yet enabled (Status: Planned). Relok8 does not currently collect, hold, or escrow rent, security deposits, or client funds. Participants agree and execute transfers directly.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6 space-y-5">
-              <h2 className="font-[var(--font-display)] text-2xl sm:text-3xl font-semibold text-slate-900">
-                {pl ? 'Dlaczego budujemy dedykowany rejestr najmu' : 'Why rent needs a tenancy-scoped ledger'}
-              </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                {pl
-                  ? 'Gdy najemca wyjeżdża w połowie umowy lub rozlicza czynsz administracyjny i media, ręczne przelewy bez opisów często prowadzą do nieporozumień co do kaucji. Architektura Relok8 Pay rozdziela typy pozycji i wiąże je z konkretnym `tenancyId` oraz kluczem idempotentności.'
-                  : 'During a mid-lease transition or monthly billing cycle, unstructured bank transfers obscure czynsz adjustments, deposit offsets, and due dates. Our ledger model ties each scheduled or recorded entry to a tenancy boundary with deterministic idempotency keys.'}
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {[
-                  {
-                    icon: FileSpreadsheet,
-                    title: pl ? 'Model księgowy w bazie' : 'Structured ledger schema',
-                    desc: pl
-                      ? 'Tabela `paymentLedgerEntries` obsługuje stany `scheduled`, `awaiting_provider`, `recorded`, `settled` i `void`.'
-                      : 'Backend ledger schema tracks scheduled, awaiting_provider, recorded, and settled states cleanly.',
-                  },
-                  {
-                    icon: Wallet,
-                    title: pl ? 'Klucze idempotentności' : 'Idempotent state transitions',
-                    desc: pl
-                      ? 'Każdy planowany wpis posiada unikalny `idempotencyKey`, chroniący przed duplikacją zapisów.'
-                      : 'Every entry enforces idempotency keys to protect financial consistency once PSP rails connect.',
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: pl ? 'Izolacja najmu' : 'Tenancy privacy protection',
-                    desc: pl
-                      ? 'Nowy lokator nigdy nie zobaczy historii płatności ani kaucji poprzedniego mieszkańca.'
-                      : 'Future tenants never inherit visibility into prior residents’ deposit settlements or payment histories.',
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.title} className="rounded-xl border border-slate-200 bg-[#FAFAFB] p-4 space-y-1.5 sm:last:col-span-2">
-                      <Icon className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-                      <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <ProductSurfacePreview variant="payments" locale={locale} />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={companyPath('/platform', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/platform', locale));
-              }}
-              className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-semibold"
-            >
-              <span>{pl ? 'Poznaj platformę' : 'Explore the platform'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+export const CompanyPaymentsPage: React.FC<{locale:CompanyLocale}>=({locale})=>{
+  const t=(en:string,pl:string)=>tr(locale,en,pl);
+  return <CorporatePage name="payments">
+    <CorporateHero route="company-payments" locale={locale} kicker="Relok8 Pay" status="planned" title={t('A clearer financial','Przejrzysta historia')} highlight={t('record for renting.','finansowa najmu.')} description={t('A planned financial layer built around tenancy-specific payment records. Live checkout and automated fund processing are not yet enabled.','Planowana warstwa finansowa oparta na rejestrach opłat związanych z najmem. Płatności online i automatyczne przetwarzanie środków nie są jeszcze dostępne.')} visual={<LedgerDemo locale={locale}/>} actions={<CorporateLink href={companyPath('/contact',locale)}>{t('Discuss partnerships','Porozmawiajmy o współpracy')}</CorporateLink>}/>
+    <CorporateSection id="pay-scope" title={t('A ledger before a payment rail.','Najpierw rejestr, potem płatności.')} description={t('Make obligations and records understandable before connecting regulated payment infrastructure.','Uporządkuj zobowiązania i rejestry przed podłączeniem regulowanej infrastruktury płatniczej.')}><CorporateFeatures features={[
+      {icon:CalendarDays,title:t('Scheduled obligations','Harmonogram zobowiązań'),description:t('Model recurring rent and other tenancy-specific obligations in a structured ledger.','Modeluj cykliczny czynsz i inne zobowiązania najmu w uporządkowanym rejestrze.')},
+      {icon:ReceiptText,title:t('Payment records','Rejestry opłat'),description:t('Distinguish scheduled, awaiting_provider, recorded, settled and void ledger states.','Rozróżniaj stany scheduled, awaiting_provider, recorded, settled i void.')},
+      {icon:LockKeyhole,title:t('Tenancy boundaries','Zakres najmu'),description:t('Associate every ledger entry with the relevant tenancyId and its visibility permissions.','Powiąż każdy wpis z tenancyId i odpowiednimi uprawnieniami.')},
+      {icon:Fingerprint,title:t('Idempotency','Idempotencja'),description:t('Use idempotencyKey to support duplicate-resistant processing design.','Wykorzystuj idempotencyKey w projekcie odpornym na duplikaty.')},
+      {icon:FileCheck2,title:t('Explicit records','Jawne rejestry'),description:t('Distinguish the tracking of an obligation from an actual movement of funds.','Rozróżniaj śledzenie zobowiązania od rzeczywistego przepływu środków.')},
+      {icon:CircleDollarSign,title:t('Provider integration','Integracja z dostawcą'),description:t('Online collection, deposit and handover settlement rails depend on future provider onboarding.','Pobieranie opłat online i rozliczenia kaucji zależą od przyszłej integracji z dostawcą.')}
+    ]}/></CorporateSection>
+    <CorporateSection id="pay-status" tone="soft" title={t('Transparent about what is available.','Przejrzystość dostępności.')}><div className="r8-pay-notice"><strong>{t('No live payment processing','Brak aktywnego przetwarzania płatności')}</strong><p>{t('Live online checkout and automated fund processing in Relok8 Pay are not yet enabled (Status: Planned). Relok8 does not currently collect, hold, or escrow rent, security deposits, or client funds. Participants agree and execute transfers directly.','Płatności online i automatyczne przetwarzanie środków w Relok8 Pay nie są jeszcze dostępne (status: planowane). Relok8 obecnie nie pobiera, nie przechowuje ani nie zabezpiecza czynszu, kaucji ani środków klientów. Uczestnicy uzgadniają i realizują przelewy bezpośrednio.')}</p></div><CorporateStatus locale={locale} status="planned" available={t('The paymentLedgerEntries schema provides structured ledger architecture. It is not a live payment service.','Schemat paymentLedgerEntries zapewnia architekturę rejestru. Nie jest aktywną usługą płatniczą.')} next={t('Provider onboarding, payment integration and operational readiness checks must precede launch.','Integracja z dostawcą i weryfikacja gotowości operacyjnej muszą poprzedzić uruchomienie.')}/></CorporateSection>
+    <CorporateNext locale={locale} title={t('Build financial infrastructure responsibly.','Budujmy odpowiedzialnie infrastrukturę finansową.')} link={{path:'/contact',label:t('Contact Relok8','Kontakt z Relok8')}} secondary={{path:'/platform',label:t('Explore the platform','Poznaj platformę')}}/>
+  </CorporatePage>;
 };

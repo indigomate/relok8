@@ -1,113 +1,24 @@
 import React from 'react';
-import { ArrowRight, Layers, RefreshCw, ShieldCheck, Globe } from 'lucide-react';
-import { companyPath, marketplaceHomeUrl } from '../../utils/domains';
-import { navigateTo } from '../../utils/router';
-import { CompanySubpageHero } from '../../components/company/CompanyLayout';
-import { PropertyDnaIsolationDiagram } from '../../components/company/CompanyVisuals';
+import { ArrowRight, Home, Layers, MapPin, MessageSquare, RefreshCw, ShieldCheck } from 'lucide-react';
+import { companyPath } from '../../utils/domains';
+import { CorporateFeatures, CorporateHero, CorporateLink, CorporateNext, CorporatePage, CorporatePhoto, CorporateSection, corporateAppHref, tr, type CompanyLocale } from '../../components/company/CompanyPageSystem';
 
-export const CompanyVisionPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) => {
-  const pl = locale === 'pl';
-
-  return (
-    <div className="text-left">
-      <CompanySubpageHero
-        route="company-vision"
-        locale={locale}
-        kicker={pl ? 'Wizja produktu' : 'Company Vision'}
-        title={
-          pl
-            ? 'Koniec ery najmu, w której wszystko zaczyna się od zera.'
-            : 'Ending the reset cycle of modern renting.'
-        }
-        subtitle={
-          pl
-            ? 'Mieszkanie to długoterminowa infrastruktura fizyczna. Najem to relacja w czasie. Naszym celem jest połączenie obu warstw bez naruszania prywatności lokatorów.'
-            : 'An apartment is permanent physical infrastructure; a tenancy is a time-bounded relationship. Relok8 bridges both layers without compromising resident privacy.'
-        }
-      />
-
-      <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {[
-              {
-                icon: RefreshCw,
-                title: pl ? 'Dlaczego najem się dziś rwie' : 'Why housing resets today',
-                body: pl
-                  ? 'Gdy szukasz lokalu, korzystasz z portalu. Gdy podpiszesz umowę, przechodzisz na SMS i maile. Gdy chcesz wyjechać wcześniej, znów wracasz do przypadkowych ogłoszeń. Każdy krok gubi dane poprzedniego.'
-                  : 'Search happens on classifieds portals, living happens in unstructured messaging apps, and early exits happen on ad-hoc social groups. Every handoff drops context and forces trust to be rebuilt manually.',
-              },
-              {
-                icon: Layers,
-                title: pl ? 'Pamięć na poziomie lokalu' : 'Memory anchored at the unit',
-                body: pl
-                  ? 'Dzięki Property DNA fizyczne cechy lokalu, zasady administracyjne oraz techniczna historia utrzymania pozostają przy mieszkaniu, a nie na prywatnych skrzynkach ustępujących lokatorów.'
-                  : 'With Property DNA, unit topology, administrative rules, and structural repair records attach cleanly to the property rather than disappearing with past tenants.',
-              },
-              {
-                icon: ShieldCheck,
-                title: pl ? 'Prywatność każdego najemcy' : 'Strict per-tenancy privacy',
-                body: pl
-                  ? 'Ciągłość lokalu nie może oznaczać wglądu w cudze dokumenty czy rozliczenia. Każdy najem tworzy osobną, szczelnie odizolowaną przestrzeń danych.'
-                  : 'Property continuity never means exposing a previous occupant. Each tenancy sits inside an isolated boundary for documents, ledgers, and conversations.',
-              },
-            ].map((card) => {
-              const Icon = card.icon;
-              return (
-                <div key={card.title} className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <h2 className="text-lg font-bold text-slate-900">{card.title}</h2>
-                  <p className="text-sm text-slate-600 leading-relaxed">{card.body}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <PropertyDnaIsolationDiagram locale={locale} />
-        </div>
-      </section>
-
-      <section className="bg-[#FAFAFB] py-16 sm:py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-          <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-indigo-700">
-              <Globe className="w-4 h-4" aria-hidden="true" />
-              <span>{pl ? 'Od Lublina i Polski dalej' : 'From Poland outward'}</span>
-            </div>
-            <h2 className="font-[var(--font-display)] text-2xl sm:text-3xl font-semibold text-slate-900">
-              {pl
-                ? 'Rozwiązujemy realny problem w Polsce jako punkt wyjścia dla szerszego rynku.'
-                : 'Proving the workflow in Poland before scaling across borders.'}
-            </h2>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              {pl
-                ? 'Zamiast budować abstrakcyjne narzędzie, zaczęliśmy od najbardziej bolesnego momentu polskiego rynku: legalnego i uporządkowanego przekazania najmu oraz bezpiecznego startu po przeprowadzce.'
-                : 'Instead of shipping an abstract dashboard, we anchored first on one of renting’s sharpest friction points in Poland: transparent lease transitions and bilingual clarity between outgoing tenants, incoming renters, and landlords.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <a
-              href={companyPath('/platform', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/platform', locale));
-              }}
-              className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-semibold"
-            >
-              <span>{pl ? 'Zobacz architekturę platformy' : 'Explore platform architecture'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <a
-              href={marketplaceHomeUrl(locale)}
-              className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-5 py-2.5 text-sm font-semibold"
-            >
-              <span>{pl ? 'Marketplace relok8.online' : 'Visit relok8.online'}</span>
-            </a>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+export const CompanyVisionPage: React.FC<{ locale: CompanyLocale }> = ({ locale }) => {
+  const t = (en: string, pl: string) => tr(locale, en, pl);
+  const journey = [{icon:Home, text:t('Find a home','Znajdź mieszkanie')},{icon:MessageSquare,text:t('Live & manage','Mieszkaj i zarządzaj')},{icon:RefreshCw,text:t('Move onward','Przeprowadź się')}];
+  return <CorporatePage name="vision">
+    <CorporateHero route="company-vision" locale={locale} kicker={t('Our vision','Nasza wizja')} title={t('A tenancy ends.','Najem się kończy.')} highlight={t('The home continues.','Historia lokalu trwa.')} description={t('Housing is permanent physical infrastructure. A tenancy is a relationship in time. We are building a connected rental system that respects both realities — and keeps personal records private.','Mieszkanie jest trwałą infrastrukturą fizyczną. Najem to relacja w czasie. Budujemy połączony system najmu, który uwzględnia obie warstwy i chroni prywatne dane.')} visual={<CorporatePhoto src="/images/listing_warsaw_mokotow_1790621438299.jpg" alt={t('Bright residential apartment living room','Jasny salon mieszkania')} label={t('The home is the constant.','Lokal pozostaje.')} caption={t('Illustrative interior','Przykładowe wnętrze')} />} actions={<CorporateLink href={companyPath('/platform',locale)}>{t('Explore the platform','Poznaj platformę')}</CorporateLink>} />
+    <CorporateSection id="vision-continuity" eyebrow={t('The problem','Problem')} title={t('Renting loses context at every handoff.','Przy każdej zmianie najmu ginie kontekst.')} description={t('Search, everyday tenancy, and early relocation happen across disconnected channels. Useful home facts disappear and trust has to be rebuilt.','Wyszukiwanie, codzienny najem i wcześniejsza przeprowadzka odbywają się w różnych kanałach. Przydatne informacje giną, a zaufanie trzeba odbudować.')}>
+      <div className="r8-vision-compare">
+        <div className="r8-vision-lane"><div><h3>{t('The fragmented journey','Rozproszony proces')}</h3><span>{t('Context resets','Kontekst znika')}</span></div><div className="r8-vision-stages">{journey.map(({icon:Icon,text})=><div key={text}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/><strong>{text}</strong></div>)}</div><div className="r8-vision-broken">{t('Separate records at every stage','Oddzielne zapisy na każdym etapie')}</div></div>
+        <div className="r8-vision-lane r8-vision-connected"><div><h3>{t('The Relok8 model','Model Relok8')}</h3><span>{t('Continuity by design','Ciągłość w projekcie')}</span></div><div className="r8-vision-stages">{journey.map(({icon:Icon,text})=><div key={text}><Icon size={22} strokeWidth={1.6} aria-hidden="true"/><strong>{text}</strong></div>)}</div><div className="r8-vision-persistent"><Layers size={20} strokeWidth={1.5} aria-hidden="true"/><span>Property DNA</span><small>{t('Persistent property facts','Trwałe fakty o lokalu')}</small></div></div>
+      </div>
+    </CorporateSection>
+    <CorporateSection id="vision-principles" tone="soft" title={t('Our principles for connected housing.','Nasze zasady połączonego najmu.')}><CorporateFeatures features={[
+      {icon:Layers,title:t('Memory at the property level','Pamięć na poziomie lokalu'),description:t('Unit topology, administrative facts, and structural repair records should stay with the home rather than disappear when a resident leaves.','Układ lokalu, informacje administracyjne i historia techniczna powinny pozostawać z mieszkaniem po zmianie najemcy.')},
+      {icon:ShieldCheck,title:t('Privacy at the tenancy level','Prywatność na poziomie najmu'),description:t('The continuity of a home must not expose former occupants’ personal documents, payments, or messages. Each tenancy has its own access boundary.','Ciągłość lokalu nie może ujawniać dokumentów, płatności ani wiadomości poprzednich lokatorów. Każdy najem ma osobny zakres dostępu.')},
+      {icon:MapPin,title:t('Prove it in Poland first','Najpierw sprawdzić w Polsce'),description:t('We began with clearer lease transitions and bilingual support for international residents and independent landlords in Poland, before broader expansion.','Zaczęliśmy od przejrzystych cesji i dwujęzycznego wsparcia dla międzynarodowych najemców i niezależnych właścicieli w Polsce.')},
+    ]}/></CorporateSection>
+    <CorporateNext locale={locale} title={t('One connected property lifecycle.','Jeden połączony cykl życia lokalu.')} description={t('See how the products fit around a single home record.','Zobacz, jak produkty łączą się wokół wspólnego rekordu lokalu.')} link={{path:'/platform',label:t('Explore the platform','Poznaj platformę')}} secondary={{path:'/about',label:t('Our story','Nasza historia')}} />
+  </CorporatePage>;
 };
