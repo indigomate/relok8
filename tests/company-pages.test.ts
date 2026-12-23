@@ -105,6 +105,33 @@ describe('relok8.tech corporate site pages', () => {
     }
   });
 
+  test('Company homepage explains the property lifecycle without representing the visual as a live record', () => {
+    const html = renderToStaticMarkup(createElement(CompanySite, { route: 'company', locale: 'en', onSelectLocale: vi.fn() }));
+    expect(html).toContain('Concept preview');
+    expect(html).toContain('Persistent property record');
+    expect(html).toContain('Tenancy stage');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('Explore the platform');
+    expect(html).toContain('Property DNA · conceptual model');
+    const polish = renderToStaticMarkup(createElement(CompanySite, { route: 'company', locale: 'pl', onSelectLocale: vi.fn() }));
+    expect(polish).toContain('Model koncepcyjny');
+    expect(polish).toContain('Etap najmu');
+  });
+
+  test('Homepage marketplace link leads out of the corporate host', () => {
+    const prior = window.location.hostname;
+    try {
+      Object.assign(window.location, { hostname: 'relok8.tech' });
+      const html = renderToStaticMarkup(createElement(CompanySite, { route: 'company', locale: 'en', onSelectLocale: vi.fn() }));
+      expect(html).toContain('href="https://relok8.online/"');
+      expect(html).toContain('href="/platform"');
+      const pl = renderToStaticMarkup(createElement(CompanySite, { route: 'company', locale: 'pl', onSelectLocale: vi.fn() }));
+      expect(pl).toContain('href="https://relok8.online/pl"');
+    } finally {
+      Object.assign(window.location, { hostname: prior });
+    }
+  });
+
   test('Relok8 Pay page explicitly discloses that live payment checkout is planned and not enabled', () => {
     const html = renderToStaticMarkup(
       createElement(CompanySite, {
