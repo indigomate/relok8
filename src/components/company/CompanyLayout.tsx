@@ -6,7 +6,7 @@ import {
   Menu,
   X,
 } from 'lucide-react';
-import { companyPath, CompanySubpath, domainPath } from '../../utils/domains';
+import { companyPath, CompanySubpath, domainPath, marketplaceHomeUrl } from '../../utils/domains';
 import { navigateTo, RouteType } from '../../utils/router';
 import { COMPANY_SEO, PLATFORM_MODULES, ReadinessStatus } from '../../data/companyContent';
 import { ReadinessBadge } from './CompanyVisuals';
@@ -74,7 +74,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
     navigateTo(path);
   };
 
-  const marketplaceHome = locale === 'pl' ? '/pl' : '/';
+  const marketplaceHome = marketplaceHomeUrl(locale);
   const osPath = domainPath('io', locale);
 
   const isPlatformRoute = activeRoute.startsWith('company-') && activeRoute.includes('platform') ||
@@ -256,12 +256,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
 
             <a
               href={marketplaceHome}
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-                  e.preventDefault();
-                  goExternalSite(marketplaceHome);
-                }
-              }}
               className="company-header-cta hidden sm:inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
             >
               <span>{pl ? 'Marketplace' : 'Explore marketplace'}</span>
@@ -338,10 +332,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
               </div>
               <a
                 href={marketplaceHome}
-                onClick={(e) => {
-                  e.preventDefault();
-                  goExternalSite(marketplaceHome);
-                }}
                 className="min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 text-white px-4 text-xs font-semibold"
               >
                 <span>{pl ? 'Przejdź do marketplace' : 'Explore marketplace'}</span>
@@ -452,10 +442,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 <li>
                   <a
                     href={marketplaceHome}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goExternalSite(marketplaceHome);
-                    }}
                     className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                   >
                     {pl ? 'Marketplace (relok8.online)' : 'Explore marketplace (relok8.online)'}

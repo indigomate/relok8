@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, LockKeyhole } from 'lucide-react';
-import { companyPath, resolveDomainFromHost } from '../../utils/domains';
+import { companyPath, marketplaceHomeUrl } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { PropertyExperience } from '../../components/company/PropertyExperience';
 import { CompanyReveal } from '../../components/company/CompanyReveal';
@@ -13,8 +13,6 @@ interface PageProps {
 
 export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
   const pl = locale === 'pl';
-  const localMarketplacePath = locale === 'pl' ? '/pl' : '/';
-  const marketplaceUrl = resolveDomainFromHost(typeof window === 'undefined' ? '' : window.location.hostname) === 'tech' ? 'https://relok8.online' + localMarketplacePath : localMarketplacePath;
 
   return (
     <div className="text-left bg-white text-slate-950 font-sans antialiased">
@@ -42,11 +40,9 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
               <span>{pl ? 'Poznaj platformę' : 'Explore the platform'}</span>
               <span className="r8-cta-icon"><ArrowRight className="w-4 h-4" aria-hidden="true" /></span>
             </a>
-            <a href={marketplaceUrl} onClick={(event) => {
-              if (marketplaceUrl.startsWith('https://') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              navigateTo(marketplaceUrl);
-            }} className="company-hero-secondary">{pl ? 'Znajdź mieszkanie' : 'Find a home'}</a>
+            <a href={marketplaceHomeUrl(locale)} className="company-hero-secondary">
+              <span>{pl ? 'Znajdź mieszkanie' : 'Explore homes'}</span>
+            </a>
           </div>
 
           <div className="company-hero-proof" aria-label={pl ? 'Najważniejsze cechy Relok8' : 'Relok8 product principles'}>

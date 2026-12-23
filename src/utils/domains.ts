@@ -97,6 +97,10 @@ export function domainBaseOrigin(domain: Relok8Domain): string {
   return `https://${RELOK8_DOMAINS[domain].host}`;
 }
 
+export function marketplaceHomeUrl(locale: 'en' | 'pl'): string {
+  return domainBaseOrigin('online') + (locale === 'pl' ? '/pl' : '/');
+}
+
 export function convexHttpApiOrigin(): string {
   const rawUrl = (import.meta as any).env?.VITE_CONVEX_URL as string | undefined;
   if (rawUrl && rawUrl.includes('.convex.cloud')) {

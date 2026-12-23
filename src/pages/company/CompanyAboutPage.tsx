@@ -1,12 +1,11 @@
 import React from 'react';
 import { ArrowRight, Compass, Globe, Layers, MapPin } from 'lucide-react';
-import { companyPath } from '../../utils/domains';
+import { companyPath, marketplaceHomeUrl } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { CompanySubpageHero } from '../../components/company/CompanyLayout';
 
 export const CompanyAboutPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) => {
   const pl = locale === 'pl';
-  const marketplaceUrl = locale === 'pl' ? '/pl' : '/';
 
   return (
     <div className="text-left">
@@ -103,11 +102,7 @@ export const CompanyAboutPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) 
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </a>
             <a
-              href={marketplaceUrl}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(marketplaceUrl);
-              }}
+              href={marketplaceHomeUrl(locale)}
               className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-5 py-2.5 text-sm font-semibold"
             >
               <span>{pl ? 'Otwórz relok8.online' : 'Visit relok8.online'}</span>

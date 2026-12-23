@@ -86,6 +86,20 @@ describe('relok8.online navigation cleanup', () => {
 describe('relok8.tech corporate site pages', () => {
   const routes = Object.keys(COMPANY_SEO) as RouteType[];
 
+  test.each([
+    ['en', 'https://relok8.online/', 'Explore homes', 'Explore marketplace'],
+    ['pl', 'https://relok8.online/pl', 'Znajdź mieszkanie', 'Marketplace'],
+  ] as const)('links the %s company homepage to the marketplace', (locale, destination, homes, marketplace) => {
+    const html = renderToStaticMarkup(
+      createElement(CompanySite, { route: 'company', locale, onSelectLocale: vi.fn() }),
+    );
+    const links = Array.from(html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gs));
+    for (const label of [homes, marketplace]) {
+      const link = links.find(([, , content]) => content.includes(`<span>${label}</span>`));
+      expect(link?.[1]).toBe(destination);
+    }
+  });
+
   test('all 11 corporate routes render cleanly in English and Polish with semantic structure', () => {
     for (const route of routes) {
       const enHtml = renderToStaticMarkup(

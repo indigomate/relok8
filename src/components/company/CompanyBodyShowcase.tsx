@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight, Brain, FileCheck2, Home, Search, ShieldCheck } from 'lucide-react';
 import { ProductSurfacePreview, ReadinessBadge } from './CompanyVisuals';
 import { RentalLifecycleRail } from '../RentalLifecycleRail';
-import { companyPath, resolveDomainFromHost } from '../../utils/domains';
+import { companyPath, marketplaceHomeUrl } from '../../utils/domains';
 import { navigateTo } from '../../utils/router';
 import { CompanyReveal } from './CompanyReveal';
 import { PropertyDnaFlow } from './PropertyDnaFlow';
@@ -11,7 +11,7 @@ import AgentRelay from './AgentRelay';
 export function CompanyBodyShowcase({ locale }: { locale: 'en' | 'pl' }) {
   const pl = locale === 'pl';
   const link = (path: Parameters<typeof companyPath>[0]) => companyPath(path, locale);
-  const marketplace = (resolveDomainFromHost(typeof window === 'undefined' ? '' : window.location.hostname) === 'tech' ? 'https://relok8.online' : '') + (pl ? '/pl' : '/');
+  const marketplace = marketplaceHomeUrl(locale);
   const go = (path: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (path.startsWith('https://') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -46,7 +46,7 @@ export function CompanyBodyShowcase({ locale }: { locale: 'en' | 'pl' }) {
             <p>{pl
               ? 'Przeglądaj pokoje i mieszkania, porównuj najważniejsze szczegóły i przejdź do kolejnego kroku z kontekstem.'
               : 'Explore rooms and apartments, compare the details that matter, and move into the next step with context.'}</p>
-            <a href={marketplace} onClick={go(marketplace)} className="company-story-link">
+            <a href={marketplace} className="company-story-link">
               {pl ? 'Odkryj marketplace' : 'Explore the marketplace'}<ArrowRight aria-hidden="true" />
             </a>
           </div>
@@ -61,7 +61,7 @@ export function CompanyBodyShowcase({ locale }: { locale: 'en' | 'pl' }) {
                 </div>
                 <div><small>{pl ? 'Dostępny od' : 'Available from'}</small><strong>01 Sep</strong></div>
                 <div><small>{pl ? 'Miesięcznie' : 'Monthly total'}</small><strong>2 450 zł</strong></div>
-                <a className="r8-marketplace-preview-link" href={marketplace} onClick={go(marketplace)}>{pl ? 'Przeglądaj oferty' : 'Browse listings'} <ArrowRight aria-hidden="true" /></a>
+                <a className="r8-marketplace-preview-link" href={marketplace}>{pl ? 'Przeglądaj oferty' : 'Browse listings'} <ArrowRight aria-hidden="true" /></a>
               </div>
               <div className="company-map-caption"><span className="company-map-dot" />{pl ? 'Szczegóły oferty i następny krok w jednym miejscu' : 'Listing details and next step, in one place'}</div>
             </div>
@@ -125,7 +125,7 @@ export function CompanyBodyShowcase({ locale }: { locale: 'en' | 'pl' }) {
               <h3>{pl ? 'Znajdź i porównaj' : 'Find and compare'}</h3>
               <p>{pl ? 'Oferty mieszkań z informacjami potrzebnymi do podjęcia kolejnego kroku.' : 'Home listings with the details people need to decide what comes next.'}</p>
               <img className="r8-capability-photo" src="/images/home-hero-katowice.webp" alt={pl ? 'Jasny salon mieszkania' : 'Bright apartment living room'} loading="lazy" width={1600} height={1068} />
-              <a href={marketplace} onClick={go(marketplace)}>{pl ? 'Otwórz marketplace' : 'Open marketplace'}<ArrowRight aria-hidden="true"/></a>
+              <a href={marketplace}>{pl ? 'Otwórz marketplace' : 'Open marketplace'}<ArrowRight aria-hidden="true"/></a>
             </article>
             <article className="company-capability-card">
               <span><Home aria-hidden="true"/></span><small>relok8.io</small>
