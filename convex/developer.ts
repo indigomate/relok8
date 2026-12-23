@@ -14,6 +14,12 @@ const ALLOWED_EVENTS = new Set([
   'maintenance.created',
 ]);
 
+type WebhookDeliveryAttempt = {
+  delivery: Doc<'webhookDeliveries'>;
+  endpoint: Doc<'webhookEndpoints'>;
+  attempts: number;
+};
+
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -301,8 +307,8 @@ export const markWebhookResult = internalMutation({
 
 export const deliverWebhook = internalAction({
   args: { deliveryId: v.id('webhookDeliveries') },
-  handler: async (ctx, args) => {
-    const attempt = await ctx.runMutation((internal as any).developer.markWebhookSending, args);
+  handler: async (ctx, args): Promise<{ delivered: boolean; skipped?: boolean; status?: number }> => {
+    const attempt = await ctx.runMutation((internal as any).developer.markWebhookSending, args) as WebhookDeliveryAttempt | null;
     if (!attempt) return { delivered: false, skipped: true };
     const signingSecret = await decryptWebhookSecret(attempt.endpoint.signingSecretEncrypted);
     if (!signingSecret) {
