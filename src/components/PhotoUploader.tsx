@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Camera, Upload, Trash2, X, RefreshCw, CheckCircle2, AlertCircle, Image as ImageIcon, Check, Info, ArrowRight } from 'lucide-react';
+import { Camera, Upload, Trash2, X, RefreshCw, CheckCircle2, AlertCircle, Image as ImageIcon, Check, Info, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { SupportedLocale } from '../utils/formatters';
 import { OnloAvatar } from './OnloAvatar';
 
@@ -330,6 +330,24 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
     });
   };
 
+  const movePhoto = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= photos.length) return;
+    const reordered = [...photos];
+    const [photo] = reordered.splice(index, 1);
+    reordered.splice(target, 0, photo);
+    onChange(reordered);
+    setPhotoAreaLabels((previous) => {
+      const labels = photos.map((_, photoIndex) => previous[photoIndex] || '');
+      const [label] = labels.splice(index, 1);
+      labels.splice(target, 0, label);
+      return labels.reduce<Record<number, string>>((next, value, photoIndex) => {
+        if (value) next[photoIndex] = value;
+        return next;
+      }, {});
+    });
+  };
+
   // State checks for the 3 key areas
   const hasSleeping = capturedAreas.has('sleeping') || capturedAreas.has('bedroom') || photos.length >= 1;
   const hasWorkspace = capturedAreas.has('workspace') || capturedAreas.has('desk') || photos.length >= 2;
@@ -649,6 +667,27 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
+                <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                  <button
+                    type="button"
+                    onClick={() => movePhoto(idx, -1)}
+                    disabled={idx === 0}
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label={locale === 'pl' ? 'Przenieś zdjęcie wcześniej' : 'Move photo earlier'}
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <span className="rounded-md bg-black/65 px-2 py-1 text-[10px] font-semibold text-white">{idx === 0 ? (locale === 'pl' ? 'Okładka' : 'Cover') : `${idx + 1}`}</span>
+                  <button
+                    type="button"
+                    onClick={() => movePhoto(idx, 1)}
+                    disabled={idx === photos.length - 1}
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-white hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label={locale === 'pl' ? 'Przenieś zdjęcie później' : 'Move photo later'}
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

@@ -9,6 +9,9 @@ import { navigateTo } from '../utils/router';
 import { PhotoUploader } from '../components/PhotoUploader';
 import { normalizeSchoolDistance, schoolDistanceMinutes } from '../utils/schoolDistance';
 import { WorkflowStepper } from '../components/WorkflowStepper';
+import { ListingAgentStep } from '../components/ListingAgentStep';
+import { buildListingDescription, extractListingDraft, publicListingAddress } from '../utils/listingAgent';
+import type { ListingAgentPatch } from '../utils/listingAgent';
 
 interface ListPageProps {
   onBack: () => void;
@@ -87,6 +90,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
   const [tenantName, setTenantName] = useState('');
   const [tenantEmail, setTenantEmail] = useState('');
   const [reasonForLeaving, setReasonForLeaving] = useState('');
+  const [listingDescription, setListingDescription] = useState('');
   const [distanceToCampus, setDistanceToCampus] = useState('');
   const [flatmatesCount, setFlatmatesCount] = useState('');
   const [isFurnished, setIsFurnished] = useState(false);
@@ -108,7 +112,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
   const [draftStatus,setDraftStatus] = useState('');
   const formRef=useRef<HTMLFormElement>(null);
   const errorRef=useRef<HTMLParagraphElement>(null);
-  const draft = {occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,landlordEmail,landlordEmailPending,tenantName,tenantEmail,reasonForLeaving,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos};
+  const draft = {occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,landlordEmail,landlordEmailPending,tenantName,tenantEmail,reasonForLeaving,listingDescription,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos};
   useEffect(()=>{let active=true;(async()=>{try{const saved=await draftStore('read',draftKey);if(active&&saved){if(typeof saved.title === typeof title) setTitle(saved.title);
 if(typeof saved.city === typeof city) setCity(saved.city);
 if(typeof saved.district === typeof district) setDistrict(saved.district);
@@ -128,6 +132,7 @@ if(typeof saved.landlordEmailPending === typeof landlordEmailPending) setLandlor
 if(typeof saved.tenantName === typeof tenantName) setTenantName(saved.tenantName);
 if(typeof saved.tenantEmail === typeof tenantEmail) setTenantEmail(saved.tenantEmail);
 if(typeof saved.reasonForLeaving === typeof reasonForLeaving) setReasonForLeaving(saved.reasonForLeaving);
+if(typeof saved.listingDescription === typeof listingDescription) setListingDescription(saved.listingDescription);
 if(typeof saved.distanceToCampus === typeof distanceToCampus) {
   const minutes = schoolDistanceMinutes(saved.distanceToCampus);
   setDistanceToCampus(minutes === null ? '' : String(minutes));
@@ -139,9 +144,57 @@ if(typeof saved.landlordApproved === typeof landlordApproved) setLandlordApprove
 if (["included", "fixed", "usage"].includes(saved.billsMode)) setBillsMode(saved.billsMode);
 if (typeof saved.fixedBillsPLN === "string") setFixedBillsPLN(saved.fixedBillsPLN);
 if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(active)setDraftStatus(locale==='pl'?'Zapis szkicu jest niedostępny. Nie zamykaj strony.':'Draft storage unavailable. Keep this page open.');}finally{if(active)setDraftReady(true);}})();return()=>{active=false;};},[]);
-  useEffect(()=>{if(!draftReady||isSuccess)return;draftStore('write',draftKey,draft).then(()=>setDraftStatus(locale==='pl'?'Szkic zapisany na tym urządzeniu.':'Draft saved on this device.')).catch(()=>setDraftStatus(locale==='pl'?'Nie zapisano szkicu. Nie zamykaj strony.':'Could not save draft. Keep this page open.'));},[draftReady,isSuccess,occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,landlordEmail,landlordEmailPending,tenantName,tenantEmail,reasonForLeaving,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos]);
+  useEffect(()=>{if(!draftReady||isSuccess)return;draftStore('write',draftKey,draft).then(()=>setDraftStatus(locale==='pl'?'Szkic zapisany na tym urządzeniu.':'Draft saved on this device.')).catch(()=>setDraftStatus(locale==='pl'?'Nie zapisano szkicu. Nie zamykaj strony.':'Could not save draft. Keep this page open.'));},[draftReady,isSuccess,occupancyStatus,title,city,district,address,roomType,squareMeters,monthlyRentPLN,czynszAdminPLN,depositPLN,availableDate,leaseEndDate,landlordName,landlordPhone,landlordEmail,landlordEmailPending,tenantName,tenantEmail,reasonForLeaving,listingDescription,distanceToCampus,flatmatesCount,isFurnished,meldunekAllowed,landlordApproved,billsMode,fixedBillsPLN,photos]);
   const goToStep=(next:number)=>{setReviewed(false);const invalid=invalidListingStep(draft);if(next>step&&invalid!==null&&invalid<next){setPhotoError(locale==='pl'?'Uzupełnij wymagane pola przed przejściem dalej.':'Complete the required fields before continuing.');setStep(invalid);requestAnimationFrame(()=>{errorRef.current?.focus();formRef.current?.reportValidity();});return;}setPhotoError(null);setStep(next);};
   const stepComplete=(n:number)=>{const invalid=invalidListingStep(draft);return invalid===null||n<invalid;};
+  const applyAgentPatch = (patch: ListingAgentPatch) => {
+    if (patch.city && ['Kraków', 'Warsaw', 'Wrocław', 'Gdańsk', 'Lublin', 'Poznań'].includes(patch.city)) setCity(patch.city as typeof city);
+    if (patch.district !== undefined) setDistrict(patch.district);
+    if (patch.address !== undefined) setAddress(patch.address);
+    if (patch.distanceToCampus !== undefined) setDistanceToCampus(patch.distanceToCampus);
+    if (patch.roomType) setRoomType(patch.roomType);
+    if (patch.squareMeters !== undefined) setSquareMeters(patch.squareMeters);
+    if (patch.flatmatesCount !== undefined) setFlatmatesCount(patch.flatmatesCount);
+    if (patch.isFurnished !== undefined) setIsFurnished(patch.isFurnished);
+    if (patch.monthlyRentPLN !== undefined) setMonthlyRentPLN(patch.monthlyRentPLN);
+    if (patch.czynszAdminPLN !== undefined) setCzynszAdminPLN(patch.czynszAdminPLN);
+    if (patch.depositPLN !== undefined) setDepositPLN(patch.depositPLN);
+    if (patch.billsMode !== undefined) setBillsMode(patch.billsMode);
+    if (patch.fixedBillsPLN !== undefined) setFixedBillsPLN(patch.fixedBillsPLN);
+    if (patch.availableDate !== undefined) setAvailableDate(patch.availableDate);
+    if (patch.leaseEndDate !== undefined) setLeaseEndDate(patch.leaseEndDate);
+    if (patch.landlordPhone !== undefined) setLandlordPhone(patch.landlordPhone);
+    if (patch.landlordEmail !== undefined) setLandlordEmail(patch.landlordEmail);
+    if (patch.landlordEmailPending !== undefined) setLandlordEmailPending(patch.landlordEmailPending);
+    if (patch.landlordApproved !== undefined) setLandlordApproved(patch.landlordApproved);
+    if (patch.meldunekAllowed !== undefined) setMeldunekAllowed(patch.meldunekAllowed);
+    setReviewed(false);
+    setPhotoError(null);
+  };
+  const importReferenceFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const source = file.name.toLowerCase().endsWith('.json')
+        ? (() => { try { return JSON.stringify(JSON.parse(raw)); } catch { return raw; } })()
+        : raw;
+      (['location', 'details', 'costs', 'photos'] as const).forEach((agentStep) => {
+        applyAgentPatch(extractListingDraft(agentStep, source, locale === 'pl' ? 'pl' : 'en').patch);
+      });
+      setDraftStatus(locale === 'pl' ? 'Zaimportowano dane do sprawdzenia. Nic nie zostało opublikowane.' : 'Reference details imported for review. Nothing was published.');
+    } catch {
+      setPhotoError(locale === 'pl' ? 'Nie udało się odczytać pliku. Wklej najważniejsze dane ręcznie.' : 'The file could not be read. Paste the key details manually.');
+    }
+  };
+  const agentMissing = {
+    location: [!district.trim() && (locale === 'pl' ? 'dzielnica' : 'district'), !address.trim() && (locale === 'pl' ? 'adres ulicy' : 'street address')].filter(Boolean) as string[],
+    details: [!squareMeters && (locale === 'pl' ? 'metraż' : 'area'), !roomType && (locale === 'pl' ? 'typ lokalu' : 'room type')].filter(Boolean) as string[],
+    costs: [!monthlyRentPLN && (locale === 'pl' ? 'czynsz' : 'rent'), depositPLN === '' && (locale === 'pl' ? 'kaucja' : 'deposit'), !availableDate && (locale === 'pl' ? 'data dostępności' : 'availability date'), !leaseEndDate && (locale === 'pl' ? 'koniec umowy' : 'lease end')].filter(Boolean) as string[],
+    photos: [!photos.length && (locale === 'pl' ? 'zdjęcie' : 'photo'), !landlordPhone && (locale === 'pl' ? 'telefon właściciela' : 'landlord phone'), !landlordEmail && !landlordEmailPending && (locale === 'pl' ? 'e-mail właściciela' : 'landlord email')].filter(Boolean) as string[],
+  };
+  const agentContext = { city, district, roomType, squareMeters, monthlyRentPLN, czynszAdminPLN, depositPLN, availableDate, leaseEndDate, landlordEmailPending, photosCount: photos.length };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -168,7 +221,7 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
       title: title ? title.slice(0, 50) : `${roomType} in ${district || city}`,
       city,
       district,
-      address,
+      address: publicListingAddress(address),
       roomType,
       monthlyRentPLN: Number(monthlyRentPLN),
       czynszAdminPLN: Number(czynszAdminPLN),
@@ -204,7 +257,7 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
       amenities: [],
       universitiesNearby: [],
       transitNearby: '',
-      description: reasonForLeaving.trim(),
+      description: listingDescription.trim() || reasonForLeaving.trim(),
       depositSettlementType: 'P2P Direct Clearing',
       czynszIncluded: false,
       floor: ''
@@ -327,7 +380,17 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
 
             {/* STEP 1: Location */}
             {step === 1 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
+              <ListingAgentStep
+                step="location"
+                locale={locale}
+                title={locale === 'pl' ? 'Lokalizacja' : 'Location'}
+                description={locale === 'pl' ? 'Opisz adres naturalnie. Onlo wyciągnie miasto i okolicę, ale numer lokalu zostanie pod Twoją kontrolą.' : 'Describe the address naturally. Onlo can extract the city and district while keeping the unit detail under your control.'}
+                suggestions={locale === 'pl' ? ['Warszawa, Mokotów, ul. Puławska', 'Kraków, Krowodrza, 30 minut do uczelni'] : ['Warsaw, Mokotów, Puławska Street', 'Kraków, Krowodrza, 30 minutes to campus']}
+                missing={agentMissing.location}
+                context={{ city, district, distanceToCampus }}
+                onApply={applyAgentPatch}
+                manualFallback={(
+              <div className="space-y-6">
                 <div className="space-y-1">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <MapPin className="w-4 h-4 text-indigo-600" />
@@ -337,6 +400,12 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                     {locale === 'pl' ? 'Wybierz jedno z 6 głównych miast startowych Relok8 w Polsce.' : 'Select one of Relok8’s six primary launch cities in Poland.'}
                   </p>
                 </div>
+
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 px-3 py-3 text-xs text-indigo-900 hover:bg-indigo-50">
+                  <span><strong className="block">{locale === 'pl' ? 'Importuj istniejące ogłoszenie lub umowę' : 'Import an existing listing or rental agreement'}</strong><span className="mt-0.5 block text-[11px] text-slate-600">{locale === 'pl' ? 'Relok8 odczyta dostępny tekst lokalnie i pokaże dane do sprawdzenia.' : 'Relok8 reads available text locally and shows details for your review.'}</span></span>
+                  <span className="shrink-0 rounded-lg bg-white px-3 py-2 font-bold text-indigo-700 shadow-sm">{locale === 'pl' ? 'Wybierz plik' : 'Choose file'}</span>
+                  <input type="file" accept=".txt,.json,.csv,.pdf,application/pdf,text/plain,application/json,text/csv" onChange={importReferenceFile} className="sr-only" />
+                </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -383,7 +452,7 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                       placeholder="e.g. ul. Puławska 42 / 12"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600"
                     />
-                    <p className="mt-1.5 text-[11px] leading-4 text-slate-500">{locale === 'pl' ? 'Ten pełny adres będzie widoczny w publicznym ogłoszeniu, aby zainteresowane osoby wiedziały, gdzie znajduje się lokal.' : 'This full address will appear on the public listing so interested people know where the home is located.'}</p>
+                    <p className="mt-1.5 text-[11px] leading-4 text-slate-500">{locale === 'pl' ? 'W ogłoszeniu pokazujemy ulicę i numer budynku. Numer lokalu pozostaje prywatny.' : 'The public listing shows the street and building number. The apartment unit stays private.'}</p>
                   </div>
 
                   <div className="sm:col-span-2">
@@ -417,11 +486,23 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   </button>
                 </div>
               </div>
+                )}
+              />
             )}
 
             {/* STEP 2: Room Specs */}
             {step === 2 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
+              <ListingAgentStep
+                step="details"
+                locale={locale}
+                title={locale === 'pl' ? 'Szczegóły lokalu' : 'Room details'}
+                description={locale === 'pl' ? 'Opisz tylko to, co wiesz. Onlo nie dopisze udogodnień, których nie potwierdzisz.' : 'Describe only what you know. Onlo will not add amenities you did not confirm.'}
+                suggestions={locale === 'pl' ? ['Studio 28 m², umeblowane', 'Prywatny pokój 14 m², dwóch współlokatorów'] : ['Furnished studio, 28 square metres', 'Private room, 14 m², two flatmates']}
+                missing={agentMissing.details}
+                context={{ roomType, squareMeters, flatmatesCount, isFurnished }}
+                onApply={applyAgentPatch}
+                manualFallback={(
+              <div className="space-y-6">
                 <div className="space-y-1">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <Home className="w-4 h-4 text-indigo-600" />
@@ -513,11 +594,23 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   </button>
                 </div>
               </div>
+                )}
+              />
             )}
 
             {/* STEP 3: Rent & Dates */}
             {step === 3 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
+              <ListingAgentStep
+                step="costs"
+                locale={locale}
+                title={locale === 'pl' ? 'Koszty i daty' : 'Costs and dates'}
+                description={locale === 'pl' ? 'Podaj kwoty i terminy w jednym zdaniu. Onlo pokaże je do sprawdzenia, zanim przejdziesz dalej.' : 'Give the amounts and dates in one sentence. Onlo will show them for review before you continue.'}
+                suggestions={locale === 'pl' ? ['Czynsz 2400 zł, kaucja 2500 zł, od 2026-09-01 do 2027-06-30', 'Media w cenie, czynsz administracyjny 400 zł'] : ['Rent 2400 PLN, deposit 2500 PLN, available 2026-09-01 until 2027-06-30', 'Bills included, administration 400 PLN']}
+                missing={agentMissing.costs}
+                context={{ monthlyRentPLN, czynszAdminPLN, depositPLN, billsMode, fixedBillsPLN, availableDate, leaseEndDate, occupancyStatus }}
+                onApply={applyAgentPatch}
+                manualFallback={(
+              <div className="space-y-6">
                 <div className="space-y-1">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <DollarSign className="w-4 h-4 text-indigo-600" />
@@ -645,11 +738,23 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   </button>
                 </div>
               </div>
+                )}
+              />
             )}
 
             {/* STEP 4: Photos, Landlord Consent & Submit */}
             {step === 4 && (
-              <div className="space-y-6 animate-in fade-in duration-150">
+              <ListingAgentStep
+                step="photos"
+                locale={locale}
+                title={locale === 'pl' ? 'Zdjęcia i zgody' : 'Photos and consent'}
+                description={locale === 'pl' ? 'Dodaj zdjęcia, kontakt właściciela i zgody. Onlo pomoże przygotować kolejność, ale nie wyśle zaproszenia bez Twojego potwierdzenia.' : 'Add photos, landlord contact details, and consent. Onlo can prepare the review, but it never sends an invitation without your confirmation.'}
+                suggestions={locale === 'pl' ? ['E-mail właściciela to landlord@example.com, telefon +48 123 456 789', 'Nie znam jeszcze e-maila właściciela'] : ['Landlord email is landlord@example.com, phone +48 123 456 789', "I don't have the landlord email yet"]}
+                missing={agentMissing.photos}
+                context={{ photosCount: photos.length, landlordEmailPending, landlordApproved, meldunekAllowed }}
+                onApply={applyAgentPatch}
+                manualFallback={(
+              <div className="space-y-6">
                 <div className="space-y-1">
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <UploadCloud className="w-4 h-4 text-indigo-600" />
@@ -739,7 +844,31 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   </div>
                 </div>
 
-                {reviewed && <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm space-y-2" role="status"><strong>{locale==='pl'?'Podsumowanie ogłoszenia':'Review your listing'}</strong><p>{roomType} · {district}, {city} · {squareMeters} m²</p><p>{address}</p><p>{timing.occupancy}</p><p>{timing.date}: {availableDate} · {timing.end}: {leaseEndDate}</p><p>{timing.notice}</p><p>{formatPLN(knownMonthlyCost({monthlyRentPLN:Number(monthlyRentPLN),czynszAdminPLN:Number(czynszAdminPLN),billsMode,fixedBillsPLN:Number(fixedBillsPLN)}),locale)} / {locale==='pl'?'miesiąc':'month'} · {billsLabel(billsMode, Number(fixedBillsPLN), locale)}</p><p>{locale==='pl'?'Kaucja: ':'Deposit: '}{formatPLN(Number(depositPLN),locale)}</p><p>{photos.length} {locale==='pl'?'zdjęć · numer telefonu właściciela:':'photos · landlord phone number:'} {landlordPhone}</p><p>{locale === 'pl' ? 'E-mail właściciela:' : 'Landlord email:'} {landlordEmailPending ? (locale === 'pl' ? 'do dodania później — przypomnienia aktywne' : 'add later — reminders active') : normalizeLandlordEmail(landlordEmail)}</p><p>{locale==='pl'?'Sprawdź dane. Relok8 nie pobiera płatności ani nie gwarantuje zwrotu kaucji.':'Check the details. Relok8 does not collect payments or guarantee deposit returns.'}</p></div>}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900">{locale === 'pl' ? 'Opis ogłoszenia do sprawdzenia' : 'Listing description to review'}</h4>
+                      <p className="mt-1 text-xs text-slate-500">{locale === 'pl' ? 'Onlo tworzy opis wyłącznie z potwierdzonych pól. Możesz go dowolnie edytować.' : 'Onlo uses only confirmed fields. Edit the draft before it is shown to anyone.'}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setListingDescription(buildListingDescription({ locale: locale === 'pl' ? 'pl' : 'en', roomType, squareMeters, district, city, isFurnished, flatmatesCount, distanceToCampus, billsMode }))}
+                      className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 text-[11px] font-bold text-indigo-800 hover:bg-indigo-50"
+                    >
+                      {locale === 'pl' ? 'Utwórz szkic Onlo' : 'Generate Onlo draft'}
+                    </button>
+                  </div>
+                  <textarea
+                    id="listing-description"
+                    value={listingDescription}
+                    onChange={(event) => { setListingDescription(event.target.value); setReviewed(false); }}
+                    rows={4}
+                    placeholder={locale === 'pl' ? 'Dodaj własny opis albo utwórz szkic Onlo.' : 'Add your own description or generate an Onlo draft.'}
+                    className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+                  />
+                </div>
+
+                {reviewed && <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm space-y-2" role="status"><strong>{locale==='pl'?'Podsumowanie ogłoszenia':'Review your listing'}</strong><p>{roomType} · {district}, {city} · {squareMeters} m²</p><p>{address}</p><p>{listingDescription || (locale === 'pl' ? 'Brak opisu — dodaj opis przed publikacją.' : 'No description yet — add one before publishing.')}</p><p>{timing.occupancy}</p><p>{timing.date}: {availableDate} · {timing.end}: {leaseEndDate}</p><p>{timing.notice}</p><p>{formatPLN(knownMonthlyCost({monthlyRentPLN:Number(monthlyRentPLN),czynszAdminPLN:Number(czynszAdminPLN),billsMode,fixedBillsPLN:Number(fixedBillsPLN)}),locale)} / {locale==='pl'?'miesiąc':'month'} · {billsLabel(billsMode, Number(fixedBillsPLN), locale)}</p><p>{locale==='pl'?'Kaucja: ':'Deposit: '}{formatPLN(Number(depositPLN),locale)}</p><p>{photos.length} {locale==='pl'?'zdjęć · numer telefonu właściciela:':'photos · landlord phone number:'} {landlordPhone}</p><p>{locale === 'pl' ? 'E-mail właściciela:' : 'Landlord email:'} {landlordEmailPending ? (locale === 'pl' ? 'do dodania później — przypomnienia aktywne' : 'add later — reminders active') : normalizeLandlordEmail(landlordEmail)}</p><p>{locale==='pl'?'Sprawdź dane. Relok8 nie pobiera płatności ani nie gwarantuje zwrotu kaucji.':'Check the details. Relok8 does not collect payments or guarantee deposit returns.'}</p></div>}
                 <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-4">
                   <button
                     type="button"
@@ -757,6 +886,8 @@ if(typeof saved.photos === typeof photos) setPhotos(saved.photos);}}catch{if(act
                   </button>
                 </div>
               </div>
+                )}
+              />
             )}
 
           </form>
