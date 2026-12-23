@@ -1,205 +1,23 @@
 import React, { useState } from 'react';
-import { ArrowRight, Building2, Check, Copy, HelpCircle, Mail, ShieldCheck } from 'lucide-react';
-import { navigateTo } from '../../utils/router';
-import { CompanySubpageHero } from '../../components/company/CompanyLayout';
+import { Building2, Check, Copy, HelpCircle, Mail, ShieldCheck } from 'lucide-react';
+import { companyPath } from '../../utils/domains';
+import { CorporateHero, CorporateLink, CorporateNext, CorporatePage, CorporateSection, corporateAppHref, tr, type CompanyLocale } from '../../components/company/CompanyPageSystem';
 
-export const CompanyContactPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) => {
-  const pl = locale === 'pl';
-  const [copiedEmail, setCopiedEmail] = useState<string | null>(null);
-
-  const copyAddress = async (email: string) => {
-    try {
-      await navigator.clipboard.writeText(email);
-      setCopiedEmail(email);
-      window.setTimeout(() => setCopiedEmail((curr) => (curr === email ? null : curr)), 2500);
-    } catch {
-      setCopiedEmail(null);
-    }
+export const CompanyContactPage: React.FC<{locale:CompanyLocale}>=({locale})=>{
+  const t=(en:string,pl:string)=>tr(locale,en,pl);
+  const [copy,setCopy]=useState<{email:string;success:boolean}|null>(null);
+  const copyAddress=async(email:string)=>{
+    try { await navigator.clipboard.writeText(email); setCopy({email,success:true}); }
+    catch { setCopy({email, success:false}); }
   };
-
-  const prefix = pl ? '/pl' : '';
-
-  return (
-    <div className="text-left">
-      <CompanySubpageHero
-        route="company-contact"
-        locale={locale}
-        kicker={pl ? 'Kontakt i współpraca' : 'Contact & Inquiries'}
-        title={
-          pl
-            ? 'Porozmawiajmy o partnerstwach, wdrożeniach i infrastrukturze Relok8.'
-            : 'Reach the Relok8 team directly.'
-        }
-        subtitle={
-          pl
-            ? 'Bezpośrednie kanały kontaktu dla właścicieli mieszkań, partnerów instytucjonalnych, partnerów mieszkaniowych, prasy i zapytań o prywatność.'
-            : 'Direct channels for landlords, housing operators, housing partners, privacy inquiries, and media.'
-        }
-      />
-
-      <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* General, Partnerships, Landlords & Press */}
-            <div className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 sm:p-8 space-y-5">
-              <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                  <Mail className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    {pl ? 'Zapytania ogólne, partnerstwa i prasa' : 'Partnerships, landlords & general inquiries'}
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    {pl ? 'Zweryfikowany adres zespołu w Lublinie' : 'Direct verified team inbox'}
-                  </p>
-                </div>
-              </div>
-
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {pl
-                  ? 'Napisz do nas w sprawie pilotaży Landlord OS, współpracy uczelnianej, zapytań medialnych lub pytań dotyczących funkcjonowania platformy.'
-                  : 'Reach out regarding Landlord OS pilots, university & student-housing partnerships, press requests, or corporate inquiries.'}
-              </p>
-
-              <div className="rounded-xl bg-white border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                <a
-                  href="mailto:info@relok8.online"
-                  className="font-mono text-sm font-semibold text-indigo-700 hover:text-indigo-900 underline underline-offset-4"
-                >
-                  info@relok8.online
-                </a>
-                <button
-                  type="button"
-                  onClick={() => void copyAddress('info@relok8.online')}
-                  className="min-h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copiedEmail === 'info@relok8.online' ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                      <span>{pl ? 'Skopiowano' : 'Copied'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{pl ? 'Kopiuj adres' : 'Copy email'}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Privacy & GDPR/RODO */}
-            <div className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 sm:p-8 space-y-5">
-              <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    {pl ? 'Prywatność, RODO i bezpieczeństwo danych' : 'Privacy, GDPR / RODO & data protection'}
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    {pl ? 'Dedykowana skrzynka ds. ochrony danych' : 'Dedicated privacy contact'}
-                  </p>
-                </div>
-              </div>
-
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {pl
-                  ? 'Zapytania dotyczące praw osób zgodnie z RODO (UE 2016/679), wnioski o usunięcie lub wgląd w dane oraz zgłoszenia z zakresu bezpieczeństwa kieruj na dedykowany adres.'
-                  : 'For GDPR / RODO data rights requests, privacy compliance documentation, or security disclosures across any Relok8 domain.'}
-              </p>
-
-              <div className="rounded-xl bg-white border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-                <a
-                  href="mailto:privacy@relok8.online"
-                  className="font-mono text-sm font-semibold text-indigo-700 hover:text-indigo-900 underline underline-offset-4"
-                >
-                  privacy@relok8.online
-                </a>
-                <button
-                  type="button"
-                  onClick={() => void copyAddress('privacy@relok8.online')}
-                  className="min-h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copiedEmail === 'privacy@relok8.online' ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-                      <span>{pl ? 'Skopiowano' : 'Copied'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{pl ? 'Kopiuj adres' : 'Copy email'}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div aria-live="polite" role="status" className="sr-only">
-            {copiedEmail ? `${copiedEmail} ${pl ? 'skopiowano do schowka' : 'copied to clipboard'}` : ''}
-          </div>
-
-          {/* Dedicated Product & Technical Routing */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-bold text-slate-900">
-              {pl ? 'Bezpośrednie ścieżki samoobsługowe' : 'Dedicated product & technical channels'}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <a
-                href={`${prefix}/help`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateTo(`${prefix}/help`);
-                }}
-                className="rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 p-6 space-y-3 transition-colors"
-              >
-                <HelpCircle className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-                <h3 className="text-base font-bold text-slate-900">
-                  {pl ? 'Wsparcie najemców (Centrum Pomocy)' : 'Tenant & listing support (/help)'}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {pl
-                    ? 'Zalogowani użytkownicy mogą wysłać zgłoszenie bezpośrednio do zespołu wsparcia i zapytać Onlo.'
-                    : 'Signed-in marketplace users can submit verified support tickets and consult FAQ guidance.'}
-                </p>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">
-                  <span>{pl ? 'Otwórz Centrum Pomocy' : 'Open Help Center'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </a>
-
-
-
-              <a
-                href={`${prefix}/landlord`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigateTo(`${prefix}/landlord`);
-                }}
-                className="rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 p-6 space-y-3 transition-colors"
-              >
-                <Building2 className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-                <h3 className="text-base font-bold text-slate-900">
-                  {pl ? 'Panel dla właścicieli (/landlord)' : 'Landlord & approvals workspace'}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {pl
-                    ? 'Otrzymałeś zaproszenie od najemcy lub chcesz przeglądać wnioski o przejęcie lokalu?'
-                    : 'Invited by an outgoing tenant or managing handover approvals? Enter the Landlord OS workspace.'}
-                </p>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700">
-                  <span>{pl ? 'Otwórz panel właściciela' : 'Open Landlord OS'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+  const contacts=[
+    {icon:Mail,email:'info@relok8.online',title:t('Partnerships & general inquiries','Partnerstwa i zapytania ogólne'),description:t('Landlord OS pilots, university and housing partnerships, media, and corporate inquiries.','Pilotaże Landlord OS, partnerstwa uczelniane i mieszkaniowe, media oraz zapytania firmowe.')},
+    {icon:ShieldCheck,email:'privacy@relok8.online',title:t('Privacy & data protection','Prywatność i ochrona danych'),description:t('Data rights requests, privacy questions and security disclosures across Relok8 domains.','Wnioski dotyczące praw do danych, pytania o prywatność i zgłoszenia bezpieczeństwa we wszystkich domenach Relok8.')}
+  ];
+  return <CorporatePage name="contact">
+    <CorporateHero route="company-contact" locale={locale} kicker={t('Contact','Kontakt')} title={t('Let’s build better','Zbudujmy lepszy')} highlight={t('rental experiences.','najem.')} description={t('Talk with the Relok8 team about housing partnerships, product pilots, the platform, or privacy. Choose the channel that fits your inquiry.','Porozmawiaj z zespołem Relok8 o partnerstwach, pilotażach, platformie lub prywatności. Wybierz kanał odpowiedni dla Twojego zapytania.')} actions={<CorporateLink href="mailto:info@relok8.online">{t('Email our team','Napisz do zespołu')}</CorporateLink>}/>
+    <CorporateSection id="contact-team" title={t('Direct contact. No extra steps.','Bezpośredni kontakt. Bez dodatkowych kroków.')}><div className="r8-contact-grid">{contacts.map(({icon:Icon,email,title,description})=><article className="r8-contact-card" key={email}><span className="r8-corp-feature-icon"><Icon size={25} strokeWidth={1.6} aria-hidden="true"/></span><h3>{title}</h3><p>{description}</p><div className="r8-contact-address"><a href={'mailto:'+email}>{email}</a><button type="button" aria-label={t('Copy email address '+email,'Kopiuj adres e-mail '+email)} onClick={()=>void copyAddress(email)}>{copy?.email===email && copy.success ? <Check size={16} aria-hidden="true"/>:<Copy size={16} aria-hidden="true"/>}{copy?.email===email && copy.success?t('Copied','Skopiowano'):t('Copy','Kopiuj')}</button></div>{copy?.email===email&&!copy.success&&<p className="r8-contact-error">{t('Clipboard unavailable. Select and copy the address manually.','Schowek niedostępny. Zaznacz i skopiuj adres ręcznie.')}</p>}</article>)}</div><p className="sr-only" role="status" aria-live="polite">{copy?.success?t(copy.email+' copied to clipboard',copy.email+' skopiowano do schowka'):copy?t('Clipboard unavailable','Schowek niedostępny'):''}</p></CorporateSection>
+    <CorporateSection id="contact-support" tone="soft" title={t('Already using Relok8?','Korzystasz już z Relok8?')}><div className="r8-contact-grid"><article className="r8-contact-card"><HelpCircle size={26} aria-hidden="true"/><h3>{t('Tenant & listing support','Wsparcie najemców i ogłoszeń')}</h3><p>{t('Visit the Help Center. Signed-in users can submit support requests and consult housing guidance.','Odwiedź Centrum Pomocy. Zalogowani użytkownicy mogą przesyłać zgłoszenia i korzystać ze wskazówek.')}</p><CorporateLink href={corporateAppHref('online',locale,'/help')} variant="text">{t('Open Help Center','Otwórz Centrum Pomocy')}</CorporateLink></article><article className="r8-contact-card"><Building2 size={26} aria-hidden="true"/><h3>Landlord OS</h3><p>{t('Open the authorized landlord workspace to manage existing property relationships and approvals.','Otwórz uprawnioną przestrzeń właściciela, aby zarządzać relacjami i zgodami.')}</p><CorporateLink href={corporateAppHref('io',locale,'/landlord')} variant="text">{t('Open Landlord OS','Otwórz Landlord OS')}</CorporateLink></article></div></CorporateSection>
+    <CorporateNext locale={locale} title={t('Learn more about our direction.','Poznaj lepiej nasz kierunek.')} link={{path:'/vision',label:t('Our vision','Nasza wizja')}} secondary={{path:'/about',label:t('About Relok8','O Relok8')}}/>
+  </CorporatePage>;
 };

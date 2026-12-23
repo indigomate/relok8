@@ -1,115 +1,24 @@
 import React from 'react';
-import { ArrowRight, Database, FileCheck2, KeyRound, Lock } from 'lucide-react';
+import { Building2, Database, FileCheck2, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { companyPath } from '../../utils/domains';
-import { navigateTo } from '../../utils/router';
-import { CompanySubpageHero } from '../../components/company/CompanyLayout';
-import { PropertyDnaIsolationDiagram } from '../../components/company/CompanyVisuals';
+import { CorporateFeatures, CorporateHero, CorporateLink, CorporateNext, CorporatePage, CorporateSection, CorporateStatus, tr, type CompanyLocale } from '../../components/company/CompanyPageSystem';
+import { DnaRecordDemo } from '../../components/company/CompanyProductDemos';
+import { PropertyDnaFlow } from '../../components/company/PropertyDnaFlow';
 
-export const CompanyPropertyDnaPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) => {
-  const pl = locale === 'pl';
-
-  return (
-    <div className="text-left">
-      <CompanySubpageHero
-        route="company-property-dna"
-        locale={locale}
-        status="partial"
-        kicker="Property DNA"
-        title={
-          pl
-            ? 'Trwała tożsamość każdego lokalu — bezpiecznie oddzielona od najemców.'
-            : 'A canonical digital record for every home, isolated per tenancy.'
-        }
-        subtitle={
-          pl
-            ? 'Property DNA łączy ogłoszenia, Tenant OS i Landlord OS poprzez jeden ustrukturyzowany graf nieruchomości i uprawnień w bazie relacyjnej.'
-            : 'Property DNA anchors listings, Tenant OS, and Landlord OS onto one normalized unit graph with deterministic address fingerprinting and time-bounded access control.'
-        }
-      />
-
-      <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
-          {/* Answer-First GEO Definition */}
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-6 text-slate-800 space-y-2">
-            <h2 className="text-xs font-mono font-bold text-indigo-900 uppercase tracking-wide">
-              {pl ? 'Czym jest Property DNA?' : 'What is Property DNA?'}
-            </h2>
-            <p className="text-sm text-slate-700 leading-relaxed">
-              {pl
-                ? 'Property DNA to trwały, kanoniczny model danych dla fizycznej nieruchomości. Przechowuje zweryfikowane parametry techniczne, liczniki i historię lokalu pomiędzy kolejnymi najmami, gwarantując jednocześnie bezwzględną kryptograficzną i logiczną izolację danych prywatnych lokatorów.'
-                : 'Property DNA is a persistent canonical data layer for physical rental properties. It preserves verified technical attributes, utility meters, and structural records across tenancies while strictly isolating personal documents, payments, and communication between successive tenants.'}
-            </p>
-          </div>
-
-          <PropertyDnaIsolationDiagram locale={locale} />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[
-              {
-                icon: Database,
-                title: pl ? 'Kanoniczny schemat lokalu' : 'Canonical property hierarchy',
-                desc: pl
-                  ? 'System modeluje budynki, mieszkania, pokoje i lokale wynajmu (`properties`) z deterministycznym identyfikatorem adresu (`addressFingerprint`), ograniczając duplikaty ogłoszeń.'
-                  : 'Models buildings, apartments, houses, rooms, and rental units with normalized address fingerprints so multiple rooms or transitions stay linked cleanly without accidental cross-leaks.',
-              },
-              {
-                icon: KeyRound,
-                title: pl ? 'Relacje z uprawnieniami' : 'Permissioned stakeholder relationships',
-                desc: pl
-                  ? 'Tabela `propertyRelationships` rozgranicza uprawnienia `view_property`, `manage_listing`, `decide_applications` i `manage_handover` z pełną datą obowiązywania.'
-                  : 'Explicit relationship grants separate viewing, editing, listing advertising, candidate decision, and handover rights—never assuming a tenant owns landlord permissions.',
-              },
-              {
-                icon: Lock,
-                title: pl ? 'Zero wycieku między najemcami' : 'Strict cross-tenancy boundary',
-                desc: pl
-                  ? 'Dokumenty (`propertyDocuments`) i wpisy finansowe (`paymentLedgerEntries`) są powiązane z konkretnym `tenancyId` oraz polityką widoczności (`tenant_only`, `landlord_only`, `tenancy_parties`).'
-                  : 'Files and payment ledger rows bind strictly to a specific tenancyId and visibility rule so subsequent renters never access a predecessor’s contracts or receipts.',
-              },
-              {
-                icon: FileCheck2,
-                title: pl ? 'Co działa dziś, a co powstaje' : 'Current status & roadmap',
-                desc: pl
-                  ? 'Częściowo dostępne: podstawowy model Property V2, mapowania i relacje działają w Convex. W trakcie budowy: samodzielny panel historii budynku i pełne przejście wszystkich widoków w Relok8 OS.'
-                  : 'Partially available: canonical Property V2 tables, address fingerprinting, and sync logic exist in the backend. Full self-serve unit timeline consoles are in development.',
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title} className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-6 space-y-3">
-                  <Icon className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-                  <h2 className="text-lg font-bold text-slate-900">{item.title}</h2>
-                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={companyPath('/platform/tenant-os', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/platform/tenant-os', locale));
-              }}
-              className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-semibold"
-            >
-              <span>{pl ? 'Dalej: Tenant OS' : 'Next: Explore Tenant OS'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <a
-              href={companyPath('/platform/landlord-os', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/platform/landlord-os', locale));
-              }}
-              className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-5 py-2.5 text-sm font-semibold"
-            >
-              <span>{pl ? 'Zobacz Landlord OS' : 'View Landlord OS'}</span>
-            </a>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+export const CompanyPropertyDnaPage: React.FC<{locale:CompanyLocale}>=({locale})=>{
+  const t=(en:string,pl:string)=>tr(locale,en,pl);
+  return <CorporatePage name="property-dna">
+    <CorporateHero route="company-property-dna" locale={locale} kicker="Property DNA" status="partial" title={t('One digital identity.','Jedna cyfrowa tożsamość.')} highlight={t('Every new tenancy.','Każdy kolejny najem.')} description={t('A canonical record for the physical home, distinct from every tenancy’s personal documents, payments and communication. Property DNA connects discovery, Tenant OS and Landlord OS through a shared unit model.','Kanoniczny rekord fizycznego lokalu, odrębny od prywatnych dokumentów, płatności i rozmów każdego najemcy. Łączy marketplace, Tenant OS i Landlord OS wspólnym modelem lokalu.')} visual={<DnaRecordDemo locale={locale}/>} actions={<CorporateLink href={companyPath('/platform/tenant-os',locale)}>{t('Explore Tenant OS','Poznaj Tenant OS')}</CorporateLink>} />
+    <CorporateSection id="dna-boundaries" title={t('What stays. What stays private.','Co zostaje. Co pozostaje prywatne.')} description={t('Continuity and access are two different things. A new tenant does not inherit the previous tenancy’s private information.','Ciągłość i dostęp to dwie różne rzeczy. Nowy najemca nie dziedziczy prywatnych informacji poprzedniego najmu.')}><div className="r8-dna-boundary-grid">
+      <div className="r8-boundary-card"><span className="r8-corp-feature-icon"><Building2 size={24} strokeWidth={1.5} aria-hidden="true"/></span><h3>{t('Persistent Property DNA','Trwałe Property DNA')}</h3><p>{t('Facts about the physical asset, subject to permissions.','Fakty o fizycznym lokalu, zgodnie z uprawnieniami.')}</p><ul>{[t('Normalized address fingerprint, area, floor and rooms','Identyfikator adresu, metraż, piętro i pokoje'),t('Fixtures, utility setup and structural repair history','Wyposażenie, liczniki i historia napraw'),t('Landlord relationships and explicit advertising permissions','Relacje właścicielskie i jawne zgody na ogłoszenia')].map(x=><li key={x}><FileCheck2 size={17} aria-hidden="true"/>{x}</li>)}</ul></div>
+      <div className="r8-boundary-card r8-boundary-private"><span className="r8-corp-feature-icon"><Lock size={24} strokeWidth={1.5} aria-hidden="true"/></span><h3>{t('Private tenancy boundary','Prywatny zakres najmu')}</h3><p>{t('Authorized tenancy-party access only.','Dostęp wyłącznie dla uprawnionych stron najmu.')}</p><ul>{[t('Lease files, IDs, attachments and receipts','Umowy, dokumenty, załączniki i potwierdzenia'),t('Tenancy-specific ledger records, deposits and schedules','Rejestry opłat, kaucji i harmonogramów najmu'),t('Participant messages and scoped Onlo sessions','Wiadomości uczestników i sesje Onlo')].map(x=><li key={x}><Lock size={17} aria-hidden="true"/>{x}</li>)}</ul></div>
+    </div></CorporateSection>
+    <CorporateSection id="dna-model" tone="dark" title={t('A persistent home. Separate tenancy relationships.','Trwały lokal. Oddzielne relacje najmu.')}><div className="r8-dna-architecture"><div className="r8-dna-architecture-copy"><h3>{t('Identity is not authorization.','Tożsamość nie oznacza uprawnień.')}</h3><p>{t('Relationships explicitly define view, listing, application and handover permissions. Time-bounded access and tenancy identifiers keep structural facts separate from a resident’s private records.','Relacje jawnie określają uprawnienia do wglądu, ogłoszeń, decyzji i przekazania. Ograniczony czas dostępu i identyfikatory najmu oddzielają fakty techniczne od prywatnych danych.')}</p><CorporateLink href={companyPath('/platform/landlord-os',locale)} variant="secondary">{t('Explore landlord permissions','Poznaj uprawnienia właściciela')}</CorporateLink></div><PropertyDnaFlow locale={locale}/></div></CorporateSection>
+    <CorporateSection id="dna-implementation" tone="soft" title={t('Designed for reliable tenancy boundaries.','Zaprojektowane dla odrębnych zakresów najmu.')}><CorporateFeatures features={[
+      {icon:Database,title:t('Canonical property hierarchy','Kanoniczna hierarchia lokalu'),description:t('Models buildings, apartments, rooms and units using normalized address fingerprints to reduce duplicate property records.','Modeluje budynki, mieszkania, pokoje i lokale z użyciem znormalizowanych identyfikatorów adresu, ograniczając duplikaty.')},
+      {icon:KeyRound,title:t('Explicit relationship grants','Jawne uprawnienia relacji'),description:t('propertyRelationships separates view_property, manage_listing, decide_applications and manage_handover rights.','propertyRelationships rozdziela view_property, manage_listing, decide_applications i manage_handover.')},
+      {icon:ShieldCheck,title:t('Tenancy-scoped records','Dane przypisane do najmu'),description:t('propertyDocuments and paymentLedgerEntries bind records to tenancyId and the appropriate visibility policy.','propertyDocuments i paymentLedgerEntries wiążą dane z tenancyId i odpowiednią polityką widoczności.')}
+    ]}/><div className="r8-status-spacing"><CorporateStatus locale={locale} status="partial" available={t('Canonical Property V2 tables, address fingerprinting, relationship grants and sync logic exist in the backend.','Kanoniczne tabele Property V2, identyfikatory adresów, relacje i synchronizacja istnieją w backendzie.')} next={t('Full self-service property lifecycle views and unit timelines are in development.','Pełne samodzielne widoki cyklu życia i historii lokalu są w trakcie rozwoju.')}/></div></CorporateSection>
+    <CorporateNext locale={locale} title={t('Make the property record useful every day.','Wykorzystaj rekord lokalu każdego dnia.')} link={{path:'/platform/tenant-os',label:'Tenant OS'}} secondary={{path:'/platform/landlord-os',label:'Landlord OS'}}/>
+  </CorporatePage>;
 };

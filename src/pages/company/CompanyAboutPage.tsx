@@ -1,115 +1,23 @@
 import React from 'react';
-import { ArrowRight, Compass, Globe, Layers, MapPin } from 'lucide-react';
-import { companyPath, marketplaceHomeUrl } from '../../utils/domains';
-import { navigateTo } from '../../utils/router';
-import { CompanySubpageHero } from '../../components/company/CompanyLayout';
+import { Building2, Globe2, HeartHandshake, Layers3, LockKeyhole, MapPin } from 'lucide-react';
+import { companyPath } from '../../utils/domains';
+import { CorporateFeatures, CorporateHero, CorporateLink, CorporateNext, CorporatePage, CorporatePhoto, CorporateSection, corporateAppHref, tr, type CompanyLocale } from '../../components/company/CompanyPageSystem';
 
-export const CompanyAboutPage: React.FC<{ locale: 'en' | 'pl' }> = ({ locale }) => {
-  const pl = locale === 'pl';
-
-  return (
-    <div className="text-left">
-      <CompanySubpageHero
-        route="company-about"
-        locale={locale}
-        kicker={pl ? 'O firmie' : 'About Relok8'}
-        title={
-          pl
-            ? 'Budowane z Polski, aby rynek najmu działał jak jeden spójny system.'
-            : 'Built in Poland to turn fragmented renting into connected housing infrastructure.'
-        }
-        subtitle={
-          pl
-            ? 'Relok8 wywodzi się z realnych wyzwań studentów, mobilnych pracowników i prywatnych właścicieli mieszkań w Lublinie i całej Polsce.'
-            : 'Relok8 began from the practical realities facing students, international movers, and independent landlords across Lublin and Poland.'
-        }
-      />
-
-      <section className="bg-white py-16 sm:py-20 border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-            <div className="lg:col-span-7 space-y-5 text-sm sm:text-base text-slate-700 leading-relaxed">
-              <h2 className="font-[var(--font-display)] text-2xl sm:text-3xl font-semibold text-slate-900">
-                {pl ? 'Dlaczego powstaliśmy' : 'Why we started building Relok8'}
-              </h2>
-              <p>
-                {pl
-                  ? 'Kiedy najemca w Polsce musi wyprowadzić się przed końcem umowy, często staje przed murem: wysokimi kosztami zerwania najmu, barierą językową w rozmowie z właścicielem lub chaotycznym szukaniem zastępstwa w mediach społecznościowych. Z kolei właściciele boją się przypadkowych zmian lokatorów bez przejrzystej weryfikacji.'
-                  : 'Across Polish university and commuter cities, leaving a lease early—or arriving from abroad to take one over—meant navigating social-media groups, inconsistent translations, and opaque landlord approvals. Owners, meanwhile, lacked a clean way to review replacements without losing control of their apartments.'}
-              </p>
-              <p>
-                {pl
-                  ? 'Zamiast budować kolejną tablicę ogłoszeń, od początku projektowaliśmy głębszą infrastrukturę: marketplace przejęć (`relok8.online`) połączony ze środowiskiem operacyjnym (`relok8.io`) oraz wspólnym modelem informacji o nieruchomości (`relok8.tech`).'
-                  : 'Rather than adding another classifieds feed, we structured Relok8 as a layered system: a bilingual discovery and transition marketplace (relok8.online), an operating workspace for ongoing tenancy life (relok8.io), and a shared property information model (relok8.tech).'}
-              </p>
-            </div>
-
-            <div className="lg:col-span-5 space-y-4">
-              {[
-                {
-                  icon: MapPin,
-                  title: pl ? 'Punkt startowy: Lublin i główne miasta Polski' : 'Origin: Lublin & major Polish cities',
-                  desc: pl
-                    ? 'Aktywna obecność rynkowa w Warszawie, Krakowie, Wrocławiu, Gdańsku, Lublinie i Poznaniu.'
-                    : 'Active marketplace coverage for Warsaw, Kraków, Wrocław, Gdańsk, Lublin, and Poznań.',
-                },
-                {
-                  icon: Compass,
-                  title: pl ? 'Zasada jasnych faktów' : 'Direct transparency first',
-                  desc: pl
-                    ? 'Nie obiecujemy efektów prawnych ani płatności, których jeszcze nie włączyliśmy. Każda funkcja posiada jawny status.'
-                    : 'We never claim unbuilt capabilities or unverified metrics. Live features and planned modules are always clearly distinguished.',
-                },
-                {
-                  icon: Layers,
-                  title: pl ? 'Projekt długoterminowy' : 'Long-term product architecture',
-                  desc: pl
-                    ? 'Najpierw rozwiązać przejęcia i przejrzystość w Polsce, następnie rozbudować pełny system operacyjny najmu dla kolejnych krajów.'
-                    : 'Solve lease transitions and bilingual clarity in Poland first, then deepen full tenancy operations for international expansion.',
-                },
-                {
-                  icon: Globe,
-                  title: pl ? 'Otwarte podejście do współpracy' : 'Open ecosystem collaboration',
-                  desc: pl
-                    ? 'Współpracujemy z najemcami, właścicielami, zarządcami oraz zespołami technologicznymi przez otwarte standardy.'
-                    : 'Working directly with tenants, independent landlords, portfolio operators, and integration partners.',
-                },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.title} className="rounded-2xl border border-slate-200 bg-[#FAFAFB] p-5 flex items-start gap-3.5">
-                    <Icon className="w-5 h-5 text-indigo-600 mt-0.5 shrink-0" aria-hidden="true" />
-                    <div className="space-y-1">
-                      <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-4 flex flex-wrap gap-3">
-            <a
-              href={companyPath('/contact', locale)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo(companyPath('/contact', locale));
-              }}
-              className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-semibold"
-            >
-              <span>{pl ? 'Skontaktuj się z zespołem' : 'Contact the Relok8 team'}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </a>
-            <a
-              href={marketplaceHomeUrl(locale)}
-              className="min-h-11 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-5 py-2.5 text-sm font-semibold"
-            >
-              <span>{pl ? 'Otwórz relok8.online' : 'Visit relok8.online'}</span>
-            </a>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+export const CompanyAboutPage: React.FC<{locale:CompanyLocale}>=({locale})=>{
+  const t=(en:string,pl:string)=>tr(locale,en,pl);
+  return <CorporatePage name="about">
+    <CorporateHero route="company-about" locale={locale} kicker={t('About Relok8','O Relok8')} title={t('Built for people','Tworzone dla ludzi')} highlight={t('who move.','którzy się przeprowadzają.')} description={t('Born from the experience of renting as an international resident in Poland. We are building connected housing infrastructure, starting with the everyday problems renters and landlords face.','Powstałe z doświadczenia najmu w Polsce jako osoba z zagranicy. Budujemy połączoną infrastrukturę mieszkaniową, zaczynając od codziennych problemów najemców i właścicieli.')} visual={<CorporatePhoto src="/images/listing_warsaw_center_1790621476399.jpg" alt={t('A bright apartment bedroom and desk with a city view','Jasna sypialnia z biurkiem i widokiem na miasto')} label={t('A home is more than a listing.','Dom to więcej niż ogłoszenie.')} caption={t('Illustrative apartment','Przykładowe mieszkanie')}/>} actions={<CorporateLink href={companyPath('/contact',locale)}>{t('Get in touch','Skontaktuj się')}</CorporateLink>}/>
+    <CorporateSection id="about-origin" title={t('Starting in Lublin. Built for a broader world.','Zaczynamy w Lublinie. Tworzymy dla szerszego świata.')}><div className="r8-about-story"><div><MapPin size={28} aria-hidden="true"/><h3>{t('Our starting point','Nasz punkt wyjścia')}</h3><p>{t('Relok8 started with a simple observation: a home is long-lived, but its rental history and everyday relationships are often scattered. Language barriers, contract transitions and fragmented communication make this harder for international residents.','Relok8 zaczęło się od prostej obserwacji: lokal istnieje przez lata, ale jego historia najmu i codzienne relacje są często rozproszone. Bariery językowe, zmiany umów i rozproszona komunikacja utrudniają życie mieszkańcom z zagranicy.')}</p></div><div><h3>{t('What we are building','Co budujemy')}</h3><p>{t('A tenant-first marketplace connected to operating tools and persistent property records. Starting with Poland, we want to support students, expatriates, international workers and private landlords across the full tenancy lifecycle.','Marketplace zorientowany na najemcę, połączony z narzędziami operacyjnymi i trwałymi rekordami lokali. Zaczynając od Polski, chcemy wspierać studentów, ekspatów, pracowników z zagranicy i prywatnych właścicieli w całym cyklu najmu.')}</p></div></div></CorporateSection>
+    <CorporateSection id="about-principles" tone="soft" title={t('Principles behind the product.','Zasady stojące za produktem.')}><CorporateFeatures features={[
+      {icon:HeartHandshake,title:t('Tenant first','Najemca na pierwszym miejscu'),description:t('Make the rental experience understandable and practical for the people who live there.','Uczyń najem zrozumiałym i praktycznym dla osób, które tam mieszkają.')},
+      {icon:LockKeyhole,title:t('Continuity with privacy','Ciągłość i prywatność'),description:t('Preserve the home’s identity without exposing private tenant histories.','Zachowuj tożsamość lokalu bez ujawniania prywatnych historii najemców.')},
+      {icon:Layers3,title:t('One connected system','Jeden połączony system'),description:t('Build interoperable layers rather than disconnected tools.','Buduj współpracujące warstwy zamiast odłączonych narzędzi.')}
+    ]}/></CorporateSection>
+    <CorporateSection id="about-sites" title={t('Three entry points. One direction.','Trzy punkty dostępu. Jeden kierunek.')}><div className="r8-corp-features">
+      <article className="r8-corp-feature"><Globe2 size={26} aria-hidden="true"/><h3>relok8.online</h3><p>{t('Discover housing and start a rental journey.','Odkrywaj mieszkania i rozpocznij najem.')}</p><CorporateLink href={corporateAppHref('online',locale)} variant="text">{t('Marketplace','Marketplace')}</CorporateLink></article>
+      <article className="r8-corp-feature"><Building2 size={26} aria-hidden="true"/><h3>relok8.io</h3><p>{t('Authorized workspaces for tenants and landlords.','Uprawnione przestrzenie dla najemców i właścicieli.')}</p><CorporateLink href={corporateAppHref('io',locale,'/os')} variant="text">{t('Operating system','System operacyjny')}</CorporateLink></article>
+      <article className="r8-corp-feature"><Layers3 size={26} aria-hidden="true"/><h3>relok8.tech</h3><p>{t('Our company, architecture and product direction.','Nasza firma, architektura i kierunek produktu.')}</p><CorporateLink href={companyPath('/platform',locale)} variant="text">{t('Platform','Platforma')}</CorporateLink></article>
+    </div></CorporateSection>
+    <CorporateNext locale={locale} title={t('Help shape the future of renting.','Pomóż kształtować przyszłość najmu.')} link={{path:'/contact',label:t('Contact Relok8','Kontakt z Relok8')}} secondary={{path:'/vision',label:t('Our vision','Nasza wizja')}}/>
+  </CorporatePage>;
 };

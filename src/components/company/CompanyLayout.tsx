@@ -6,10 +6,11 @@ import {
   Menu,
   X,
 } from 'lucide-react';
-import { companyPath, CompanySubpath, domainPath, marketplaceHomeUrl } from '../../utils/domains';
+import { companyPath, CompanySubpath } from '../../utils/domains';
 import { navigateTo, RouteType } from '../../utils/router';
 import { COMPANY_SEO, PLATFORM_MODULES, ReadinessStatus } from '../../data/companyContent';
 import { ReadinessBadge } from './CompanyVisuals';
+import { corporateAppHref, followCorporateLink } from './CompanyPageSystem';
 import './company-site.css';
 
 interface CompanyLayoutProps {
@@ -30,6 +31,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const platformMenuRef = useRef<HTMLDivElement>(null);
   const platformTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const platformMenuId = useId();
   const mobileDrawerId = useId();
 
@@ -47,6 +49,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
       }
       if (mobileMenuOpen) {
         setMobileMenuOpen(false);
+        mobileTriggerRef.current?.focus();
       }
     };
     const onMouseDown = (e: MouseEvent) => {
@@ -62,22 +65,15 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
     };
   }, [platformOpen, mobileMenuOpen]);
 
-  const goCompany = (subpath: CompanySubpath) => {
-    setPlatformOpen(false);
-    setMobileMenuOpen(false);
-    navigateTo(companyPath(subpath, locale));
-  };
+  const closeMenus = () => { setPlatformOpen(false); setMobileMenuOpen(false); };
+  const followCompany = (event: React.MouseEvent<HTMLAnchorElement>, path: CompanySubpath) =>
+    followCorporateLink(event, companyPath(path, locale), closeMenus);
+  const marketplaceHome = corporateAppHref('online', locale);
+  const osPath = corporateAppHref('io', locale, '/os');
+  const privacyPath = corporateAppHref('online', locale, '/legal/privacy');
+  const termsPath = corporateAppHref('online', locale, '/legal/terms');
 
-  const goExternalSite = (path: string) => {
-    setPlatformOpen(false);
-    setMobileMenuOpen(false);
-    navigateTo(path);
-  };
-
-  const marketplaceHome = marketplaceHomeUrl(locale);
-  const osPath = domainPath('io', locale);
-
-  const isPlatformRoute = activeRoute.startsWith('company-') && activeRoute.includes('platform') ||
+  const isPlatformRoute = activeRoute.startsWith('company-') && activeRoute.includes('platform') || ['developers', 'company-technology'].includes(activeRoute) ||
     ['company-property-dna', 'company-tenant-os', 'company-landlord-os', 'company-onlo', 'company-payments'].includes(activeRoute);
 
   const navLinkClass = (isActive: boolean) =>
@@ -103,12 +99,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
           {/* Logo */}
           <a
             href={companyPath('', locale)}
-            onClick={(e) => {
-              if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-                e.preventDefault();
-                goCompany('');
-              }
-            }}
+            onClick={(e) => followCompany(e, '')}
             className="flex items-center gap-2.5 shrink-0 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             aria-label="Relok8 Corporate Home (relok8.tech)"
           >
@@ -126,14 +117,14 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
 
           {/* Single-row Desktop Navigation */}
           <nav aria-label={pl ? 'Nawigacja relok8.tech' : 'Relok8 corporate navigation'} className="hidden lg:flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => goCompany('/vision')}
+            <a
+              href={companyPath('/vision', locale)}
+              onClick={(e) => followCompany(e, '/vision')}
               aria-current={activeRoute === 'company-vision' ? 'page' : undefined}
               className={navLinkClass(activeRoute === 'company-vision')}
             >
               {pl ? 'Wizja' : 'Vision'}
-            </button>
+            </a>
 
             {/* Platform Dropdown */}
             <div className="relative" ref={platformMenuRef}>
@@ -142,7 +133,6 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 type="button"
                 onClick={() => setPlatformOpen((prev) => !prev)}
                 aria-expanded={platformOpen}
-                aria-haspopup="menu"
                 aria-controls={platformMenuId}
                 className={navLinkClass(Boolean(isPlatformRoute))}
               >
@@ -156,14 +146,13 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
               {platformOpen && (
                 <div
                   id={platformMenuId}
-                  role="menu"
+                  role="group"
                   aria-label={pl ? 'Moduły platformy Relok8' : 'Relok8 platform modules'}
                   className="company-platform-menu absolute left-0 top-full mt-3 w-[min(22rem,calc(100vw-24px))] rounded-2xl p-2.5 z-50 text-left"
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => goCompany('/platform')}
+                  <a
+                    href={companyPath('/platform', locale)}
+                    onClick={(e) => followCompany(e, '/platform')}
                     className="company-platform-menu-overview w-full text-left rounded-xl p-3 transition-colors flex items-center justify-between gap-2 mb-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   >
                     <div>
@@ -175,16 +164,15 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                       </span>
                     </div>
                     <ArrowRight className="w-4 h-4 text-indigo-400 shrink-0" aria-hidden="true" />
-                  </button>
+                  </a>
 
                   {PLATFORM_MODULES.map((mod) => (
-                    <button
+                    <a
                       key={mod.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => goCompany(mod.subpath)}
+                      href={companyPath(mod.subpath, locale)}
+                      onClick={(e) => followCompany(e, mod.subpath)}
                       aria-current={activeRoute === mod.route ? 'page' : undefined}
-                      className={`company-platform-menu-item w-full text-left rounded-xl px-3 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      className={`company-platform-menu-item block w-full text-left rounded-xl px-3 py-2.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                         activeRoute === mod.route ? 'is-current' : ''
                       }`}
                     >
@@ -197,38 +185,38 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                       <span className="company-platform-summary block text-xs line-clamp-2 mt-0.5">
                         {pl ? mod.summaryPl : mod.summaryEn}
                       </span>
-                    </button>
+                    </a>
                   ))}
                 </div>
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => goCompany('/about')}
+            <a
+              href={companyPath('/about', locale)}
+              onClick={(e) => followCompany(e, '/about')}
               aria-current={activeRoute === 'company-about' ? 'page' : undefined}
               className={navLinkClass(activeRoute === 'company-about')}
             >
               {pl ? 'O nas' : 'About'}
-            </button>
+            </a>
 
-            <button
-              type="button"
-              onClick={() => goCompany('/tenancy')}
+            <a
+              href={companyPath('/tenancy', locale)}
+              onClick={(e) => followCompany(e, '/tenancy')}
               aria-current={activeRoute === 'company-tenant-os' ? 'page' : undefined}
               className={navLinkClass(activeRoute === 'company-tenant-os')}
             >
               {pl ? 'Zarządzaj najmem' : 'Manage tenancy'}
-            </button>
+            </a>
 
-            <button
-              type="button"
-              onClick={() => goCompany('/contact')}
+            <a
+              href={companyPath('/contact', locale)}
+              onClick={(e) => followCompany(e, '/contact')}
               aria-current={activeRoute === 'company-contact' ? 'page' : undefined}
               className={navLinkClass(activeRoute === 'company-contact')}
             >
               {pl ? 'Kontakt' : 'Contact'}
-            </button>
+            </a>
           </nav>
 
           {/* Right Controls */}
@@ -256,6 +244,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
 
             <a
               href={marketplaceHome}
+              onClick={(e) => followCorporateLink(e, marketplaceHome, closeMenus)}
               className="company-header-cta hidden sm:inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white px-4 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
             >
               <span>{pl ? 'Marketplace' : 'Explore marketplace'}</span>
@@ -265,6 +254,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
             {/* Mobile drawer button */}
             <button
               type="button"
+              ref={mobileTriggerRef}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-controls={mobileDrawerId}
@@ -294,24 +284,24 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 { label: pl ? 'O nas' : 'About', subpath: '/about' as CompanySubpath },
                 { label: pl ? 'Kontakt' : 'Contact', subpath: '/contact' as CompanySubpath },
               ].map((item) => (
-                <button
+                <a
                   key={item.subpath + item.label}
-                  type="button"
-                  onClick={() => goCompany(item.subpath)}
+                  href={companyPath(item.subpath, locale)}
+                  onClick={(e) => followCompany(e, item.subpath)}
                   className="min-h-11 w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                 >
                   {item.label}
-                </button>
+                </a>
               ))}
 
-              <button
-                type="button"
-                onClick={() => goCompany('/tenancy')}
+              <a
+                href={companyPath('/tenancy', locale)}
+                onClick={(e) => followCompany(e, '/tenancy')}
                 aria-current={activeRoute === 'company-tenant-os' ? 'page' : undefined}
                 className="min-h-11 w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
                 {pl ? 'Zarządzaj najmem' : 'Manage tenancy'}
-              </button>
+              </a>
             </div>
 
             <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
@@ -332,6 +322,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
               </div>
               <a
                 href={marketplaceHome}
+                onClick={(e) => followCorporateLink(e, marketplaceHome, closeMenus)}
                 className="min-h-11 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 text-white px-4 text-xs font-semibold"
               >
                 <span>{pl ? 'Przejdź do marketplace' : 'Explore marketplace'}</span>
@@ -365,9 +356,9 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   : 'Building the operating system for living and renting—starting in Poland, architected to scale internationally.'}
               </p>
               <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
-                <span>relok8.online</span>
+                <a href={marketplaceHome} onClick={(e) => followCorporateLink(e, marketplaceHome)}>relok8.online</a>
                 <span aria-hidden="true">·</span>
-                <span>relok8.io</span>
+                <a href={osPath} onClick={(e) => followCorporateLink(e, osPath)}>relok8.io</a>
                 <span aria-hidden="true">·</span>
                 <span className="text-indigo-300">relok8.tech</span>
               </div>
@@ -387,10 +378,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   <li key={link.label}>
                     <a
                       href={companyPath(link.subpath, locale)}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        goCompany(link.subpath);
-                      }}
+                      onClick={(e) => followCompany(e, link.subpath)}
                       className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                     >
                       {link.label}
@@ -408,10 +396,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 <li>
                   <a
                     href={companyPath('/platform', locale)}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goCompany('/platform');
-                    }}
+                    onClick={(e) => followCompany(e, '/platform')}
                     className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                   >
                     {pl ? 'Przegląd architektury' : 'Platform overview'}
@@ -421,10 +406,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                   <li key={mod.id}>
                     <a
                       href={companyPath(mod.subpath, locale)}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        goCompany(mod.subpath);
-                      }}
+                      onClick={(e) => followCompany(e, mod.subpath)}
                       className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                     >
                       {pl ? mod.namePl : mod.nameEn}
@@ -442,6 +424,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 <li>
                   <a
                     href={marketplaceHome}
+                    onClick={(e) => followCorporateLink(e, marketplaceHome, closeMenus)}
                     className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                   >
                     {pl ? 'Marketplace (relok8.online)' : 'Explore marketplace (relok8.online)'}
@@ -450,10 +433,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 <li>
                   <a
                     href={osPath}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goExternalSite(osPath);
-                    }}
+                    onClick={(e) => followCorporateLink(e, osPath, closeMenus)}
                     className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                   >
                     {pl ? 'Otwórz Relok8 OS (relok8.io)' : 'Open Relok8 OS (relok8.io)'}
@@ -462,11 +442,8 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
 
                 <li>
                   <a
-                    href={`${locale === 'pl' ? '/pl' : ''}/legal/privacy`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goExternalSite(`${locale === 'pl' ? '/pl' : ''}/legal/privacy`);
-                    }}
+                    href={privacyPath}
+                    onClick={(e) => followCorporateLink(e, privacyPath, closeMenus)}
                     className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                   >
                     {pl ? 'Prywatność i RODO' : 'Privacy & RODO'}
@@ -474,11 +451,8 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 </li>
                 <li>
                   <a
-                    href={`${locale === 'pl' ? '/pl' : ''}/legal/terms`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goExternalSite(`${locale === 'pl' ? '/pl' : ''}/legal/terms`);
-                    }}
+                    href={termsPath}
+                    onClick={(e) => followCorporateLink(e, termsPath, closeMenus)}
                     className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                   >
                     {pl ? 'Regulamin' : 'Terms of Service'}
@@ -506,7 +480,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                 href="#company-main"
                 onClick={(event) => {
                   event.preventDefault();
-                  document.getElementById('company-main')?.scrollIntoView({ behavior: 'smooth' });
+                  document.getElementById('company-main')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
                 }}
                 className="onlo-back-top inline-flex min-h-10 items-center gap-1.5 font-semibold hover:text-white transition-colors"
               >
