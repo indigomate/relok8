@@ -52,11 +52,11 @@ export function WorkflowStepper({
                 {...(onStepChange ? { type: 'button' as const, onClick: () => onStepChange(index) } : {})}
                 className={`r8-stepper-stage ${isActive ? 'is-active' : ''} ${isComplete ? 'is-complete' : ''}`}
                 aria-current={isActive ? 'step' : undefined}
-                aria-label={`${step.title}${statusLabel ? `, ${statusLabel(index, isComplete, isActive)}` : ''}`}
               >
-                <span className="r8-stepper-marker" aria-hidden="true">
+                <span className="r8-stepper-marker" aria-hidden={isComplete || undefined}>
                   {isComplete ? <Check size={15} strokeWidth={2.6} /> : index + 1}
                 </span>
+                {' '}
                 <span className="r8-stepper-copy">
                   <strong>{step.title}</strong>
                   {!compact && step.description && <small>{step.description}</small>}

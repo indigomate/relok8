@@ -1,195 +1,164 @@
-import React, { useState } from 'react';
-import { Check, ChevronDown, LoaderCircle, MessageCircle, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Paperclip } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { backend } from '../lib/backend';
-import { OnloAvatar } from './OnloAvatar';
-import {
-  extractListingDraft,
-  type ListingAgentExtraction,
-  type ListingAgentPatch,
-  type ListingAgentStep as ListingAgentStepId,
-} from '../utils/listingAgent';
+import { extractListingDraft, type ListingAgentPatch, type ListingAgentStep as Step } from '../utils/listingAgent';
+import { importListingFile } from '../utils/listingImport';
 import type { SupportedLocale } from '../utils/formatters';
+import { Button, Textarea } from './ui';
 
-type ListingAgentStepProps = {
-  step: ListingAgentStepId;
+type Props = {
+  step: Step;
   locale: SupportedLocale;
   title: string;
-  description: string;
-  suggestions: string[];
-  missing: string[];
-  context?: Record<string, unknown>;
+  missing?: string;
   onApply: (patch: ListingAgentPatch) => void;
-  manualFallback: React.ReactNode;
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
 };
 
-export function ListingAgentStep({
-  step,
-  locale,
-  title,
-  description,
-  suggestions,
-  missing,
-  context,
-  onApply,
-  manualFallback,
-}: ListingAgentStepProps) {
-  const pl = locale === 'pl';
-  const [input, setInput] = useState('');
-  const [isExtracting, setIsExtracting] = useState(false);
-  const [isAsking, setIsAsking] = useState(false);
-  const [extraction, setExtraction] = useState<ListingAgentExtraction | null>(null);
-  const [onloAnswer, setOnloAnswer] = useState('');
-  const [manualOpen, setManualOpen] = useState(false);
-
-  const askOnlo = async (question: string) => {
-    const trimmed = question.trim();
-    if (!trimmed || isAsking) return;
-    setIsAsking(true);
-    try {
-      const response = await backend().action((api as any).services.listingDraftAssistant, {
-        step,
-        question: trimmed,
-        locale: pl ? 'pl' : 'en',
-        context: context ? JSON.stringify(context).slice(0, 4000) : undefined,
-      });
-      setOnloAnswer(response.answer || '');
-    } catch {
-      setOnloAnswer(pl
-        ? 'Nie udało mi się teraz odpowiedzieć. Możesz kontynuować ręcznie — szkic nadal zapisuje się bez zmian.'
-        : 'I could not answer right now. You can continue manually; your draft is still saved as usual.');
-    } finally {
-      setIsAsking(false);
-    }
-  };
-
-  const extract = async () => {
-    if (!input.trim() || isExtracting) return;
-    setIsExtracting(true);
-    const result = extractListingDraft(step, input, pl ? 'pl' : 'en');
-    setExtraction(result);
-    if (Object.keys(result.patch).length) onApply(result.patch);
-    setIsExtracting(false);
-    void askOnlo(input);
-  };
-
-  const useSuggestion = (suggestion: string) => {
-    setInput(suggestion);
-    setOnloAnswer('');
-  };
+export function ListingAgentStep(props: Props) {
+  const [assisted, setAssisted] = useState(false);
+  const pl = props.locale === 'pl';
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 sm:p-5 space-y-4" data-listing-agent-step={step}>
-        <div className="flex items-start gap-3">
-          <OnloAvatar state={isAsking || isExtracting ? 'thinking' : 'idle'} size="sm" />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-bold text-slate-950">Onlo · {title}</p>
-              <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-indigo-700">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                {pl ? 'Asystent kontekstowy' : 'Contextual assistant'}
+    <div data-listing-agent-step={props.step} className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 tabIndex={-1} id="listing-step-title" className="scroll-mt-24 text-xl font-bold tracking-tight outline-none">
+          {props.title}
+        </h2>
+        <fieldset className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 sm:w-60">
+          <legend className="sr-only">{pl ? 'Sposób wprowadzania danych' : 'Entry method'}</legend>
+          {[pl ? 'Ręcznie' : 'Manual', pl ? 'Z Onlo' : 'With Onlo'].map((label, index) => (
+            <label key={label} className="cursor-pointer">
+              <input
+                type="radio" name="entry-method" disabled={props.busy} className="peer sr-only" value={index}
+                checked={assisted === Boolean(index)} onChange={() => setAssisted(Boolean(index))}
+              />
+              <span className="flex min-h-11 items-center justify-center rounded-lg border border-transparent text-sm font-semibold text-slate-600 transition-colors hover:text-slate-900 peer-checked:border-slate-200 peer-checked:bg-white peer-checked:text-indigo-700 peer-checked:shadow-xs peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-600">
+                {label}
               </span>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-slate-600">{description}</p>
-          </div>
-        </div>
-
-        <label className="block">
-          <span className="sr-only">{pl ? 'Opisz ten krok' : 'Describe this step'}</span>
-          <textarea
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-                event.preventDefault();
-                void extract();
-              }
-            }}
-            rows={3}
-            placeholder={pl ? 'Napisz naturalnie, co już wiesz…' : 'Tell me naturally what you already know…'}
-            className="w-full resize-y rounded-xl border border-indigo-200 bg-white px-3.5 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
-            aria-describedby={`listing-agent-hint-${step}`}
-          />
-        </label>
-
-        <div className="flex flex-wrap gap-2" aria-label={pl ? 'Podpowiedzi' : 'Suggestions'}>
-          {suggestions.map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              onClick={() => useSuggestion(suggestion)}
-              className="rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-indigo-800 transition hover:border-indigo-400 hover:bg-indigo-50"
-            >
-              {suggestion}
-            </button>
+            </label>
           ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void extract()}
-            disabled={!input.trim() || isExtracting}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isExtracting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
-            {pl ? 'Sprawdź i uzupełnij' : 'Extract and review'}
-          </button>
-          <button
-            type="button"
-            onClick={() => void askOnlo(input)}
-            disabled={!input.trim() || isAsking}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 text-xs font-bold text-indigo-800 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            {pl ? 'Zapytaj Onlo' : 'Ask Onlo'}
-          </button>
-          <span id={`listing-agent-hint-${step}`} className="text-[11px] text-slate-500">
-            {pl ? 'Ctrl/Cmd + Enter też działa.' : 'Ctrl/Cmd + Enter works too.'}
-          </span>
-        </div>
-
-        {(extraction || onloAnswer) && (
-          <div className="grid gap-3 border-t border-indigo-100 pt-4 sm:grid-cols-2" aria-live="polite">
-            {extraction && (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950 sm:col-span-2">
-                <div className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                  <div>
-                    <p className="font-bold">{extraction.summary}</p>
-                    {extraction.questions.length > 0 && (
-                      <p className="mt-1 leading-5 text-emerald-900">
-                        {pl ? 'Brakuje jeszcze: ' : 'Still needed: '}{extraction.questions.join(' · ')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-            {onloAnswer && (
-              <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-700 sm:col-span-2">
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-indigo-700">Onlo</p>
-                {onloAnswer}
-              </div>
-            )}
-          </div>
-        )}
-
-        {missing.length > 0 && (
-          <p className="text-[11px] text-slate-600">
-            <strong className="text-slate-800">{pl ? 'Do potwierdzenia: ' : 'To confirm: '}</strong>{missing.join(' · ')}
-          </p>
-        )}
+        </fieldset>
       </div>
+      {/* Only the scratch input resets between steps. Both methods edit the fields below. */}
+      <div hidden={!assisted}>
+        <AssistantInput key={props.step} {...props} />
+      </div>
+    </div>
+  );
+}
 
-      <details open={manualOpen} onToggle={(event) => setManualOpen(event.currentTarget.open)} className="group rounded-2xl border border-slate-200 bg-white">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-bold text-slate-700 [&::-webkit-details-marker]:hidden">
-          <span>{pl ? 'Wpisz ręcznie lub popraw dane' : 'Enter manually or edit the details'}</span>
-          <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="border-t border-slate-100 p-4 sm:p-5">{manualFallback}</div>
-      </details>
+function AssistantInput({ step, locale, missing, onApply, busy, onBusyChange }: Props) {
+  const pl = locale === 'pl';
+  const lang = pl ? 'pl' : 'en';
+  const [input, setInput] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [waiting, setWaiting] = useState(false);
+  const [answer, setAnswer] = useState('');
+  const [notice, setNotice] = useState('');
+  const [filled, setFilled] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const hints = {
+    location: pl ? 'Np. Puławska 42, Mokotów, Warszawa' : 'e.g. Puławska 42, Mokotów, Warsaw',
+    details: pl ? 'Np. umeblowany pokój, 14 m², 2 współlokatorów' : 'e.g. Furnished private room, 14 m², 2 flatmates',
+    costs: pl ? 'Np. najem 2400 zł, kaucja 2500 zł, od 01.09.2027' : 'e.g. Rent 2400 PLN, deposit 2500 PLN, available 01.09.2027',
+    photos: pl ? 'Telefon i e-mail właściciela' : 'Landlord phone and email',
+  };
+
+  function fill(patch: ListingAgentPatch) {
+    const found = Object.keys(patch).length > 0;
+    setFilled(found);
+    setNotice(found ? '' : pl ? 'Nie znaleziono danych. Uzupełnij pola poniżej.' : 'No details found. Fill in the fields below.');
+    if (found) onApply(patch);
+  }
+
+  async function importFile(file: File) {
+    onBusyChange(true);
+    setFilled(false);
+    setNotice('');
+    try {
+      fill(await importListingFile(file, lang));
+    } catch {
+      setNotice(pl ? 'Nie można odczytać pliku. Wklej tekst lub wpisz dane poniżej.' : 'Couldn’t read this file. Paste the text or enter the details below.');
+    } finally {
+      onBusyChange(false);
+    }
+  }
+
+  async function ask() {
+    if (!question.trim() || waiting) return;
+    setWaiting(true);
+    setAnswer('');
+    try {
+      // Only a deliberate question goes to the assistant. Never forward the draft or imported file.
+      const result = await backend().action(api.services.listingDraftAssistant, {
+        step, locale: lang, question: question.trim(), context: JSON.stringify({ missing }),
+      });
+      setAnswer(result.answer);
+    } catch {
+      setAnswer(pl ? 'Onlo jest niedostępny. Możesz kontynuować ręcznie.' : 'Onlo is unavailable. You can still enter the details below.');
+    } finally {
+      setWaiting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2 border-b border-slate-200 pb-5">
+      <Textarea
+        rows={2} maxLength={asking ? 3000 : 10000}
+        aria-label={asking ? (pl ? 'Pytanie do Onlo' : 'Question for Onlo') : (pl ? 'Opis' : 'Describe the details')}
+        placeholder={asking ? (pl ? 'W czym pomóc?' : 'What would you like to know?') : hints[step]}
+        value={asking ? question : input}
+        disabled={busy || (asking && waiting)}
+        onChange={event => {
+          if (asking) { setQuestion(event.target.value); setAnswer(''); }
+          else { setInput(event.target.value); setNotice(''); setFilled(false); }
+        }}
+        onKeyDown={event => {
+          if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+            event.preventDefault();
+            if (asking) void ask();
+            else if (input.trim()) fill(extractListingDraft(step, input, lang).patch);
+          }
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:justify-start">
+        {!asking && step === 'location' && (
+          <>
+            <input ref={fileInput} type="file" hidden accept=".txt,.json,.csv,.pdf"
+              onChange={event => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void importFile(file);
+              }}
+            />
+            <button type="button" disabled={busy} onClick={() => fileInput.current?.click()}
+              title={pl ? 'Oferta lub umowa (PDF, TXT, CSV, JSON do 10 MB)' : 'Listing or agreement (PDF, TXT, CSV, JSON up to 10 MB)'}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-indigo-700 hover:underline">
+              <Paperclip aria-hidden="true" size={16} />
+              {pl ? 'Importuj plik' : 'Import file'}
+            </button>
+          </>
+        )}
+        <button type="button" disabled={busy} onClick={() => setAsking(!asking)}
+          className="min-h-11 text-sm font-semibold text-slate-600 hover:text-indigo-700">
+          {asking ? (pl ? 'Wróć do opisu' : 'Back to details') : (pl ? 'Zadaj pytanie' : 'Ask a question')}
+        </button>
+        <Button className="w-full sm:ml-auto sm:w-auto" variant="tertiary" loading={asking ? waiting : busy}
+          loadingText={asking ? (pl ? 'Pytam…' : 'Asking…') : (pl ? 'Odczyt…' : 'Reading…')}
+          disabled={!(asking ? question : input).trim()}
+          onClick={() => asking ? void ask() : fill(extractListingDraft(step, input, lang).patch)}>
+          {asking ? (pl ? 'Wyślij pytanie' : 'Send question') : (pl ? 'Uzupełnij pola' : 'Fill fields')}
+        </Button>
+      </div>
+      <div role="status" className="text-sm leading-5 text-slate-600 empty:hidden">
+        {asking ? answer : filled
+          ? missing ?? (pl ? 'Sprawdź dane poniżej.' : 'Review the details below.')
+          : notice}
+      </div>
     </div>
   );
 }

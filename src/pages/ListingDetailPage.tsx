@@ -12,7 +12,6 @@ import { formatPLN, formatDate, SupportedLocale } from '../utils/formatters';
 import { ImageLightbox } from '../components/ImageLightbox';
 import { EarlyLockModal } from '../components/EarlyLockModal';
 import { AIProxyChatModal } from '../components/AIProxyChatModal';
-import { OnloAvatar } from '../components/OnloAvatar';
 import { useConvex } from '../lib/convex/client';
 import { Button, Dialog, FormField, StatusMessage, Textarea } from '../components/ui';
 import { formatSchoolDistance } from '../utils/schoolDistance';
@@ -355,7 +354,6 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
               onClick={() => setIsAIChatOpen(true)}
               className="min-h-11 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 transition-all active:scale-98 cursor-pointer shadow-xs"
             >
-              <OnloAvatar size={18} variant="icon" />
               <span>{locale === 'pl' ? 'Zapytaj Onlo o ten pokój' : 'Ask Onlo about this room'}</span>
             </button>
           </div>
@@ -484,7 +482,6 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
             onClick={() => setIsAIChatOpen(true)}
             className="inline-flex min-w-0 min-h-11 justify-center items-center gap-1.5 px-2 sm:px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
           >
-            <OnloAvatar size={16} variant="avatar" />
             <span>{locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}</span>
           </button>
 

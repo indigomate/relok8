@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Building2,
-  Brain,
   FileCheck2,
   Home,
   KeyRound,
@@ -142,7 +141,6 @@ export const HeroPlatformStackVisual: React.FC<{ locale?: 'en' | 'pl' }> = ({ lo
         {/* Layer 3: Intelligence & Ledger foundation */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
           <div className="inline-flex items-center gap-2 rounded-lg bg-slate-900 border border-slate-800 px-3 py-2 text-slate-200">
-            <img src="/onlo-icon.svg" alt="" className="w-4 h-4 shrink-0" width={16} height={16} />
             <span className="font-medium">Onlo AI</span>
             <span className="text-slate-500">·</span>
             <span className="text-slate-400">{pl ? 'Wiedza + kontekst' : 'Grounded assistant'}</span>
@@ -465,7 +463,6 @@ export const ProductSurfacePreview: React.FC<{
       <div className="rounded-2xl border border-slate-700 bg-[#0F172A] text-white p-5 space-y-4 shadow-[var(--shadow-raised)] text-left">
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            <img src="/onlo-icon.svg" alt="" className="w-7 h-7" width={28} height={28} />
             <div>
               <p className="text-sm font-bold text-white">Onlo AI</p>
               <p className="text-[11px] text-slate-400">
@@ -473,7 +470,6 @@ export const ProductSurfacePreview: React.FC<{
               </p>
             </div>
           </div>
-          <Brain className="w-4 h-4 text-indigo-300" aria-hidden="true" />
         </div>
         <div className="space-y-3 text-xs">
           <div className="rounded-xl bg-slate-900 border border-slate-800 p-3 text-slate-200">

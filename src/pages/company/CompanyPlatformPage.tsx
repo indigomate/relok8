@@ -1,11 +1,11 @@
 import React from 'react';
-import { ArrowUpRight, Brain, Building2, Home, Layers, Wallet } from 'lucide-react';
+import { ArrowUpRight, MessageSquare, Building2, Home, Layers, Wallet } from 'lucide-react';
 import { companyPath } from '../../utils/domains';
 import { PLATFORM_MODULES } from '../../data/companyContent';
 import { CorporateHero, CorporateLink, CorporateNext, CorporatePage, CorporateReadiness, CorporateSection, followCorporateLink, tr, type CompanyLocale } from '../../components/company/CompanyPageSystem';
 import { PlatformTopology } from '../../components/company/CompanyProductDemos';
 
-const icons = { 'property-dna':Layers,'tenant-os':Home,'landlord-os':Building2,onlo:Brain,payments:Wallet } as const;
+const icons = { 'property-dna':Layers,'tenant-os':Home,'landlord-os':Building2,onlo:MessageSquare,payments:Wallet } as const;
 
 export const CompanyPlatformPage: React.FC<{locale:CompanyLocale}> = ({locale}) => {
   const t=(en:string,pl:string)=>tr(locale,en,pl);

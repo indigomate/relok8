@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import schema from "../convex/schema";
 import { api, internal } from "../convex/_generated/api";
 import { invitationKey } from "../convex/lib/invitations";
-import { invalidListingStep, knownMonthlyCost } from "../src/utils/listingFlow";
+import { emptyListingDraft, invalidListingStep, knownMonthlyCost } from "../src/utils/listingFlow";
 import { parseRoute } from "../src/utils/router";
 const modules = import.meta.glob("../convex/**/*.{ts,js}");
 const ident = (subject: string) => ({
@@ -262,7 +262,10 @@ describe("new housing journeys", () => {
 });
 describe("listing form and links", () => {
   test("required steps cannot be skipped and zero charges remain valid", () => {
-    const d: any = {
+    const d = {
+      ...emptyListingDraft,
+      city: "Warsaw",
+      roomType: "Studio",
       district: "",
       address: "",
       squareMeters: "",

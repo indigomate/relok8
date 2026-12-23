@@ -16,11 +16,10 @@ export type ListingAgentPatch = {
   fixedBillsPLN?: string;
   availableDate?: string;
   leaseEndDate?: string;
+  occupancyStatus?: 'occupied' | 'vacant';
   landlordPhone?: string;
   landlordEmail?: string;
   landlordEmailPending?: boolean;
-  landlordApproved?: boolean;
-  meldunekAllowed?: boolean;
 };
 
 export type ListingAgentExtraction = {
@@ -41,38 +40,82 @@ export function buildListingDescription(input: {
   billsMode?: string;
 }) {
   const pl = input.locale === 'pl';
-  const facts = [
-    input.roomType,
-    input.squareMeters ? `${input.squareMeters} m²` : '',
-    input.district,
-    input.city,
-  ].filter(Boolean);
-  const sentence = pl
-    ? `Oferta obejmuje ${facts.join(', ')}.`
-    : `This listing is for a ${facts.join(', ')} home.`;
+  const type = pl
+    ? ({ 'Private room': 'Pokój prywatny', Studio: 'Kawalerka', '1-bedroom': 'Mieszkanie z jedną sypialnią', '2-bedroom': 'Mieszkanie z dwiema sypialniami' } as Record<string, string>)[input.roomType]
+    : input.roomType;
+  const area = input.squareMeters ? (pl ? input.squareMeters.replace('.', ',') : input.squareMeters) + ' m²' : '';
+  const city = pl && input.city === 'Warsaw' ? 'Warszawa' : input.city;
+  const sentence = [type, area, input.district, city].filter(Boolean).join(', ') + '.';
   const details = [
     input.isFurnished ? (pl ? 'Lokal jest umeblowany.' : 'The home is furnished.') : '',
-    input.flatmatesCount ? (pl ? `W mieszkaniu mieszka ${input.flatmatesCount} współlokatorów.` : `There are ${input.flatmatesCount} flatmates in the home.`) : '',
-    input.distanceToCampus ? (pl ? `Typowy dojazd do szkoły trwa około ${input.distanceToCampus} minut.` : `Typical travel time to school is about ${input.distanceToCampus} minutes.`) : '',
+    input.flatmatesCount ? (pl ? 'Liczba współlokatorów: ' : 'Flatmates: ') + input.flatmatesCount + '.' : '',
+    input.distanceToCampus ? (pl ? 'Dojazd do szkoły zajmuje około ' : 'Travel time to school is about ') + input.distanceToCampus + ' min.' : '',
     input.billsMode === 'included' ? (pl ? 'Media są wliczone w podane warunki.' : 'Utilities are included in the stated terms.') : '',
   ].filter(Boolean);
   return [sentence, ...details].join(' ');
 }
 
 export function publicListingAddress(value: string) {
+  // A city or postal code may follow the unit. Remove the whole private suffix.
   return value
-    .replace(/\s*(?:\/|#)\s*[A-Za-z0-9-]+\s*$/u, '')
-    .replace(/\s+(?:apt\.?|apartment|unit|mieszkanie|lokal)\s*[A-Za-z0-9-]+\s*$/iu, '')
+    .replace(/\s*(?:\/|#|(?:^|[\s,])(?:apt\.?|apartment|unit|flat|m\.|lok\.?|mieszkanie|lokal)\s*#?)\s*\d+.*$/iu, '')
+    .replace(/\s*(?:\/|#)\s*[\p{L}-]+$/u, '')
     .trim();
 }
 
-const CITIES = ['Warsaw', 'Kraków', 'Wrocław', 'Gdańsk', 'Lublin', 'Poznań'] as const;
+const cityNames = {
+  Warsaw: ['warsaw', 'warszawa'],
+  Kraków: ['krakow'],
+  Wrocław: ['wroclaw'],
+  Gdańsk: ['gdansk'],
+  Lublin: ['lublin'],
+  Poznań: ['poznan'],
+};
+export const listingCities = Object.keys(cityNames);
+export const roomTypes = ['Private room', 'Studio', '1-bedroom', '2-bedroom'] as const;
+
+function cityIn(value: string) {
+  const words = value.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/\p{M}/gu, '').split(/\W+/);
+  return Object.entries(cityNames).find(([, aliases]) => aliases.some(alias => words.includes(alias)))?.[0];
+}
+
+function readLocation(text: string): ListingAgentPatch {
+  const patch: ListingAgentPatch = {};
+  const city = cityIn(text);
+  if (city) patch.city = city;
+
+  const parts = text.split(/[,;\n]/).map(part => part.trim()).filter(Boolean);
+  for (const part of parts) {
+    // Polish addresses are often pasted without "ul." and with the city after the unit.
+    const street = part
+      .replace(/^.*?\b(?:address(?: is)?|adres|at|przy)\s*:?\s+/iu, '')
+      .replace(/^.*?\s+(?=(?:ul\.|al\.|aleja)\s)/iu, '')
+      .replace(/\s+(?:(?:in|w)\s+)?(\p{L}+)\.?$/iu, (suffix, word) => cityIn(word) ? '' : suffix);
+    if (!/^[\p{L}\d][\p{L}\d .'-]{1,70}?\s+\d+\p{L}?(?:\s*(?:\/|#|apt\.?|apartment|unit|flat|m\.|lok\.?|mieszkanie|lokal)\s*[\d\p{L}-]+)?$/iu.test(street)) continue;
+    if (!/\p{L}/u.test(street) || cityIn(street) || /\b(?:rent|deposit|czynsz|najem|kaucja|bills?|utilities|media|admin|administration|phone|tel|pln|zł|pesel)\b/iu.test(street)) continue;
+    patch.address = street;
+    break;
+  }
+
+  const district = text.match(/(?:^|[,\s])(?:district|dzielnica)\s*:?\s+([\p{L}][\p{L} -]{1,50})(?=[,;.\n]|$)/iu)?.[1]
+    ?? text.match(/(?:^|\s)(?:in|w)\s+([\p{L}][\p{L} -]{1,40})(?=[,;.\n]|$)/iu)?.[1]
+    ?? (city && parts.length >= 2 && parts.length <= 4
+      ? parts.find(part => !cityIn(part) && /^[\p{L}][\p{L} -]+$/u.test(part))
+      : undefined);
+  if (district && !cityIn(district)) patch.district = district.trim();
+
+  const distance = text.match(/\b(\d{1,3})\s*(?:min(?:ute)?s?|minut(?:y|ę)?)\b/iu);
+  if (distance) patch.distanceToCampus = distance[1];
+  return patch;
+}
 
 function amountAfter(label: RegExp, text: string): string | undefined {
-  const match = text.match(label);
-  if (!match) return undefined;
-  const value = match[1].replace(/\s/g, '').replace(',', '.');
-  return /^\d+(?:\.\d+)?$/.test(value) ? String(Math.round(Number(value))) : undefined;
+  const match = label.exec(text);
+  if (!match) return;
+  const rest = text.slice(match.index + match[0].length);
+  const number = rest.match(/^\s*(?:(?:is|of|pln|zł|:|=)\s*){0,2}(\d{1,3}(?:[ ,\u00a0]\d{3})+|\d+)([.,]\d{1,2})?(?!\d|[.,/-]\d)/iu);
+  if (!number) return;
+  return number[1].replace(/[\s,]/g, '') + (number[2]?.replace(',', '.') ?? '');
 }
 
 function dateValue(value: string): string | undefined {
@@ -99,15 +142,7 @@ export function extractListingDraft(step: ListingAgentStep, input: string, local
   const questions: string[] = [];
 
   if (step === 'location') {
-    const city = CITIES.find((candidate) => lower.includes(candidate.toLocaleLowerCase()) || (candidate === 'Warsaw' && lower.includes('warszawa')));
-    if (city) patch.city = city;
-    const district = text.match(/(?:district|dzielnica|in|w)\s+([\p{L}][\p{L} -]{2,40})(?:,|\.|\s+\d|$)/iu)
-      || text.match(/^[^,]+,\s*([\p{L}][\p{L} -]{2,40}),/iu);
-    if (district && !['the', 'a', 'an', 'mieście'].includes(district[1].trim().toLocaleLowerCase())) patch.district = district[1].trim();
-    const address = text.match(/((?:ul\.?|al\.?|aleja|street|st\.?|road|rd\.?)\s+[\p{L}0-9 .'-]+\s+\d+[a-zA-Z]?(?:\s*\/\s*\d+)?)/iu);
-    if (address) patch.address = address[1].trim();
-    const distance = text.match(/(\d{1,3})\s*(?:min(?:ute)?s?|minut(?:y|ę)?|minutes?)/iu);
-    if (distance) patch.distanceToCampus = distance[1];
+    Object.assign(patch, readLocation(text));
     if (!patch.city) questions.push(locale === 'pl' ? 'W jakim mieście znajduje się lokal?' : 'Which city is the home in?');
     if (!patch.district) questions.push(locale === 'pl' ? 'Jaka jest dzielnica lub okolica?' : 'What district or neighbourhood is it in?');
     if (!patch.address) questions.push(locale === 'pl' ? 'Jaki jest adres ulicy? Nie publikujemy numeru lokalu.' : 'What is the street address? We will keep the apartment number private.');
@@ -123,24 +158,29 @@ export function extractListingDraft(step: ListingAgentStep, input: string, local
     const flatmates = text.match(/(\d{1,2})\s*(?:flatmates?|roommates?|współlokator(?:ów|zy)?)/iu);
     if (flatmates) patch.flatmatesCount = flatmates[1];
     if (hasAny(lower, ['fully furnished', 'furnished', 'umeblowan'])) patch.isFurnished = true;
-    if (hasAny(lower, ['unfurnished', 'not furnished', 'nieumeblowan'])) patch.isFurnished = false;
+    if (hasAny(lower, ['unfurnished', 'not furnished', 'nieumeblowan', 'nie jest umeblowan', 'not fully furnished'])) patch.isFurnished = false;
     if (!patch.roomType) questions.push(locale === 'pl' ? 'Czy to pokój prywatny, studio, mieszkanie 1- czy 2-pokojowe?' : 'Is it a private room, studio, one-bedroom, or two-bedroom home?');
     if (!patch.squareMeters) questions.push(locale === 'pl' ? 'Jaki jest metraż w m²?' : 'What is the area in square metres?');
   }
 
   if (step === 'costs') {
-    patch.monthlyRentPLN = amountAfter(/(?:rent|czynsz\s+najmu|najem)[^\d]{0,20}(\d[\d\s.,]{1,10})\s*(?:pln|zł)?/iu, text);
-    patch.depositPLN = amountAfter(/(?:deposit|kaucj[aeę])[^\d]{0,20}(\d[\d\s.,]{1,10})\s*(?:pln|zł)?/iu, text);
-    patch.czynszAdminPLN = amountAfter(/(?:admin(?:istration)?|administracyj|czynsz\s+adm)[^\d]{0,20}(\d[\d\s.,]{1,10})\s*(?:pln|zł)?/iu, text);
-    patch.fixedBillsPLN = amountAfter(/(?:bills?|media|rachunki)[^\d]{0,20}(\d[\d\s.,]{1,10})\s*(?:pln|zł)?/iu, text);
+    patch.monthlyRentPLN = amountAfter(/\b(?:rent|czynsz\s+najmu|najem)\b/iu, text);
+    patch.depositPLN = amountAfter(/\b(?:deposit|kaucj[aeę])/iu, text);
+    patch.czynszAdminPLN = amountAfter(/\b(?:admin(?:istration)?(?: fee)?|(?:czynsz )?administracyjn[yae]|czynsz\s+adm)\b/iu, text);
+    patch.fixedBillsPLN = amountAfter(/\b(?:bills?|utilities|media|rachunki)\b/iu, text);
     if (hasAny(lower, ['bills included', 'utilities included', 'media w cenie', 'rachunki w cenie'])) patch.billsMode = 'included';
     else if (patch.fixedBillsPLN) patch.billsMode = 'fixed';
     else if (hasAny(lower, ['by usage', 'according to usage', 'według zużycia'])) patch.billsMode = 'usage';
-    const available = firstDate(text, /(?:available|move[- ]?in|dostępny|dostępna|od)[^\d]*(\d{1,4}[.\/-]\d{1,2}[.\/-]\d{2,4}|\d{4}-\d{2}-\d{2})/iu);
-    const end = firstDate(text, /(?:lease ends?|end date|until|through|do|koniec umowy)[^\d]*(\d{1,4}[.\/-]\d{1,2}[.\/-]\d{2,4}|\d{4}-\d{2}-\d{2})/iu);
+    const available = firstDate(text, /\b(?:available|move[- ]?in|dostępn[aye]|od)\b[^\d,;\n]{0,16}(\d{1,4}[.\/-]\d{1,2}[.\/-]\d{2,4})/iu);
+    const end = firstDate(text, /\b(?:lease ends?|end date|until|through|do|koniec umowy)\b[^\d,;\n]{0,16}(\d{1,4}[.\/-]\d{1,2}[.\/-]\d{2,4})/iu);
     if (available) patch.availableDate = available;
     if (end) patch.leaseEndDate = end;
-    if (hasAny(lower, ['occupied', 'living here', 'mieszkam', 'zamieszkane'])) questions.push(locale === 'pl' ? 'Czy lokal jest obecnie zamieszkany, czy wolny?' : 'Is the home currently occupied or vacant?');
+    const occupied = /\b(?:occupied|living here|mieszkam|zamieszkane)\b/iu.test(text);
+    const vacant = /\b(?:vacant|unoccupied|niezamieszkane)\b/iu.test(text);
+    if (occupied !== vacant && !/\b(?:not|nie)\s+(?:occupied|vacant|zamieszkane)\b/iu.test(text)) {
+      patch.occupancyStatus = occupied ? 'occupied' : 'vacant';
+    }
+    if (!patch.occupancyStatus) questions.push(locale === 'pl' ? 'Czy lokal jest obecnie zamieszkany, czy wolny?' : 'Is the home currently occupied or vacant?');
     if (!patch.monthlyRentPLN) questions.push(locale === 'pl' ? 'Jaki jest miesięczny czynsz najmu?' : 'What is the monthly rent?');
     if (!patch.depositPLN) questions.push(locale === 'pl' ? 'Jaka jest kaucja?' : 'What is the security deposit?');
     if (!patch.availableDate) questions.push(locale === 'pl' ? 'Od kiedy lokal jest dostępny?' : 'When is the home available?');
@@ -153,19 +193,16 @@ export function extractListingDraft(step: ListingAgentStep, input: string, local
     if (email) patch.landlordEmail = email[0].trim();
     if (phone) patch.landlordPhone = phone[0].trim();
     if (hasAny(lower, ['no email', 'no landlord email', 'don’t have the email', "don't have the email", "don't have the landlord email", 'nie mam maila', 'nie znam email'])) patch.landlordEmailPending = true;
-    if (hasAny(lower, ['discussed with landlord', 'landlord agrees', 'uzgodniłem', 'uzgodniłam', 'właściciel wie'])) patch.landlordApproved = true;
-    if (hasAny(lower, ['meldunek allowed', 'registration allowed', 'meldunek dozwolony'])) patch.meldunekAllowed = true;
     if (!patch.landlordPhone) questions.push(locale === 'pl' ? 'Jaki jest prywatny numer telefonu właściciela?' : 'What is the landlord’s private phone number?');
     if (!patch.landlordEmail && !patch.landlordEmailPending) questions.push(locale === 'pl' ? 'Jaki jest e-mail właściciela? Możesz dodać go później.' : 'What is the landlord’s email? You can add it later.');
   }
 
+  for (const key of Object.keys(patch) as Array<keyof ListingAgentPatch>) {
+    if (patch[key] === undefined) delete patch[key];
+  }
   const changed = Object.keys(patch).length;
   const summary = changed
-    ? locale === 'pl'
-      ? `Onlo znalazł ${changed} ${changed === 1 ? 'informację' : 'informacje'} do sprawdzenia. Nic nie zostanie opublikowane bez Twojego potwierdzenia.`
-      : `Onlo found ${changed} detail${changed === 1 ? '' : 's'} to review. Nothing will be published without your confirmation.`
-    : locale === 'pl'
-      ? 'Nie znalazłem jednoznacznych danych. Użyj krótkiego opisu albo przejdź do ręcznego uzupełnienia.'
-      : 'I could not find clear details yet. Try a short description or use the manual fields.';
+    ? locale === 'pl' ? 'Sprawdź uzupełnione pola.' : 'Review the filled fields.'
+    : locale === 'pl' ? 'Nie rozpoznano danych. Wypełnij pola poniżej.' : 'No details found. Fill in the fields below.';
   return { patch, summary, questions: questions.slice(0, 3) };
 }

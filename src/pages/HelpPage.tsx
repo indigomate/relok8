@@ -1,8 +1,7 @@
-import { OnloAvatar } from '../components/OnloAvatar';
 import { backend } from '../lib/backend';
 import { api } from '../../convex/_generated/api';
 import React, { useState, useMemo, useEffect } from 'react';
-import { ArrowLeft, Brain, Search, HelpCircle, FileCheck, Mail, ExternalLink, ChevronDown, ChevronUp, ShieldCheck, BookOpen, Send } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Search, HelpCircle, FileCheck, Mail, ExternalLink, ChevronDown, ChevronUp, ShieldCheck, BookOpen, Send } from 'lucide-react';
 import { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import { Button } from '../components/ui/Button';
@@ -233,7 +232,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-36 sm:pb-24 text-left font-sans">
-      
+
       {/* Schema.org FAQPage JSON-LD */}
       <script
         type="application/ld+json"
@@ -241,7 +240,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
       />
 
       <div className="r8-motion-page max-w-[1000px] mx-auto px-4 sm:px-6 pt-4 sm:pt-8 space-y-6 sm:space-y-10">
-        
+
         {/* Breadcrumb & Back */}
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <button
@@ -295,7 +294,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
         <div className="max-w-2xl rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="w-9 h-9 rounded-xl bg-white border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-              <Brain className="w-4.5 h-4.5" />
+              <MessageSquare className="w-4.5 h-4.5" />
             </span>
             <div>
               <p className="text-sm font-bold text-slate-900">
@@ -311,7 +310,6 @@ export const HelpPage: React.FC<HelpPageProps> = ({
             onClick={onOpenOnlo}
             className="min-h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform] shrink-0"
           >
-            <OnloAvatar size={20} variant="avatar" state="idle" />
             {locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}
           </button>
         </div>
@@ -384,7 +382,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                       className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-slate-600 space-y-4 border-t border-slate-100 animate-in fade-in duration-150 motion-reduce:animate-none"
                     >
                       <p className="leading-relaxed whitespace-pre-line">{aText}</p>
-                      
+
                       {faq.relatedLink && (
                         <div className="pt-2">
                           <button

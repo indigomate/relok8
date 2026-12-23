@@ -4,7 +4,6 @@ import { useConvexAuth } from 'convex/react';
 import { Listing } from '../types';
 import { SupportedLocale } from '../utils/formatters';
 import { useConvex, ConvexAIMessageDoc } from '../lib/convex/client';
-import { OnloAvatar } from './OnloAvatar';
 import { TypewriterText } from './TypewriterText';
 import { AnswerContextMeter } from './AnswerContextMeter';
 
@@ -267,10 +266,6 @@ export const AIProxyChatModal: React.FC<AIProxyChatModalProps> = ({
         {/* Header */}
         <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
           <div className="flex items-center gap-3 min-w-0 pr-2">
-            <div className="relative">
-              <OnloAvatar size={38} variant="avatar" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white ring-1 ring-emerald-300" />
-            </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h2 id={titleId} className="text-[17px] font-bold text-slate-900 leading-tight">
@@ -328,9 +323,7 @@ export const AIProxyChatModal: React.FC<AIProxyChatModalProps> = ({
                     </div>
                   </div>
                 ) : (
-                  /* Assistant Message: Onlo response with avatar */
                   <div className="flex items-start gap-3">
-                    <OnloAvatar size={28} variant="avatar" className="mt-0.5 shrink-0" />
                     <div className="space-y-3 flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-bold text-slate-900">Onlo</span>
@@ -413,10 +406,8 @@ export const AIProxyChatModal: React.FC<AIProxyChatModalProps> = ({
             );
           })}
 
-          {/* Typing Indicator with Onlo Thinking Avatar */}
           {isGenerating && (
             <div className="onlo-message-entry flex items-start gap-3 py-1" role="status">
-              <OnloAvatar size={28} variant="avatar" state="thinking" className="mt-0.5 shrink-0" />
               <div className="space-y-1.5 flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-slate-900">Onlo</span>

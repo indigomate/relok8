@@ -282,3 +282,22 @@ button.r8-stepper-stage:hover .r8-stepper-marker { transform: translateY(-2px); 
   .r8-stepper-connector > span, .r8-stepper-marker { transition: none !important; }
   button.r8-stepper-stage:hover .r8-stepper-marker { transform: none; }
 }
+
+/* Keep the listing form readable at phone widths and prevent iOS focus zoom. */
+.r8-listing-form :is(input, select, textarea) {
+  scroll-margin-block: 6rem;
+}
+.r8-listing-form :is(input, select, textarea):not([type=checkbox], [type=radio], [type=file]) {
+  min-height: 44px;
+}
+.r8-listing-form [aria-invalid=true] {
+  border-color: var(--color-danger);
+}
+.r8-listing-form button:not(:disabled) {
+  cursor: pointer;
+}
+@media (max-width: 639px) {
+  .r8-listing-form :is(input, select, textarea) { font-size: 16px; }
+  .r8-listing-form label { font-size: 14px; }
+  .r8-listing-form .r8-stepper-copy strong { -webkit-line-clamp: 3; }
+}

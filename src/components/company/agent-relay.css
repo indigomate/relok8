@@ -21,7 +21,7 @@
   color: #fff;
   filter: drop-shadow(0 0 12px rgb(167 139 250 / 65%));
 }
-.agent-relay__brain { width: 25px; height: 25px; }
+.agent-relay__icon { width: 25px; height: 25px; }
 .agent-relay__wires {
   display: block;
   flex: 1 1 0;
@@ -107,7 +107,7 @@
 @media (max-width: 640px) {
   .agent-relay { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .agent-relay__source { width: 48px; height: 48px; justify-self: center; border: 1px solid rgb(255 255 255 / 28%); border-radius: 15px; background: rgb(255 255 255 / 10%); }
-  .agent-relay__brain { width: 27px; height: 27px; }
+  .agent-relay__icon { width: 27px; height: 27px; }
   .agent-relay__wires { display: none; }
   .agent-relay__list { width: 100%; gap: 10px !important; }
   .agent-relay__option { min-height: 64px; height: auto !important; gap: 11px; padding: 9px 13px 9px 10px; border-radius: 17px; }

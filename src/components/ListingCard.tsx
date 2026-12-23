@@ -7,7 +7,6 @@ import { timingLabels } from '../utils/leaseTiming';
 import { knownMonthlyCost } from '../utils/listingFlow';
 import { formatSchoolDistance } from '../utils/schoolDistance';
 import { AvailabilityBanner } from './AvailabilityBanner';
-import { OnloAvatar } from './OnloAvatar';
 
 interface ListingCardProps {
   listing: Listing;
@@ -366,7 +365,6 @@ export const ListingCard: React.FC<ListingCardProps> = ({
             aria-label="Ask Onlo about this listing"
             className="min-h-11 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-[var(--color-secondary)] hover:bg-[var(--color-secondary-hover)] text-indigo-950 border border-[var(--color-info-border)] transition-all active:scale-95 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-1"
           >
-            <OnloAvatar size={16} variant="icon" />
             <span className="truncate">{locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}</span>
           </button>
         </div>

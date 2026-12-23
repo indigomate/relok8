@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
-import { ArrowUpRight, BookOpenCheck, Brain, Building2, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Database, FileCheck2, FileText, Home, KeyRound, Layers, Lock, MessageSquare, ShieldCheck, Wallet, Wrench } from 'lucide-react';
+import { ArrowUpRight, BookOpenCheck, Building2, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Database, FileCheck2, FileText, Home, KeyRound, Layers, Lock, MessageSquare, ShieldCheck, Wallet, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PLATFORM_MODULES } from '../../data/companyContent';
 import { companyPath } from '../../utils/domains';
@@ -70,7 +70,7 @@ export function WorkspaceDemo({ locale, variant }: { locale: CompanyLocale; vari
   </DemoFrame>;
 }
 
-const moduleIcons = { 'property-dna': Layers, 'tenant-os': Home, 'landlord-os': Building2, onlo: Brain, payments: Wallet } as const;
+const moduleIcons = { 'property-dna': Layers, 'tenant-os': Home, 'landlord-os': Building2, onlo: MessageSquare, payments: Wallet } as const;
 
 export function PlatformTopology({ locale }: { locale: CompanyLocale }) {
   const [selected, setSelected] = useState(0);
@@ -117,7 +117,7 @@ export function OnloWorkflowDemo({ locale }: { locale: CompanyLocale }) {
   ];
   const [selected,setSelected] = useState(0);
   const item=items[selected];
-  return <DemoFrame locale={locale} title="Onlo AI" icon={Brain}><DemoControls items={items} selected={selected} setSelected={setSelected} label={t('Choose an assistant workflow','Wybierz zadanie asystenta')} /><div className="r8-demo-content r8-onlo-demo" aria-live="polite"><div className="r8-onlo-question"><small>{t('Example question','Przykładowe pytanie')}</small><p>{item.prompt}</p></div><div className="r8-onlo-evidence"><BookOpenCheck size={18} aria-hidden="true" /><span>{item.evidence}</span></div><div className="r8-onlo-answer"><span><img src="/onlo-icon.svg" alt="" width={24} height={24} />{t('Illustrative response','Przykładowa odpowiedź')}</span><p>{item.response}</p></div><div className="r8-demo-boundary"><ShieldCheck size={16} aria-hidden="true" />{t('Human review · Nothing is sent or changed','Weryfikacja człowieka · Nic nie jest wysyłane ani zmieniane')}</div></div></DemoFrame>;
+  return <DemoFrame locale={locale} title="Onlo AI" icon={MessageSquare}><DemoControls items={items} selected={selected} setSelected={setSelected} label={t('Choose an assistant workflow','Wybierz zadanie asystenta')} /><div className="r8-demo-content r8-onlo-demo" aria-live="polite"><div className="r8-onlo-question"><small>{t('Example question','Przykładowe pytanie')}</small><p>{item.prompt}</p></div><div className="r8-onlo-evidence"><BookOpenCheck size={18} aria-hidden="true" /><span>{item.evidence}</span></div><div className="r8-onlo-answer"><span>{t('Illustrative response','Przykładowa odpowiedź')}</span><p>{item.response}</p></div><div className="r8-demo-boundary"><ShieldCheck size={16} aria-hidden="true" />{t('Human review · Nothing is sent or changed','Weryfikacja człowieka · Nic nie jest wysyłane ani zmieniane')}</div></div></DemoFrame>;
 }
 
 export function LedgerDemo({ locale }: { locale: CompanyLocale }) {

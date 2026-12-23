@@ -21,7 +21,6 @@ import {
   hideMessage,
   restoreMessage,
 } from '../lib/api';
-import { OnloAvatar } from '../components/OnloAvatar';
 import { useLiveTranslations } from '../hooks/useLiveTranslations';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { SwipeToDelete } from '../components/SwipeToDelete';
@@ -456,7 +455,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
       {(!isAuthenticated || inboxError) && <div role="status" className="px-6 py-2 text-sm">{inboxError || (isLoading ? 'Loading inbox…' : 'Sign in to see your messages.')}</div>}
       <main className="flex-1 px-3 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-3 overflow-hidden min-h-0">
         <div className="h-full min-h-0 bg-white rounded-2xl md:rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-row">
-          
+
           {/* PANE 1: Thread List (340px) */}
           <section
             aria-label="Thread list"
@@ -628,7 +627,6 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
                           {isOnlo && (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center gap-1">
-                              <OnloAvatar size={13} variant="icon" state="idle" />
                               <span>Onlo</span>
                             </span>
                           )}
@@ -724,7 +722,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                       <Lock className="w-5 h-5" />
                     </div>
                   ) : (
-                    <OnloAvatar size={48} variant="avatar" state="hello" title="Start the conversation! Onlo is ready to assist" />
+                    <MessageSquare className="h-6 w-6 text-slate-500" aria-hidden="true" />
                   )}
                   <div className="space-y-1 max-w-sm">
                     <div className="text-sm leading-5 font-bold text-slate-800">
@@ -779,10 +777,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                           isMe ? 'items-end' : 'items-start'
                         } max-w-xl ${isMe ? 'ml-auto' : 'mr-auto'}`}
                       >
-                        {/* Onlo Author label with animated Onlo avatar on replies */}
                         {isOnlo && (
                           <div className="flex items-center gap-2 text-[12px] font-semibold text-indigo-700 mb-1.5 px-1">
-                            <OnloAvatar size={20} variant="avatar" state="idle" className="shrink-0 shadow-xs" />
                             <span>Onlo · {locale === 'pl' ? 'Asystent mieszkaniowy AI' : 'AI housing assistant'}</span>
                           </div>
                         )}
@@ -857,8 +853,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
               {isHelperLoading && (
                 <div className="flex flex-col items-start mr-auto max-w-md animate-in fade-in">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700 mb-1 px-1">
-                    <OnloAvatar size={20} variant="avatar" state="thinking" className="shrink-0" />
-                    <span className="animate-pulse">Onlo is drafting a reply...</span>
+                    <span className="animate-pulse">{locale === 'pl' ? 'Onlo pisze…' : 'Onlo is typing…'}</span>
                   </div>
                   <div className="px-4 py-2.5 rounded-2xl rounded-bl-sm bg-indigo-50 border border-indigo-150 text-slate-800 text-xs shadow-2xs">
                     <div className="flex items-center gap-1.5 py-0.5">
@@ -908,8 +903,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     aria-expanded={isComposerToolsExpanded}
                     aria-controls="message-writing-tools"
                   >
-                    <OnloAvatar size={22} variant="avatar" state="idle" />
-                    
+                    <span className="text-xs font-semibold">Onlo</span>
+
                     {isComposerToolsExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                   {isComposerToolsExpanded && (
@@ -921,7 +916,6 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                         onClick={handleAskOnloNow}
                         className="min-h-8 px-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
-                        <OnloAvatar size={16} variant="avatar" state="idle" />
                         <span>{locale === 'pl' ? 'Poproś Onlo' : 'Ask Onlo now'}</span>
                       </button>
                     </div>

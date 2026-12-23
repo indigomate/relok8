@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Brain, FileCheck2, Home, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, MessageSquare, FileCheck2, Home, Search, ShieldCheck } from 'lucide-react';
 import { ProductSurfacePreview, ReadinessBadge } from './CompanyVisuals';
 import { RentalLifecycleRail } from '../RentalLifecycleRail';
 import { companyPath, marketplaceHomeUrl } from '../../utils/domains';
@@ -135,7 +135,7 @@ export function CompanyBodyShowcase({ locale }: { locale: 'en' | 'pl' }) {
               <a href={link('/platform/tenant-os')} onClick={go(link('/platform/tenant-os'))}>{pl ? 'Tenant OS' : 'Tenant OS'}<ArrowRight aria-hidden="true"/></a>
             </article>
             <article className="company-capability-card">
-              <span><Brain aria-hidden="true"/></span><small>Onlo AI</small>
+              <span><MessageSquare aria-hidden="true"/></span><small>Onlo AI</small>
               <h3>{pl ? 'Uzyskaj pomoc z kontekstem' : 'Get context-aware help'}</h3>
               <p>{pl ? 'Asystent odpowiada na podstawie dostępnych faktów i wskazuje, czego nie wie.' : 'Answers grounded in available facts, with clear limits when information is missing.'}</p>
               <div className="r8-onlo-relay"><AgentRelay locale={locale} showTasks={false} /></div>

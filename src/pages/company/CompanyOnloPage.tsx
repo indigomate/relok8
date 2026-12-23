@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpenCheck, BrainCircuit, FilePenLine, Globe2, LockKeyhole, UserCheck } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, ClipboardList, FilePenLine, Globe2, LockKeyhole, UserCheck } from 'lucide-react';
 import {
   CorporateFeatures,
   CorporateHero,
@@ -67,7 +67,7 @@ export const CompanyOnloPage: React.FC<CompanyOnloPageProps> = ({ locale, onOpen
               ),
             },
             {
-              icon: BrainCircuit,
+              icon: ClipboardList,
               title: t('Listing context', 'Kontekst ogłoszenia'),
               description: t(
                 'Explore listing-specific facts instead of treating every property as interchangeable.',

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Brain, Home, Layers, Search } from 'lucide-react';
+import { MessageSquare, Home, Layers, Search } from 'lucide-react';
 import './agent-relay.css';
 
 export interface RelayAgent {
@@ -120,7 +120,7 @@ export default function AgentRelay({
   return (
     <div className="agent-relay" style={{ '--ar-tint': selected.color } as React.CSSProperties} aria-label={locale === 'pl' ? 'Przepływ agentów Relok8' : 'Relok8 agent flow'}>
       <div className="agent-relay__source" aria-hidden="true">
-        <Brain ref={hub} className="agent-relay__brain" />
+        <MessageSquare ref={hub} className="agent-relay__icon" />
       </div>
       <svg className="agent-relay__wires" viewBox={`0 0 120 ${total}`} style={{ height: total }} preserveAspectRatio="none" aria-hidden="true">
         {agents.map((agent, index) => (

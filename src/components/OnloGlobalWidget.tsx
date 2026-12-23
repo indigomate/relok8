@@ -1,8 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ArrowUp, Brain, LockKeyhole, RotateCcw, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { ArrowUp, Bookmark, MessageCircle, LockKeyhole, RotateCcw, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { backend } from '../lib/backend';
 import { api } from '../../convex/_generated/api';
-import { OnloAvatar, OnloState } from './OnloAvatar';
 import { TypewriterText } from './TypewriterText';
 import { SupportedLocale } from '../utils/formatters';
 
@@ -10,6 +9,7 @@ interface OnloGlobalWidgetProps {
   locale?: SupportedLocale;
   isOpen: boolean;
   compactMobile?: boolean;
+  inlineLauncher?: boolean;
   companyMode?: boolean;
   autoOpenOnScroll?: boolean;
   isAuthenticated: boolean;
@@ -48,6 +48,7 @@ function greeting(locale: SupportedLocale, companyMode = false): ChatMessage {
 export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
   locale = 'en',
   compactMobile = false,
+  inlineLauncher = false,
   companyMode = false,
   autoOpenOnScroll = false,
   isOpen,
@@ -113,17 +114,6 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [autoOpenOnScroll]);
-
-  const [widgetState, setWidgetState] = useState<OnloState>(() => {
-    try {
-      const hasSeenHello = sessionStorage.getItem('r8_onlo_hello_shown');
-      if (!hasSeenHello) {
-        sessionStorage.setItem('r8_onlo_hello_shown', 'true');
-        return 'hello';
-      }
-    } catch {}
-    return 'idle';
-  });
 
   useEffect(() => {
     setMessages((previous) => previous.length === 1 && previous[0].id === 'init-global-onlo'
@@ -245,7 +235,6 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
     setInput('');
     if (inputRef.current) inputRef.current.style.height = 'auto';
     setIsLoading(true);
-    setWidgetState('thinking');
 
     try {
       const data = guestChat
@@ -271,8 +260,6 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
         confidence: 'confidence' in data ? data.confidence : undefined,
         animate: true,
       }]);
-      setWidgetState('happy');
-      window.setTimeout(() => setWidgetState('idle'), 1800);
     } catch {
       setMessages((previous) => [...previous, {
         id: `error-${crypto.randomUUID()}`,
@@ -283,7 +270,6 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
         timestamp: Date.now(),
         animate: true,
       }]);
-      setWidgetState('idle');
     } finally {
       setIsLoading(false);
     }
@@ -315,7 +301,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
     <>
       <aside
         aria-label={locale === 'pl' ? 'Asystent Onlo' : 'Onlo assistant'}
-        className={`onlo-assistant-float fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-4 md:right-6 z-40 select-none font-sans ${companyMode ? 'onlo-company-mode' : ''}`}
+        className={inlineLauncher ? 'flex justify-center bg-slate-50 pb-24 md:pb-10' : `onlo-assistant-float fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-4 md:right-6 z-40 select-none font-sans ${companyMode ? 'onlo-company-mode' : ''}`}
       >
         <button
           ref={triggerRef}
@@ -327,17 +313,14 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
             }
             onOpenChange(!isOpen);
           }}
-          className={`onlo-launcher min-h-11 rounded-full flex items-center justify-center gap-2.5 bg-slate-950 hover:bg-slate-800 text-white border border-white/10 shadow-[0_12px_32px_rgba(15,23,42,0.22)] cursor-pointer ${companyMode ? 'w-12 h-12 p-0' : compactMobile ? 'w-12 h-12 p-0 md:w-auto md:h-auto md:px-4' : 'px-3.5 sm:px-4'}`}
+          className={inlineLauncher ? 'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-slate-600 hover:bg-slate-100 hover:text-indigo-700' : `onlo-launcher min-h-11 rounded-full flex items-center justify-center gap-2.5 bg-slate-950 hover:bg-slate-800 text-white border border-white/10 shadow-[0_12px_32px_rgba(15,23,42,0.22)] cursor-pointer ${companyMode ? 'w-12 h-12 p-0' : compactMobile ? 'w-12 h-12 p-0 md:w-auto md:h-auto md:px-4' : 'px-3.5 sm:px-4'}`}
           aria-label={locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls="onlo-global-dialog"
         >
-          <span className="relative">
-            <OnloAvatar size={28} variant="avatar" state={widgetState} title="" />
-            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950" />
-          </span>
-          <span className={`text-xs font-bold tracking-tight ${companyMode ? 'hidden' : compactMobile ? 'hidden md:inline' : ''}`}>
+          <MessageCircle size={20} aria-hidden="true" />
+          <span className={`text-xs font-bold tracking-tight ${companyMode ? 'hidden' : compactMobile && !inlineLauncher ? 'hidden md:inline' : ''}`}>
             {locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}
           </span>
         </button>
@@ -362,10 +345,6 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
           >
             <header className="onlo-chat-header">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="onlo-chat-avatar relative shrink-0">
-                  <OnloAvatar size={40} variant="avatar" state={isLoading ? 'thinking' : widgetState} title="" />
-                  <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
-                </span>
                 <div className="min-w-0">
                   <h2 id={titleId} className="text-[15px] font-bold tracking-tight text-slate-950">Onlo</h2>
                   <p id={descriptionId} className={`onlo-chat-presence ${isLoading ? 'is-thinking' : ''}`}>{isLoading ? (locale === 'pl' ? 'Zaraz odpowiem' : 'Working on a reply') : (locale === 'pl' ? 'Jestem tutaj, gdy potrzebujesz' : 'Here when you need me')}</p>
@@ -374,7 +353,7 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
               <div className="flex items-center gap-1">
                 {isAuthenticated && (
                   <button type="button" onClick={toggleMemory} className={`onlo-chat-tool ${memoryEnabled ? 'is-active' : ''}`} aria-label={memoryEnabled ? (locale === 'pl' ? 'Wyłącz pamięć osobistą' : 'Turn personal memory off') : (locale === 'pl' ? 'Włącz pamięć osobistą' : 'Turn personal memory on')} title={memoryEnabled ? (locale === 'pl' ? 'Pamięć osobista włączona' : 'Personal memory on') : (locale === 'pl' ? 'Pamięć osobista wyłączona' : 'Personal memory off')}>
-                    <Brain className="h-4 w-4" aria-hidden="true" />
+                    <Bookmark className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
                 {canChat && (
@@ -395,7 +374,6 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
                 const revealDetails = !shouldType || typedMessageIds.has(message.id);
                 return (
                   <div key={message.id} className={`onlo-message-entry flex ${isUser ? 'justify-end' : 'items-start gap-2.5'}`}>
-                    {!isUser && <OnloAvatar size={26} variant="avatar" state="static" title="" className="mt-0.5" />}
                     <div className={`max-w-[84%] ${isUser ? '' : 'space-y-1'}`}>
                       {!isUser && (
                         <div className="flex items-center gap-1.5 px-0.5">
@@ -465,7 +443,6 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
 
               {isLoading && (
                 <div className="onlo-message-entry flex items-start gap-2.5" role="status" aria-label={locale === 'pl' ? 'Onlo przygotowuje odpowiedź' : 'Onlo is preparing a reply'}>
-                  <OnloAvatar size={26} variant="avatar" state="thinking" title="" className="mt-0.5" />
                   <div className="onlo-thinking-bubble inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl rounded-tl-md text-xs">
                     <span className="onlo-typing-dot" />
                     <span className="onlo-typing-dot [animation-delay:140ms]" />

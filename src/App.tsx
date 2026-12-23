@@ -1494,6 +1494,29 @@ function Relok8App() {
 
       </React.Suspense>
 
+      {!landlordShell && !workspaceLoading && shouldShowGlobalOnlo(currentRoute.type) && !activeCardAIChat && (
+        <OnloGlobalWidget
+          key={`${companyRoute ? 'company' : 'marketplace'}:${isBackendAuthenticated && isClerkSignedIn ? clerkUser?.id : 'guest'}`}
+          compactMobile
+          inlineLauncher={currentRoute.type === 'list'}
+          companyMode={companyRoute}
+          autoOpenOnScroll={companyRoute}
+          locale={locale}
+          isOpen={isGlobalOnloOpen}
+          isAuthenticated={isBackendAuthenticated && Boolean(isClerkSignedIn)}
+          onOpenChange={setIsGlobalOnloOpen}
+          onRequireLogin={() => {
+            setIsGlobalOnloOpen(false);
+            handleOpenLogin(
+              'signin',
+              locale === 'pl'
+                ? 'Zaloguj się, aby porozmawiać z Onlo.'
+                : 'Sign in to chat with Onlo.'
+            );
+          }}
+        />
+      )}
+
       {/* Public website footer; messaging uses a bounded workspace. */}
       {!landlordShell && !workspaceLoading && !companyRoute && currentRoute.type !== 'messages' && <Footer
         onOpenReportListing={() => {
@@ -1584,27 +1607,6 @@ function Relok8App() {
         />
       )}
 
-      {!landlordShell && !workspaceLoading && shouldShowGlobalOnlo(currentRoute.type) && !activeCardAIChat && (
-        <OnloGlobalWidget
-          key={`${companyRoute ? 'company' : 'marketplace'}:${isBackendAuthenticated && isClerkSignedIn ? clerkUser?.id : 'guest'}`}
-          compactMobile
-          companyMode={companyRoute}
-          autoOpenOnScroll={companyRoute}
-          locale={locale}
-          isOpen={isGlobalOnloOpen}
-          isAuthenticated={isBackendAuthenticated && Boolean(isClerkSignedIn)}
-          onOpenChange={setIsGlobalOnloOpen}
-          onRequireLogin={() => {
-            setIsGlobalOnloOpen(false);
-            handleOpenLogin(
-              'signin',
-              locale === 'pl'
-                ? 'Zaloguj się, aby porozmawiać z Onlo.'
-                : 'Sign in to chat with Onlo.'
-            );
-          }}
-        />
-      )}
       <CookieBanner locale={locale} />
 
 
