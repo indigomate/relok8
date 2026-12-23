@@ -1,5 +1,6 @@
 import { internalAction, internalMutation, internalQuery, mutation, query } from './_generated/server';
 import { internal } from './_generated/api';
+import type { Doc } from './_generated/dataModel';
 import { v } from 'convex/values';
 import { requireIdentity } from './lib/auth';
 
@@ -392,7 +393,7 @@ export const listAuthorizedPropertiesForOwner = internalQuery({
       .query('propertyRelationships')
       .withIndex('by_user', (query) => query.eq('userId', args.ownerUserId))
       .collect())
-      .filter((rel) => rel.status === 'active' && !rel.revokedAt && rel.validFrom <= now && (!rel.validTo || rel.validTo > now));
+      .filter((rel: Doc<'propertyRelationships'>) => rel.status === 'active' && !rel.revokedAt && rel.validFrom <= now && (!rel.validTo || rel.validTo > now));
 
     const results = [];
     for (const rel of relationships) {

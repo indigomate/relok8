@@ -379,7 +379,7 @@ export const sendDelivery = internalAction({
       }
 
       const appOrigin = (process.env.PUBLIC_APP_URL || 'https://relok8.online').replace(/\/$/, '');
-      const summary = context.listings.map((listing, index) =>
+      const summary = context.listings.map((listing: Doc<'leases'>, index: number) =>
         `${index + 1}. ${listing.title.slice(0, 80)} — ${Math.round(totalMonthlyCost(listing))} PLN, ${listing.city}`
       ).join('\n').slice(0, 900);
       const firstListingUrl = context.listings[0] ? `${appOrigin}/listing/${context.listings[0]._id}` : appOrigin;
