@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import type { SupportedLocale } from '../utils/formatters';
-import type { Message, Place } from '../types/relok8';
+import type { Place } from '../types/relok8';
 import { useLiveTranslations } from '../hooks/useLiveTranslations';
 import { LiveTranslatedText } from './LiveTranslatedText';
 
@@ -14,14 +14,10 @@ export function PropertySettings({ listingId, owner, landlord, locale }: {
 }) {
   const place = useQuery(api.domain.read, { operation: 'place', input: { id: listingId } }) as Place | null | undefined;
   const write = useMutation(api.domain.write);
-  const [roomOpen, setRoomOpen] = useState(false);
-  const roomMessages = useQuery(api.domain.read, roomOpen ? {operation: 'roomMessages', input: {placeId: listingId}} : 'skip') as Message[] | undefined;
   const translationItems = useMemo(() => [
-    ...(roomMessages || []).map((item) => ({ key: `room-message:${item.id}`, text: item.body })),
     ...(place?.exitNotes ? [{ key: `place:${listingId}:exit-notes`, text: place.exitNotes }] : []),
-  ], [roomMessages, place?.exitNotes, listingId]);
-  const { translations } = useLiveTranslations(translationItems, locale, roomOpen || Boolean(place?.exitNotes));
-  const [message, setMessage] = useState('');
+  ], [place?.exitNotes, listingId]);
+  const { translations } = useLiveTranslations(translationItems, locale, Boolean(place?.exitNotes));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -68,16 +64,5 @@ export function PropertySettings({ listingId, owner, landlord, locale }: {
         <button disabled={busy} className="min-h-11 border rounded-lg font-semibold">{say('Save exit decision', 'Zapisz decyzję')}</button>
       </form>}
     </details>}
-    <details className="border-t border-slate-100 pt-3" onToggle={e => setRoomOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer min-h-11 py-2 font-semibold">{say('Private property conversation', 'Prywatna rozmowa o lokalu')}</summary>
-      <p className="text-xs text-slate-500 py-2">{say('For the listing author and landlord. Applicant enquiries are in Messages.', 'Dla autora ogłoszenia i właściciela. Zapytania kandydatów znajdziesz w Wiadomościach.')}</p>
-      <div className="max-h-60 overflow-y-auto space-y-3 py-3" role="log" aria-label={say('Property messages', 'Wiadomości o lokalu')}>
-        {roomMessages === undefined ? <p role="status">{say('Loading messages…', 'Wczytywanie wiadomości…')}</p> : roomMessages.length === 0 ? <p className="text-sm text-slate-500">{say('No messages yet.', 'Brak wiadomości.')}</p> : roomMessages.map(m => <p key={m.id} className="text-sm border-l-2 border-slate-200 pl-3"><span className="block text-xs text-slate-500">{m.authorType === 'landlord' ? say('Landlord', 'Właściciel') : say('Listing author', 'Autor ogłoszenia')}</span><LiveTranslatedText original={m.body} translated={translations[`room-message:${m.id}`]} locale={locale} /></p>)}
-      </div>
-      <form className="space-y-3" onSubmit={e => {e.preventDefault();void run(async () => {await mutate('roomMessage', {body: message.trim()});setMessage('');});}}>
-        <label className="grid gap-2 text-sm">{say('Message', 'Wiadomość')}<textarea required maxLength={5000} value={message} onChange={e => setMessage(e.target.value)} className="w-full rounded-lg border p-3" /></label>
-        <button disabled={busy || !message.trim()} className="min-h-11 rounded-lg border px-4 font-semibold disabled:opacity-50">{say('Send message', 'Wyślij wiadomość')}</button>
-      </form>
-    </details>
   </div>;
 }

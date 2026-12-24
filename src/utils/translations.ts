@@ -75,7 +75,7 @@ export const t = {
     step2Title: '2. Landlord approves',
     step2Desc: "The landlord reviews your request. Approval records their decision; Relok8 checkout is disabled and no platform fee is currently payable.",
     step3Title: '3. Move in & register',
-    step3Desc: "Arrange documents, deposit and key handover directly. Track participant confirmations in My Place.",
+    step3Desc: "Arrange documents, deposit and key handover directly. Track participant confirmations in Messages.",
 
     // Leaving Early Section
     leavingEarlyTitle: "Leaving early? Find a replacement tenant",
@@ -206,7 +206,7 @@ export const t = {
     step2Title: '2. Zgoda właściciela',
     step2Desc: "Właściciel rozpatruje wniosek. Akceptacja zapisuje jego decyzję; płatności Relok8 są wyłączone i opłata platformowa nie jest obecnie należna.",
     step3Title: '3. Wprowadź się i zamelduj',
-    step3Desc: "Ustal dokumenty, kaucję i przekazanie kluczy bezpośrednio. Śledź potwierdzenia w My Place.",
+    step3Desc: "Ustal dokumenty, kaucję i przekazanie kluczy bezpośrednio. Śledź potwierdzenia w Wiadomościach.",
 
     // Leaving Early Section
     leavingEarlyTitle: "Wyprowadzasz się wcześniej? Znajdź nowego najemcę",

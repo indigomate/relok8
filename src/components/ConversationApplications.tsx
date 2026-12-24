@@ -1,0 +1,361 @@
+import { useState } from 'react';
+import { useMutation } from 'convex/react';
+import type { Id } from '../../convex/_generated/dataModel';
+import { api } from '../../convex/_generated/api';
+import { formatDate, type SupportedLocale } from '../utils/formatters';
+import { handoverProgress } from '../utils/handover';
+import { canRequestTakeover } from '../utils/leaseTiming';
+import type { Place } from '../types/relok8';
+import { ApplicationDecision } from './ApplicationDecision';
+import { WorkflowStepper } from './WorkflowStepper';
+import { EarlyLockModal } from './EarlyLockModal';
+import { Dialog } from './ui';
+
+type Activity = {
+  id: string;
+  landlord: boolean;
+  owner: boolean;
+  applications: Array<{
+    id: Id<'domainRecords'>;
+    applicantId: string;
+    threadId?: string;
+    status: string;
+    name: string;
+    message: string;
+    reason?: string;
+    updatedAt: number;
+    expiresAt: number;
+    confirmations?: Record<string, Record<string, { confirmed?: boolean }>>;
+  }>;
+};
+
+// Only a verified landlord can review multiple applicants in the private home chat.
+// The departing tenant and applicant review the request in their own thread.
+export function requestsForConversation(p?: Activity, threadId?: string) {
+  if (!p) return [];
+  return p.applications
+    .filter((a) => (p.landlord ? !threadId : !!threadId && (a.threadId || p.id + ':' + a.applicantId) === threadId))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function ConversationApplications({
+  p,
+  place,
+  threadId,
+  prospect,
+  locale,
+  initialRequestId,
+}: {
+  p?: Activity;
+  initialRequestId?: string;
+  place: Place;
+  threadId?: string;
+  prospect: boolean;
+  locale: SupportedLocale;
+}) {
+  const pl = locale === 'pl';
+  const say = (en: string, po: string) => (pl ? po : en);
+  const [open, setOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [selected, setSelected] = useState(initialRequestId || '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const decide = useMutation(api.workflow.decide);
+  const confirm = useMutation(api.workflow.confirm);
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await fn();
+      window.dispatchEvent(new Event('relok8:workflow'));
+      setNotice(say('Saved.', 'Zapisano.'));
+    } catch (e: any) {
+      setError(e.message || say('Could not save. Please try again.', 'Nie udało się zapisać. Spróbuj ponownie.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const status = (s: string) =>
+    ({
+      requested: say('Landlord review requested', 'Oczekuje na decyzję właściciela'),
+      approved: say('Approved · arrange handover', 'Zatwierdzone · ustal przekazanie'),
+      declined: say('Declined', 'Odrzucone'),
+      withdrawn: say('Withdrawn', 'Wycofane'),
+      cancelled: say('Cancelled', 'Anulowane'),
+      expired: say(
+        'Expired · submit a new request if still interested',
+        'Wygasło · złóż nowy wniosek, jeśli nadal jesteś zainteresowany',
+      ),
+      completed: say('Handover reported complete', 'Zgłoszono zakończenie przekazania'),
+    })[s] || s;
+
+  const requests = requestsForConversation(p, threadId);
+  const active = requests.find((a) => ['requested', 'approved'].includes(a.status));
+  const a = requests.find((a) => a.id === selected) || active || requests[0];
+  const listing = {
+    id: place.id,
+    availableDate: place.availableFrom,
+    leaseEndDate: place.leaseEndDate || '',
+    publicationStatus: place.publicationStatus,
+  };
+  const eligible = prospect && !!threadId && !active && canRequestTakeover(listing);
+  if (!a && !eligible) return null;
+  const review = () => {
+    if (!p || !a) return null;
+    const role = p.landlord ? 'landlord' : p.owner ? 'tenant' : 'applicant';
+    const progress = handoverProgress(a.confirmations, role);
+    const handoverStage = progress.currentStep
+      ? progress.steps.findIndex(({ step: stage }) => stage === progress.currentStep)
+      : progress.steps.length;
+
+    return (
+      <Dialog
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setSelected('');
+          setError('');
+          setNotice('');
+        }}
+        title={say('Lease takeover', 'Przejęcie najmu')}
+        closeLabel={say('Close', 'Zamknij')}
+        size="md"
+      >
+        <div className="space-y-4 text-sm break-words">
+          <div>
+            <p className="font-semibold">{place.title}</p>
+            {place.availableFrom && place.leaseEndDate && (
+              <p className="mt-1 text-slate-600">
+                {say('Proposed dates', 'Proponowane daty')} · {formatDate(place.availableFrom, locale)} –{' '}
+                {formatDate(place.leaseEndDate, locale)}
+              </p>
+            )}
+          </div>
+          {requests.length > 1 && (
+            <label className="grid gap-1">
+              {say('Request', 'Wniosek')}
+              <select
+                className="w-full min-h-11 border rounded-lg px-2"
+                value={a.id}
+                disabled={busy}
+                onChange={(e) => {
+                  setSelected(e.target.value);
+                  setError('');
+                  setNotice('');
+                }}
+              >
+                {requests.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} · {status(r.status)} ·{' '}
+                    {new Date(r.updatedAt).toLocaleDateString(pl ? 'pl-PL' : 'en-GB')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <p className="font-semibold text-indigo-700">
+            {a.name} · {status(a.status)}
+          </p>
+          <p className="whitespace-pre-wrap">{a.message}</p>
+          <p className="text-sm">
+            {say('Updated: ', 'Aktualizacja: ')}
+            {new Date(a.updatedAt).toLocaleString(pl ? 'pl-PL' : 'en-GB')}
+          </p>
+          {a.reason && <p>{a.reason}</p>}
+          {a.status === 'requested' && (
+            <p>
+              {say(
+                'Next: the landlord reviews the request. This does not reserve the room or collect money. Expires: ',
+                'Dalej: właściciel rozpatruje wniosek. Wniosek nie rezerwuje pokoju ani nie pobiera środków. Ważny do: ',
+              )}
+              {new Date(a.expiresAt).toLocaleDateString(pl ? 'pl-PL' : 'en-GB')}
+            </p>
+          )}
+          <ApplicationDecision
+            key={a.id + a.status}
+            landlord={p.landlord}
+            applicant={!p.owner && !p.landlord}
+            status={a.status}
+            busy={busy}
+            locale={locale}
+            onDecide={(decision, reason) =>
+              run(() => decide({ applicationId: a.id, decision, reason, locale: locale === 'pl' ? 'pl' : 'en' }))
+            }
+          />
+          {['approved', 'completed'].includes(a.status) && (
+            <div className="bg-slate-50 p-4 rounded-xl space-y-4">
+              <p className="text-xs text-slate-600">
+                {say(
+                  'All three participants confirm each stage. Arrange documents and payments directly; these updates are participant reports.',
+                  'Wszystkie trzy strony potwierdzają każdy etap. Dokumenty i płatności ustalacie bezpośrednio; aktualizacje są oświadczeniami uczestników.',
+                )}
+              </p>
+              <WorkflowStepper
+                label={say('Handover progress', 'Postęp przekazania')}
+                steps={[
+                  {
+                    title: say('Agreement', 'Umowa'),
+                    description: say('Signed by participants', 'Podpisana przez strony'),
+                  },
+                  {
+                    title: say('Deposit', 'Kaucja'),
+                    description: say('Arrangements completed', 'Uzgodnione rozliczenie'),
+                  },
+                  {
+                    title: say('Inspection & keys', 'Odbiór i klucze'),
+                    description: say('Home handed over', 'Przekazany lokal'),
+                  },
+                ]}
+                activeStep={handoverStage}
+                completed={progress.steps.map(({ complete }) => complete)}
+                compact
+                statusLabel={(_index, complete, active) =>
+                  complete
+                    ? say('Confirmed', 'Potwierdzono')
+                    : active
+                      ? progress.waitingForOthers
+                        ? say('Waiting for others', 'Oczekiwanie na pozostałych')
+                        : say('Your next step', 'Twój kolejny krok')
+                      : say('Up next', 'Następnie')
+                }
+              />
+              <p className="font-semibold text-indigo-800" role="status">
+                {!progress.currentStep
+                  ? say(
+                      'All handover stages confirmed by all three participants.',
+                      'Wszystkie trzy strony potwierdziły każdy etap przekazania.',
+                    )
+                  : progress.waitingForOthers
+                    ? say(
+                        'You have confirmed the current step. Waiting for the other participants below.',
+                        'Potwierdzono bieżący etap. Oczekujemy na pozostałych uczestników wskazanych poniżej.',
+                      )
+                    : say('Your next step: ', 'Twój kolejny krok: ') +
+                      {
+                        documents: say('confirm the signed agreement', 'potwierdź podpisaną umowę'),
+                        deposit: say('confirm deposit arrangements', 'potwierdź rozliczenie kaucji'),
+                        keys: say('confirm inspection and keys', 'potwierdź odbiór lokalu i kluczy'),
+                      }[progress.currentStep]}
+              </p>
+              {progress.steps.map(({ step: s, locked }, i) => (
+                <div key={s}>
+                  {locked && a.status !== 'completed' && (
+                    <p className="text-xs text-slate-600 mb-2">
+                      {a.confirmations?.[s]?.[role]?.confirmed
+                        ? say(
+                            'To correct this step, remove later confirmations first.',
+                            'Aby poprawić ten etap, najpierw usuń późniejsze potwierdzenia.',
+                          )
+                        : say(
+                            'Available after all three participants confirm the earlier stages.',
+                            'Dostępne po potwierdzeniu wcześniejszych etapów przez wszystkie trzy strony.',
+                          )}
+                    </p>
+                  )}
+                  <label className="flex gap-3 items-start">
+                    <input
+                      className="mt-1"
+                      type="checkbox"
+                      disabled={busy || a.status === 'completed' || locked}
+                      checked={!!a.confirmations?.[s]?.[role]?.confirmed}
+                      onChange={(e) =>
+                        run(() =>
+                          confirm({
+                            applicationId: a.id,
+                            step: s,
+                            confirmed: e.target.checked,
+                            locale: locale === 'pl' ? 'pl' : 'en',
+                          }),
+                        )
+                      }
+                    />
+                    <span>
+                      {i + 1}.{' '}
+                      {s === 'documents'
+                        ? say(
+                            'I confirm the required agreement is signed',
+                            'Potwierdzam podpisanie wymaganej umowy',
+                          )
+                        : s === 'deposit'
+                          ? say(
+                              'I confirm our agreed deposit arrangements are complete',
+                              'Potwierdzam zakończenie uzgodnionych rozliczeń kaucji',
+                            )
+                          : say(
+                              'I confirm inspection and key handover are complete',
+                              'Potwierdzam odbiór lokalu i kluczy',
+                            )}
+                    </span>
+                  </label>
+                  <p className="text-sm mt-2">
+                    {['tenant', 'landlord', 'applicant']
+                      .map(
+                        (r) =>
+                          (r === 'tenant'
+                            ? say('Departing tenant', 'Dotychczasowy najemca')
+                            : r === 'landlord'
+                              ? say('Landlord', 'Właściciel')
+                              : say('Applicant', 'Kandydat')) +
+                          ': ' +
+                          (a.confirmations?.[s]?.[r]?.confirmed
+                            ? say('confirmed', 'potwierdzono')
+                            : say('pending', 'oczekuje')),
+                      )
+                      .join(' · ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="text-red-700">
+              {error}
+            </p>
+          )}
+          {notice && <p role="status">{notice}</p>}
+        </div>
+      </Dialog>
+    );
+  };
+  return (
+    <div className="shrink-0 flex flex-wrap items-center gap-x-4 border-b border-indigo-100 bg-indigo-50/60 px-4 text-sm">
+      {a && (
+        <button
+          type="button"
+          className="min-h-11 py-2 flex flex-1 items-center justify-between gap-3 text-left"
+          onClick={() => {
+            setSelected(a.id);
+            setOpen(true);
+          }}
+        >
+          <span>
+            {say('Lease takeover', 'Przejęcie najmu')} · {status(a.status)}
+          </span>
+          <span className="font-semibold text-indigo-700">
+            {say('Review', 'Sprawdź')}
+            {requests.length > 1 && ' (' + requests.length + ')'}
+          </span>
+        </button>
+      )}
+      {eligible && (
+        <button type="button" className="min-h-11 font-semibold text-indigo-700" onClick={() => setApplying(true)}>
+          {say('Request landlord approval', 'Poproś o zgodę właściciela')}
+        </button>
+      )}
+      {eligible && (
+        <EarlyLockModal
+          isOpen={applying}
+          onClose={() => {
+            setApplying(false);
+            setSelected('');
+          }}
+          listing={listing}
+          locale={locale}
+        />
+      )}
+      {review()}
+    </div>
+  );
+}

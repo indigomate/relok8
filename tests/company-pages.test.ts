@@ -58,9 +58,7 @@ describe('relok8.online navigation cleanup', () => {
     const html = renderToStaticMarkup(
       createElement(MobileBottomNav, {
         currentPath: 'home',
-        savedCount: 0,
         locale: 'en',
-        onOpenLogin: vi.fn(),
       }),
     );
 

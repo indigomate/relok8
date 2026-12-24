@@ -22,12 +22,13 @@ const identity = {
   subject: 'private-owner',
   issuer: 'https://clerk.example.test',
   name: 'Exact Private Name',
+  pictureUrl: 'https://example.test/me.jpg',
   email: 'private-owner@example.test',
   emailVerified: true,
 };
 
 describe('public listing identity and contact privacy', () => {
-  test('public listings show supplied names and addresses while hiding direct contact and account identifiers', async () => {
+  test('public listings show authenticated names, profile photos and supplied addresses while hiding direct contact and account identifiers', async () => {
     const t = convexTest(schema, modules);
     const owner = t.withIdentity(identity);
     const id = await owner.mutation((api as any).leases.create, {
@@ -42,7 +43,7 @@ describe('public listing identity and contact privacy', () => {
       moveInDate: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
       leaseEndDate: new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10),
       coordinates: { lat: 52.203456, lng: 21.012345 },
-      currentTenant: { name: 'Exact Private Name', status: 'Departing tenant', avatar: 'https://example.test/me.jpg' },
+      currentTenant: { name: 'Spoofed Name', status: 'Departing tenant', avatar: 'https://example.test/untrusted.jpg' },
       amenities: [],
       images: [],
       landlordName: 'Exact Landlord Name',

@@ -15,9 +15,7 @@ import {
 import { api } from '../../convex/_generated/api';
 import { isMissingConvexFunctionError, useOptionalConvexQuery } from '../lib/convex/useOptionalQuery';
 import { RELOK8_LAUNCH_PRICING } from '../config/pricing';
-import { TakeoverProgress } from '../components/TakeoverProgress';
 import { RentalLifecycleRail } from '../components/RentalLifecycleRail';
-import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import {
@@ -52,8 +50,12 @@ export function Relok8OSPage({
   const say = (en: string, po: string) => (pl ? po : en);
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
 
-  const [roleFilter, setRoleFilter] = useState<WorkspaceRoleFilter>('all');
-  const [activeTab, setActiveTab] = useState<OSTab>('overview');
+  const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+  const role = params.get('role');
+  const tab = params.get('tab');
+  const [roleFilter, setRoleFilter] = useState<WorkspaceRoleFilter>(role === 'tenant' || role === 'landlord' ? role : 'all');
+  const [activeTab, setActiveTab] = useState<OSTab>(tab === 'maintenance' || tab === 'documents' || tab === 'ledger' ? tab : 'overview');
+  const [requestedListing, setRequestedListing] = useState(params.get('listing'));
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -93,12 +95,6 @@ export function Relok8OSPage({
     isAuthenticated && propertiesV2?.getWorkspaceOverview ? { role: roleFilter } : 'skip',
   );
   const overview = overviewQuery.data;
-  const myListingsQuery = useOptionalConvexQuery<any[]>(
-    api.leases?.mine,
-    isAuthenticated && api.leases?.mine ? {} : 'skip',
-  );
-  const myListings = Array.isArray(myListingsQuery.data) ? myListingsQuery.data : [];
-
   const launchPricingQuery = useOptionalConvexQuery<{
     tenantReservationConfirmationPLN: number;
     landlordActiveTenancyMonthlyPLN: number;
@@ -120,8 +116,10 @@ export function Relok8OSPage({
   const items = useMemo(() => (Array.isArray(overview) ? overview : []), [overview]);
   const selectedItem = useMemo(() => {
     if (!items.length) return null;
-    return items.find((item) => String(item.property._id) === selectedPropertyId) ?? items[0];
-  }, [items, selectedPropertyId]);
+    if (selectedPropertyId) return items.find(item => String(item.property._id) === selectedPropertyId) ?? null;
+    if (requestedListing) return items.find(item => item.property.legacyLeaseId === requestedListing) ?? null;
+    return items[0];
+  }, [items, selectedPropertyId, requestedListing]);
 
   const buildings = useMemo(
     () =>
@@ -297,7 +295,7 @@ export function Relok8OSPage({
         'Trwała tożsamość Property DNA, rekordy najmu z kontrolą dostępu, operacje serwisowe, prywatny sejf dokumentów oraz księga Relok8 Pay.',
       )}
       headerActions={
-        isAuthenticated ? (
+        isAuthenticated && roleFilter !== 'tenant' ? (
           <Button
             variant="primary"
             size="md"
@@ -317,7 +315,7 @@ export function Relok8OSPage({
             </StatusMessage>
           )}
 
-          {showCreateProperty && isAuthenticated && (
+          {showCreateProperty && isAuthenticated && roleFilter !== 'tenant' && (
             <Surface as="section" tone="primary" padding="md" className="space-y-4">
               <form onSubmit={handleCreateProperty} className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -427,54 +425,6 @@ export function Relok8OSPage({
       }
     >
       <RentalLifecycleRail locale={locale} activeStage="operate" />
-      {isAuthenticated && (
-        <Surface padding="md" className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-[var(--color-text)]">
-                {say('Your marketplace listings', 'Twoje ogłoszenia na marketplace')}
-              </h2>
-              <p className="text-sm text-[var(--color-text-muted)]">
-                {say('Listings you published are available here, with management in My Place.', 'Opublikowane przez Ciebie ogłoszenia są dostępne tutaj, a zarządzanie nimi w Moim Miejscu.')}
-              </p>
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>
-              {say('Open My Place', 'Otwórz Moje Miejsce')}
-            </Button>
-          </div>
-          {myListingsQuery.error ? (
-            <StatusMessage tone="error">{myListingsQuery.error.message}</StatusMessage>
-          ) : myListingsQuery.data === undefined ? (
-            <LoadingState label={say('Loading your listings…', 'Ładowanie ogłoszeń…')} />
-          ) : myListings.length === 0 ? (
-            <EmptyState
-              compact
-              title={say('No marketplace listings yet', 'Nie masz jeszcze ogłoszeń')}
-              description={say('Listings you publish from the marketplace will appear here.', 'Ogłoszenia opublikowane na marketplace pojawią się tutaj.')}
-              action={
-                <Button variant="secondary" size="sm" onClick={() => navigateTo((pl ? '/pl' : '') + '/list')}>
-                  {say('Create a listing', 'Dodaj ogłoszenie')}
-                </Button>
-              }
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {myListings.map((listing: any) => (
-                <article key={String(listing.id)} className="rounded-xl border border-[var(--color-border)] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-sm text-[var(--color-text)] truncate">{listing.title}</h3>
-                    <p className="text-xs text-[var(--color-text-muted)]">{[listing.district, listing.city].filter(Boolean).join(', ')}</p>
-                    <p className="text-xs text-[var(--color-text-muted)]">{listing.status || 'AVAILABLE'}</p>
-                  </div>
-                  <Button variant="secondary" size="sm" onClick={() => navigateTo((pl ? '/pl' : '') + '/place', { listing: String(listing.id) })}>
-                    {say('Manage listing', 'Zarządzaj ogłoszeniem')}
-                  </Button>
-                </article>
-              ))}
-            </div>
-          )}
-        </Surface>
-      )}
       {!isAuthLoading && !isAuthenticated ? (
         <Surface padding="lg">
           <EmptyState
@@ -493,22 +443,8 @@ export function Relok8OSPage({
         </Surface>
       ) : overviewQuery.isMissingFunction ? (
         <div className="space-y-5">
-          <StatusMessage
-            tone="warning"
-            title={say('Property DNA V2 backend sync pending', 'Oczekiwana synchronizacja backendu Property DNA V2')}
-          >
-            {say(
-              'Your existing Convex database is connected. Deploy the new schema and Property DNA functions (`npx convex deploy`) to enable Relok8 OS V2 maintenance, documents, and ledger modules; existing place workflows remain active below.',
-              'Twoja istniejąca baza Convex jest połączona. Wdróż nowy schemat i funkcje Property DNA (`npx convex deploy`), aby odblokować moduły V2; dotychczasowe procesy najmu działają poniżej.',
-            )}
-          </StatusMessage>
-          <PlaceErrorBoundary pl={pl}>
-            <TakeoverProgress
-              workspace={roleFilter === 'landlord' ? 'landlord' : 'tenant'}
-              locale={locale}
-              onRequireLogin={onRequireLogin}
-            />
-          </PlaceErrorBoundary>
+          <StatusMessage tone="warning">{say('Property records are temporarily unavailable.', 'Dane lokalu są chwilowo niedostępne.')}</StatusMessage>
+          <Button onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>{say('My Place', 'Moje miejsce')}</Button>
         </div>
       ) : overviewQuery.error ? (
         <StatusMessage tone="error">{overviewQuery.error.message}</StatusMessage>
@@ -525,7 +461,7 @@ export function Relok8OSPage({
               variant="segmented"
               items={roleTabs}
               value={roleFilter}
-              onChange={setRoleFilter}
+              onChange={next => {setSelectedPropertyId(null); setRequestedListing(null); setRoleFilter(next);}}
               idPrefix="os-role"
             />
 
@@ -559,7 +495,10 @@ export function Relok8OSPage({
             </div>
           </div>
 
-          {items.length === 0 ? (
+          {requestedListing && !selectedItem && <StatusMessage tone="warning">{say('This property is not available for your account.', 'Ten lokal jest niedostępny dla tego konta.')}</StatusMessage>}
+          {items.length === 0 && roleFilter === 'tenant' ? (
+            <Button onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>{say('Go to My Place', 'Przejdź do Mojego miejsca')}</Button>
+          ) : items.length === 0 ? (
             <Surface padding="lg">
               <EmptyState
                 icon={<Building2 className="h-8 w-8 text-[var(--color-primary)]" />}
@@ -657,7 +596,7 @@ export function Relok8OSPage({
                         </p>
                       </div>
 
-                      {selectedItem.listings?.[0]?.legacyLeaseId && (
+                      {selectedItem.listings?.[0]?.legacyLeaseId && selectedItem.listings[0].status === 'published' && (
                         <Button
                           variant="secondary"
                           size="sm"
@@ -748,21 +687,6 @@ export function Relok8OSPage({
                       />
                     </Surface>
 
-                    <PlaceErrorBoundary pl={pl}>
-                      <TakeoverProgress
-                        workspace={
-                          roleFilter === 'landlord'
-                            ? 'landlord'
-                            : roleFilter === 'tenant'
-                              ? 'tenant'
-                              : isSelectedManager
-                                ? 'landlord'
-                                : 'tenant'
-                        }
-                        locale={locale}
-                        onRequireLogin={onRequireLogin}
-                      />
-                    </PlaceErrorBoundary>
                   </TabPanel>
 
                   <TabPanel

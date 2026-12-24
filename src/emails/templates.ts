@@ -244,7 +244,7 @@ function contentFor(kind: EmailTemplateKind, locale: EmailLocale, data: EmailTem
         title: pick(locale, 'Finish connecting your landlord', 'Dokończ łączenie z wynajmującym'),
         intro: `${hello} ${pick(locale, `You published ${d.listingTitle} without the landlord’s email because it was not available yet.`, `Ogłoszenie ${d.listingTitle} zostało opublikowane bez adresu e-mail wynajmującego, ponieważ nie był jeszcze dostępny.`)}`,
         paragraphs: [
-          pick(locale, 'Add the email in My Place as soon as you receive it. Relok8 will then send a secure invitation so the landlord can confirm advertising permission and review takeover requests.', 'Dodaj adres e-mail w Moim miejscu, gdy tylko go otrzymasz. Relok8 wyśle bezpieczne zaproszenie, aby wynajmujący mógł potwierdzić zgodę na ogłoszenie i rozpatrywać wnioski o cesję.'),
+          pick(locale, 'Add the email in My Place as soon as you receive it. Relok8 will then send a secure invitation so the landlord can confirm advertising permission and review takeover requests.', 'Dodaj adres e-mail w Wiadomościach, gdy tylko go otrzymasz. Relok8 wyśle bezpieczne zaproszenie, aby wynajmujący mógł potwierdzić zgodę na ogłoszenie i rozpatrywać wnioski o cesję.'),
         ],
         ctaLabel: pick(locale, 'Add landlord email', 'Dodaj e-mail wynajmującego'),
         ctaUrl: safeUrl(data.ctaUrl, APP_ORIGIN + (locale === 'pl' ? '/pl/place' : '/place')),
@@ -295,7 +295,7 @@ function contentFor(kind: EmailTemplateKind, locale: EmailLocale, data: EmailTem
         title: pick(locale, 'You can move to the next steps', 'Możecie przejść do kolejnych kroków'),
         intro: `${hello} ${pick(locale, `The takeover request for ${d.listingTitle} has been approved by the landlord participant.`, `Wniosek o cesję dla ${d.listingTitle} został zatwierdzony przez uczestniczącego wynajmującego.`)}`,
         paragraphs: d.decisionNote ? [d.decisionNote] : undefined,
-        ctaLabel: pick(locale, 'Open handover workspace', 'Otwórz proces przekazania'),
+        ctaLabel: pick(locale, 'Open conversation', 'Otwórz rozmowę'),
         ctaUrl,
         details: [
           [pick(locale, 'Status', 'Status'), pick(locale, 'Approved', 'Zatwierdzony')],

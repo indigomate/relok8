@@ -172,6 +172,14 @@ describe("new housing journeys", () => {
     expect(
       (await a.query(api.workflow.activity, {}))[0].applications[0].status,
     ).toBe("completed");
+    expect(await owner.query(api.leases.myHome, {})).toBeNull();
+    expect(await a.query(api.leases.myHome, {})).toMatchObject({id, owner: false, status: 'TRANSFERRED', workspaceAvailable:true});
+    await expect(a.mutation(api.leases.create, listing)).rejects.toThrow(/already have a home/);
+    const [transferred] = await a.query((api as any).propertiesV2.getWorkspaceOverview, {role:'tenant'});
+    expect(transferred.property.legacyLeaseId).toBe(id);
+    await expect(owner.mutation(api.leases.deleteLease, {id})).rejects.toThrow('transferred');
+    await expect(owner.mutation(api.domain.write,{operation:'updatePlace',input:{placeId:id,updates:{title:'Changed'}}})).rejects.toThrow('read-only');
+    expect((await a.query(api.leases.myHome,{}))?.id).toBe(id);
     expect(await t.query(api.leases.get, {})).toEqual([]);
     const mappings = await t.run((ctx) => ctx.db.query('legacyEntityMappings').collect());
     const properties = await t.run((ctx) => ctx.db.query('properties').collect());
@@ -369,7 +377,7 @@ describe("privacy and preservation", () => {
     });
   });
   test("optional floor is left unknown instead of inventing a floor", async () => {
-    const { owner } = await setup();
+    const { a: owner } = await setup();
     const { floor, ...withoutFloor } = listing;
     const id = await owner.mutation(api.leases.create, withoutFloor);
     expect(
@@ -379,3 +387,57 @@ describe("privacy and preservation", () => {
 });
 
 test('request creates a shared conversation',async()=>{const {owner,a,id}=await setup();await apply(a,id);const threads=await owner.query(api.domain.read,{operation:'threads',input:{}});expect(threads).toHaveLength(1);const messages=await owner.query(api.domain.read,{operation:'messages',input:{threadId:threads[0].id}});expect(messages[0].body).toContain('viewing');});
+
+describe('One tenant home and conversation-only requests', () => {
+  test('concurrent creates have a single winner, including paused listings', async () => {
+    const t = convexTest(schema, modules);
+    const client = t.withIdentity(ident('tenant'));
+    const attempts = await Promise.allSettled([1,2].map(() => client.mutation(api.leases.create, listing)));
+    expect(attempts.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+    const home = await client.query(api.leases.myHome, {});
+    expect(home?.owner).toBe(true);
+    await client.mutation(api.workflow.publication,{listingId:home!.id,published:false});
+    await expect(client.mutation(api.leases.create,listing)).rejects.toThrow(/already have a home/);
+    expect((await client.query(api.leases.myHome,{}))?.status).toBe('PAUSED');
+    expect((await client.mutation(api.leases.deleteLease, {id:home!.id})).success).toBe(true);
+    expect(await client.query(api.leases.myHome,{})).toBeNull();
+    expect(await client.mutation(api.leases.create,listing)).not.toBe(home!.id);
+  });
+  test('a listing without a linked landlord has no shared workspace', async () => {
+    const { owner } = await setup(false);
+    expect(await owner.query(api.leases.myHome,{})).toMatchObject({owner:true,landlordConnected:false,workspaceAvailable:false});
+  });
+  test('a second home cannot be assigned by handover over a current home', async () => {
+    const {a,owner,landlord,id}=await setup();
+    const previous = await a.mutation(api.leases.create,{...listing,title:'Existing home'});
+    const applicationId=await apply(a,id);
+    await landlord.mutation(api.workflow.decide,{applicationId,decision:'approved',reason:''});
+    for (const step of ['documents','deposit','keys'] as const) {
+      for (const user of [owner,landlord,a]) {
+        if(step==='keys' && user===a) continue;
+        await user.mutation(api.workflow.confirm,{applicationId,step,confirmed:true});
+      }
+    }
+    await expect(a.mutation(api.workflow.confirm,{applicationId,step:'keys',confirmed:true})).rejects.toThrow('already has a home');
+    expect((await a.query(api.leases.myHome,{}))?.id).toBe(previous);
+    expect((await owner.query(api.leases.myHome,{}))?.status).toBe('APPROVED');
+  });
+  test('applying and managing properties never populate a tenant home', async () => {
+    const { t,owner,landlord,a,b,id } = await setup();
+    const requestId = await apply(a,id);
+    await apply(b,id);
+    await expect(t.query(api.leases.myHome,{})).rejects.toThrow();
+    for(const user of [a,b,landlord]) expect(await user.query(api.leases.myHome,{})).toBeNull();
+    expect(await owner.query(api.leases.myHome,{})).toMatchObject({id,workspaceAvailable:true});
+    const args = {workspace:'messages' as const};
+    const [mine] = await a.query(api.workflow.activity,args);
+    expect(mine.applications).toHaveLength(1);
+    expect(mine.applications[0].threadId).toBe(id+':a');
+    expect((await landlord.query(api.workflow.activity,args))[0].applications).toHaveLength(2);
+    expect((await landlord.query(api.workflow.activity,{workspace:'properties'}))[0].applications).toHaveLength(0);
+    expect((await owner.query(api.workflow.activity,args))[0].landlordPhone).toBeUndefined();
+    const alerts = await t.run(ctx => ctx.db.query('domainRecords').filter(q=>q.eq(q.field('kind'),'notification')).collect());
+    expect(alerts.some(n => n.ownerId==='owner' && n.data.conversation==='/messages?thread='+encodeURIComponent(id+':a'))).toBe(true);
+    expect(alerts.some(n => n.ownerId==='landlord' && n.data.conversation==='/messages?place='+encodeURIComponent(id)+'&request='+encodeURIComponent(requestId))).toBe(true);
+  });
+});

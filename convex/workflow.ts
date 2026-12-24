@@ -1,3 +1,4 @@
+import { tenantHome } from './lib/tenantHome';
 import { validLeaseDates, leaseHasEnded } from '../src/utils/leaseTiming';
 import { query, mutation, action, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
@@ -74,11 +75,19 @@ async function event(ctx: any, placeId: string, uid: string, action: string) {
     data: { action, at: Date.now(), actor: uid },
   });
 }
+// Only the tenant and applicant share the enquiry. The landlord reviews the
+// formal request in their own property conversation, never the enquiry history.
+function conversationPath(place: string, applicant: string, landlord: boolean, requestId: string) {
+  return landlord ? '/messages?place=' + encodeURIComponent(place) + '&request=' + encodeURIComponent(requestId)
+    : '/messages?thread=' + encodeURIComponent(place + ':' + applicant);
+}
+
 async function notify(
   ctx: any,
   recipient: string | undefined,
   placeId: string,
   body: string,
+  conversation?: string,
 ) {
   if (!recipient) return;
   const id = crypto.randomUUID();
@@ -92,6 +101,7 @@ async function notify(
       userId: recipient,
       placeId,
       body,
+      ...(conversation ? { conversation } : {}),
       type: "system",
       createdAt: Date.now(),
     },
@@ -107,16 +117,16 @@ export const workspaceAccess = query({
 });
 
 export const activity = query({
-  args: { workspace: v.optional(v.union(v.literal('landlord'), v.literal('tenant'))) },
+  args: { workspace: v.optional(v.union(v.literal('landlord'), v.literal('tenant'), v.literal('messages'), v.literal('properties'))) },
   handler: async (ctx, args) => {
     const u = await requireIdentity(ctx);
     const landlordLeases = args.workspace === 'tenant'
       ? []
       : await ctx.db.query('leases').withIndex('by_landlord_user', (q) => q.eq('landlordUserId', u.subject)).collect();
-    const ownedLeases = args.workspace === 'landlord'
+    const ownedLeases = (args.workspace === 'landlord' || args.workspace === 'properties')
       ? []
       : await ctx.db.query('leases').withIndex('by_owner', (q) => q.eq('ownerId', u.subject)).collect();
-    const myApps = args.workspace === 'landlord'
+    const myApps = (args.workspace === 'landlord' || args.workspace === 'properties')
       ? []
       : await ctx.db.query('domainRecords').withIndex('by_owner', (q) => q.eq('kind', 'application').eq('ownerId', u.subject)).collect();
 
@@ -131,7 +141,7 @@ export const activity = query({
       if (found) leaseById.set(String(found._id), found);
     }
     const relevantLeases = [...leaseById.values()].filter((l) => (
-      args.workspace === 'landlord'
+      (args.workspace === 'landlord' || args.workspace === 'properties')
         ? isLandlord(l, u)
         : l.ownerId === u.subject ||
           (args.workspace !== 'tenant' && isLandlord(l, u)) ||
@@ -142,8 +152,8 @@ export const activity = query({
       const owner = l.ownerId === u.subject;
       const landlord = isLandlord(l, u);
       const [appsForLease, invitesForLease] = await Promise.all([
-        placeRecords(ctx, 'application', l._id),
-        owner ? placeRecords(ctx, 'invitation', l._id) : Promise.resolve([]),
+        args.workspace === 'properties' ? Promise.resolve([]) : placeRecords(ctx, 'application', l._id),
+        owner && args.workspace !== 'messages' ? placeRecords(ctx, 'invitation', l._id) : Promise.resolve([]),
       ]);
       const visibleApps = appsForLease.filter((r: any) => owner || landlord || r.ownerId === u.subject);
       const latestInvitation = invitesForLease
@@ -169,15 +179,15 @@ export const activity = query({
       leaseEndDate: l.leaseEndDate,
       title: l.title,
       city: l.city,
-      address: landlord ? l.address : undefined,
+      address: landlord && args.workspace !== 'messages' ? l.address : undefined,
       tenantDisplayName: landlord ? names.get(l.ownerId || "") || l.currentTenant?.name : undefined,
       rentPLN: landlord ? l.monthlyRent : undefined,
       status: l.status,
       permission: (l.placeState as any)?.advertisingPermission === true,
       owner,
       landlord,
-      landlordPhone: owner ? l.landlordContactPhone : undefined,
-      landlordEmail: owner ? l.landlordContactEmail : undefined,
+      landlordPhone: owner && args.workspace !== 'messages' ? l.landlordContactPhone : undefined,
+      landlordEmail: owner && args.workspace !== 'messages' ? l.landlordContactEmail : undefined,
       landlordConnected: !!l.landlordUserId,
       landlordEmailPending: owner && !l.landlordUserId && !l.landlordContactEmail,
       landlordInvitationStatus: owner ? latestInvitation?.data?.status : undefined,
@@ -218,12 +228,19 @@ export const request = mutation({
         ["requested", "approved", "completed"].includes(r.data.status) &&
         !expired(r),
     );
-    if (existing) return existing._id;
     const threadId = l._id + ':' + u.subject;
     const thread = await ctx.db.query('domainRecords').withIndex('by_key', q => q.eq('kind','thread').eq('key',threadId)).unique();
+    if (existing) {
+      if (thread?.data.hiddenFor?.[u.subject]) {
+        const hiddenFor = { ...thread.data.hiddenFor };
+        delete hiddenFor[u.subject];
+        await ctx.db.patch(thread._id, { data: { ...thread.data, hiddenFor } });
+      }
+      return existing._id;
+    }
     const now = Date.now();
     if(!thread) await ctx.db.insert('domainRecords',{kind:'thread',key:threadId,ownerId:u.subject,placeId:l._id,data:{id:threadId,placeId:l._id,prospectId:u.subject,prospectName:u.name||'Name unavailable',status:'open',handledBy:'tenant',lastMessageAt:now,unreadFor:[l.ownerId].filter(Boolean)}});
-    if(thread) await ctx.db.patch(thread._id, {data:{...thread.data,lastMessageAt:now,unreadFor:[l.ownerId].filter(Boolean)}});
+    if(thread) await ctx.db.patch(thread._id, {data:{...thread.data,hiddenFor:{},lastMessageAt:now,unreadFor:[l.ownerId].filter(Boolean)}});
     const messageId=crypto.randomUUID();
     await ctx.db.insert('domainRecords',{kind:'message',key:messageId,ownerId:u.subject,placeId:l._id,data:{id:messageId,threadId,authorId:u.subject,authorType:'prospect',body:a.message.trim(),createdAt:now}});
     const applicationKey = crypto.randomUUID();
@@ -256,13 +273,15 @@ export const request = mutation({
       ctx,
       l.ownerId,
       l._id,
-      "A takeover request is ready in My Place.",
+      "A takeover request is ready in Messages.",
+      conversationPath(l._id, u.subject, false, id),
     );
     await notify(
       ctx,
       l.landlordUserId,
       l._id,
-      "Review a takeover request in My Place.",
+      "Review a takeover request in Messages.",
+      conversationPath(l._id, u.subject, true, id),
     );
     const locale = emailLocale(a.locale);
     const recipients = await workflowContacts(ctx, l, null, locale);
@@ -282,7 +301,7 @@ export const request = mutation({
           listingTitle: l.title,
           city: l.city,
           expiryDate: emailDate(now + 7 * 86400000, contact.locale),
-          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${role === 'landlord' ? '/approvals' : '/place'}`,
+          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${conversationPath(l._id, u.subject, role === 'landlord', id)}`,
         },
         relatedId: String(id),
       });
@@ -360,7 +379,8 @@ export const decide = mutation({
             ctx,
             other.ownerId,
             l._id,
-            "Another applicant was approved. See My Place.",
+            "Another applicant was approved. See Messages.",
+            conversationPath(l._id, other.ownerId, false, other._id),
           );
         }
     } else if (r.data.status === "approved") {
@@ -407,7 +427,8 @@ export const decide = mutation({
         ctx,
         who,
         l._id,
-        "Takeover request updated. See My Place for the decision and next steps.",
+        "Takeover request updated. See Messages for the decision and next steps.",
+        conversationPath(l._id, r.ownerId, who === l.landlordUserId, r._id),
       );
     const recipients = await workflowContacts(ctx, l, r, a.locale);
     const seen = new Set<string>();
@@ -425,7 +446,7 @@ export const decide = mutation({
           listingTitle: l.title,
           city: l.city,
           decisionNote: a.reason.trim(),
-          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${role === 'landlord' ? '/approvals' : '/place'}`,
+          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${conversationPath(l._id, r.ownerId, role === 'landlord', r._id)}`,
         },
         relatedId: String(r._id),
       });
@@ -509,6 +530,10 @@ export const confirm = mutation({
       },
     });
     if (completed) {
+      // The incoming tenant must finish their own handover first.
+      if (await tenantHome(ctx, r.ownerId)) {
+        throw new Error('The incoming tenant already has a home. They must finish their previous handover before this one can be completed.');
+      }
       await ctx.db.patch(l._id, {
         status: "TRANSFERRED",
         placeState: { ...l.placeState, status: "handed_over" },
@@ -541,7 +566,8 @@ export const confirm = mutation({
         l._id,
         completed
           ? "All participants reported handover complete."
-          : "A participant updated handover confirmations in My Place.",
+          : "A participant updated handover confirmations in Messages.",
+        conversationPath(l._id, r.ownerId, who === l.landlordUserId, r._id),
       );
     const recipients = await workflowContacts(ctx, l, r, a.locale);
     const seen = new Set<string>();
@@ -566,7 +592,7 @@ export const confirm = mutation({
           listingTitle: l.title,
           city: l.city,
           stepLabel,
-          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${recipientRole === 'landlord' ? '/landlord' : '/place'}`,
+          ctaUrl: `${APP_ORIGIN}${contact.locale === 'pl' ? '/pl' : ''}${conversationPath(l._id, r.ownerId, recipientRole === 'landlord', r._id)}`,
         },
         relatedId: String(r._id),
       });

@@ -22,7 +22,6 @@ export type RouteType =
   | 'list'
   | 'saved'
   | 'messages'
-  | 'dashboard'
   | 'account'
   | 'place'
   | 'approvals'
@@ -215,18 +214,18 @@ export function parseRoute(
     return { type: 'leave-your-lease', locale, path: pathname, searchParams };
   }
 
-  // Landlord Dashboard
+  // Preserve old bookmarks.
   if (first === 'dashboard' || first === 'landlord' || first === 'landlord-dashboard') {
-    return { type: 'dashboard', locale, path: pathname, searchParams };
+    return { type: 'place', locale, path: pathname, searchParams };
   }
 
   // User Account
-  if (first === 'account' || first === 'my-account' || first === 'profile' || first === 'my-listings') {
+  if (first === 'account' || first === 'my-account' || first === 'profile') {
     return { type: 'account', locale, path: pathname, searchParams };
   }
 
   // Tenant / Landlord Place Page
-  if (first === 'place' || first === 'my-place') {
+  if (first === 'place' || first === 'my-place' || first === 'my-listings') {
     return { type: 'place', locale, path: pathname, searchParams };
   }
 
@@ -235,7 +234,7 @@ export function parseRoute(
   }
 
   // Messages Inbox
-  if (first === 'messages' || first === 'inbox') {
+  if (first === 'messages' || first === 'inbox' || first === 'my-applications') {
     return { type: 'messages', locale, path: pathname, searchParams };
   }
 

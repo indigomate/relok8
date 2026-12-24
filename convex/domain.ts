@@ -58,7 +58,7 @@ function withoutVisibility(data: any) {
 function toPlace(lease: any, identity: any) {
   const state = lease.placeState || {};
   const participant = owns(lease, identity) || landlord(lease, identity);
-  return { ...(participant ? state : {}), id: lease._id, occupancyStatus: lease.occupancyStatus, leaseEndDate: lease.leaseEndDate, tenantId: participant ? lease.ownerId || '' : '', landlordId: participant ? lease.landlordUserId || '' : '', tenantName: lease.currentTenant?.name || '', landlordName: lease.landlordName || '', title: lease.title, city: lease.city, district: lease.district || '', address: lease.address, rentPLN: lease.monthlyRent, czynszPLN: lease.czynszAdmin || 0, depositPLN: lease.deposit, availableFrom: lease.moveInDate, roomType: lease.roomType, flatmates: lease.flatmatesCount || 0, furnished: !!lease.isFurnished, billsIncluded: !!lease.billsIncluded, billsMode: lease.billsMode, fixedBillsPLN: lease.fixedBillsPLN, meldunekOk: !!lease.meldunekAllowed, commuteNote: normalizeSchoolDistance(lease.distanceToCampus), nearInstitutions: lease.universitiesNearby || [], photos: lease.images || [], rules: lease.description || '', status: state.status || 'available_for_takeover' };
+  return { ...(participant ? state : {}), id: lease._id, publicationStatus: lease.status, occupancyStatus: lease.occupancyStatus, leaseEndDate: lease.leaseEndDate, tenantId: participant ? lease.ownerId || '' : '', landlordId: participant ? lease.landlordUserId || '' : '', tenantName: lease.currentTenant?.name || '', landlordName: lease.landlordName || '', title: lease.title, city: lease.city, district: lease.district || '', address: lease.address, rentPLN: lease.monthlyRent, czynszPLN: lease.czynszAdmin || 0, depositPLN: lease.deposit, availableFrom: lease.moveInDate, roomType: lease.roomType, flatmates: lease.flatmatesCount || 0, furnished: !!lease.isFurnished, billsIncluded: !!lease.billsIncluded, billsMode: lease.billsMode, fixedBillsPLN: lease.fixedBillsPLN, meldunekOk: !!lease.meldunekAllowed, commuteNote: normalizeSchoolDistance(lease.distanceToCampus), nearInstitutions: lease.universitiesNearby || [], photos: lease.images || [], rules: lease.description || '', status: state.status || 'available_for_takeover' };
 }
 
 async function messagesWithAuthorNames(ctx: any, messages: any[], lease: any, prospectName?: string) {
@@ -303,7 +303,11 @@ export const write = mutation({
       if (!prospectName) throw new ConvexError('Add your first and last name in Account settings before sending an inquiry. This lets the other person know who they are speaking with.');
       const key = `${lease._id}:${uid}`;
       const existing = await record(ctx, 'thread', key);
-      if (existing) return existing.data;
+      if (existing) {
+        const data = withVisibility(existing.data, uid, false, now);
+        if (hiddenFor(existing.data, uid)) await ctx.db.patch(existing._id, { data });
+        return withoutVisibility(data);
+      }
       return put(ctx, 'thread', key, uid, { id: key, placeId: lease._id, prospectId: uid, prospectName, status: 'open', handledBy: 'tenant', lastMessageAt: now, unreadFor: [], readAtByUser: { [uid]: now } }, lease._id);
     }
     if (operation === 'sendMessage' || operation === 'takeover' || operation === 'markThreadRead') {
@@ -424,6 +428,9 @@ export const write = mutation({
       throw new Error('Use the verified invitation acceptance service');
     }
     const lease = await leaseFor(ctx, text(input.placeId, 100));
+    if (lease.status === 'TRANSFERRED' && operation !== 'shareAnnouncement') {
+      throw new Error('This handover is complete. The original listing is read-only.');
+    }
     if (operation === 'invitation') {
       if (input.role !== 'landlord') throw new Error('Ownership transfers require the takeover workflow');
       allow(lease, identity, 'tenant');
@@ -511,6 +518,7 @@ export const write = mutation({
 });
 
 export async function removeLease(ctx: any, lease: any) {
+  if (lease.status === 'TRANSFERRED') throw new Error('A transferred home cannot be deleted by its former tenant.');
   await archivePropertyForDeletedLease(ctx, lease._id, lease.ownerId);
   await ctx.db.delete(lease._id);
   const placeRecordKinds = ['thread', 'room-thread', 'message', 'application', 'invitation', 'workflow-event', 'notification', 'report'];

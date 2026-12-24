@@ -99,8 +99,8 @@ export function ReportListing({
                 : "Reference: "}
               {receipt}.{" "}
               {pl
-                ? "Status sprawdzisz w My Place."
-                : "Track its status in My Place."}{" "}
+                ? "Status sprawdzisz na swoim koncie."
+                : "Track its status in your account."}{" "}
               <a
                 href={
                   "mailto:info@relok8.online?subject=" +

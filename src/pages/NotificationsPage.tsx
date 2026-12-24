@@ -1,3 +1,4 @@
+import { navigateTo } from '../utils/router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -469,7 +470,14 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                             {locale === 'pl' ? 'Oznacz' : 'Read'}
                           </Button>
                         )}
-                        {n.placeId && onOpenListing && (
+                        {n.conversation?.startsWith('/messages?') ? (
+                          <Button variant="tertiary" size="md" onClick={() => {
+                            void handleMarkAsRead(n.id);
+                            navigateTo((locale === 'pl' ? '/pl' : '') + n.conversation);
+                          }}>
+                            {locale === 'pl' ? 'Otwórz rozmowę' : 'Open conversation'}
+                          </Button>
+                        ) : n.placeId && onOpenListing && (
                           <Button variant="tertiary" size="md" onClick={() => onOpenListing(n.placeId!)}>
                             {locale === 'pl' ? 'Zobacz pokój' : 'View room'}
                           </Button>

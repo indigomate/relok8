@@ -1,7 +1,9 @@
-import { useConvexAuth } from 'convex/react';
+import { api } from '../../convex/_generated/api';
+import { ConversationApplications, requestsForConversation } from '../components/ConversationApplications';
+import { useQuery, useConvexAuth } from 'convex/react';
 import { billsLabel } from '../utils/listingFlow';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from 'react';
-import { ArrowLeft, Send, Clock, CheckCircle2, Lock, MessageSquare, Globe, Shield, ExternalLink, MapPin, Search, ChevronUp, ChevronDown, House, Pin, Trash2 } from 'lucide-react';
+import { ArrowLeft, Send, Clock, Lock, MessageSquare, Globe, Shield, ExternalLink, MapPin, Search, ChevronUp, ChevronDown, House, Pin, Trash2 } from 'lucide-react';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { Thread, Message, Place, Relok8User } from '../types/relok8';
 import {
@@ -25,13 +27,13 @@ import { useLiveTranslations } from '../hooks/useLiveTranslations';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { SwipeToDelete } from '../components/SwipeToDelete';
 import { UndoAction, UndoToast } from '../components/UndoToast';
-import { navigateTo } from '../utils/router';
 
 interface MessagesPageProps {
   onBack: () => void;
   locale?: SupportedLocale;
   currentUser?: { name: string; email: string; avatar?: string } | null;
   onOpenListing?: (id: string) => void;
+  initialRequestId?: string;
   initialThreadId?: string;
   initialPlaceId?: string;
 }
@@ -66,12 +68,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   locale = 'en',
   currentUser,
   onOpenListing,
+  initialRequestId,
   initialThreadId,
   initialPlaceId,
 }) => {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const [inboxError, setInboxError] = useState('');
   const [devUser, setDevUser] = useState<Relok8User | null>(null);
+  const activity = useQuery(api.workflow.activity, isAuthenticated ? { workspace: 'messages' } : 'skip');
+  const byPlace = useMemo(() => new Map(activity?.map(p => [String(p.id), p])), [activity]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [places, setPlaces] = useState<Place[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(initialThreadId || null);
@@ -152,8 +157,41 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   }, [initialThreadId, initialPlaceId]);
 
   const activeThread = threads.find(t => t.id === activeThreadId);
-  const activePlace = places.find(p => p.id === (activeTab === 'place_room' ? roomPlaceId : activeThread?.placeId));
   const privatePlaces = places.filter(p => devUser && p.tenantId && p.landlordId && p.tenantId !== p.landlordId && (p.tenantId === devUser.id || p.landlordId === devUser.id));
+  const activePlace = activeTab === 'place_room'
+    ? privatePlaces.find(p => p.id === roomPlaceId)
+    : places.find(p => p.id === activeThread?.placeId);
+  // Swiping away a chat is personal. It must not strand an active request.
+  const hiddenRequests = useMemo(() => {
+    const ids = new Set(threads.map(t => t.id));
+    const missing = new Map<string,string>();
+    if (devUser) for (const p of activity || []) {
+      if (p.landlord) continue;
+      for (const request of p.applications) {
+        const id = request.threadId || p.id + ':' + request.applicantId;
+        if (!ids.has(id)) {
+          missing.set(id, p.owner ? request.name + ' · ' + p.title : p.title);
+        }
+      }
+    }
+    return [...missing];
+  }, [threads, activity, devUser]);
+  const reopen = async (id: string) => {
+    try {
+      const thread = await restoreThread(id);
+      setThreads(current => [thread, ...current.filter(t => t.id !== id)]);
+      setActiveTab('prospects');
+      setActiveThreadId(thread.id);
+      setInputText('');
+      setMobilePane('chat');
+      setFilter('all');
+      clearUndo();
+    } catch {
+      setInboxError(locale === 'pl' ? 'Nie udało się przywrócić rozmowy.' : 'Could not restore the conversation.');
+    }
+  };
+  const chatMissing = !!devUser && (activeTab === 'place_room' ? !activePlace : !!activeThreadId && !activeThread);
+  const canRestore = activeTab === 'prospects' && !!activeThreadId && hiddenRequests.some(([id]) => id === activeThreadId);
   const translationItems = useMemo(() => activeTab === 'place_room' ? [] : [
     ...messages.map((message) => ({ key: `message:${message.id}`, text: message.body })),
     ...(activePlace?.title ? [{ key: `place:${activePlace.id}:title`, text: activePlace.title }] : []),
@@ -177,7 +215,11 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
         setDevUser(user);
         setPlaces(listings);
         setThreads(conversations);
-        setActiveThreadId(id => conversations.some(t => t.id === id) ? id : conversations[0]?.id || null);
+        if (activeTab === 'prospects' && !activeThreadId && !conversations.length && user) {
+          const room = listings.find(p => p.tenantId && p.landlordId && p.tenantId !== p.landlordId && (p.tenantId === user.id || p.landlordId === user.id));
+          if (room) { setRoomPlaceId(room.id); setActiveTab('place_room'); }
+        }
+        setActiveThreadId(id => id || conversations[0]?.id || null);
         const selected = activeTab === 'prospects' && activeThreadId
           ? conversations.find(t => t.id === activeThreadId)
           : undefined;
@@ -240,7 +282,13 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     if (message.authorType === 'system') return 'Relok8';
     return unavailableName;
   };
+  const peerName = (thread?: Thread) => thread && thread.prospectId === devUser?.id
+    ? places.find(p => p.id === thread.placeId)?.tenantName || unavailableName
+    : getProspectName(thread?.prospectId || '');
   const getThreadPreview = (thread: Thread): string => {
+    const request = requestsForConversation(byPlace.get(thread.placeId), thread.id)[0];
+    if (request?.status === 'requested') return locale === 'pl' ? 'Oczekuje na decyzję' : 'Awaiting landlord review';
+    if (request?.status === 'approved') return locale === 'pl' ? 'Ustal przekazanie' : 'Arrange handover';
     if (thread.status === 'needs_human') return locale === 'pl' ? 'Czeka na Twoją odpowiedź' : 'Waiting for your reply';
     if (thread.handledBy === 'onlo') return locale === 'pl' ? 'Onlo pomógł w rozmowie' : 'Onlo helped in this conversation';
     if (thread.status === 'reserved') return locale === 'pl' ? 'Następca wybrany' : 'Replacement selected';
@@ -305,7 +353,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
         if (filter === 'onlo' && thread.handledBy !== 'onlo') return false;
         if (!query) return true;
         const place = places.find((item) => item.id === thread.placeId);
-        const prospectName = thread.prospectName?.trim() || unavailableName;
+        const prospectName = (thread.prospectId === devUser?.id ? place?.tenantName : thread.prospectName?.trim()) || unavailableName;
         return `${prospectName} ${place?.title || ''} ${place?.address || ''}`.toLocaleLowerCase(locale === 'pl' ? 'pl-PL' : 'en-US').includes(query);
       })
       .sort((left, right) => right.lastMessageAt - left.lastMessageAt);
@@ -386,7 +434,6 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   };
 
   // Landlord: Approve as replacement
-  const handleApproveReplacement = () => { navigateTo((locale === 'pl' ? '/pl' : '') + '/landlord'); };
 
   // Day divider formatting
   const getDayDividerLabel = (timestamp: number): string => {
@@ -425,9 +472,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
               {locale === 'pl' ? 'Wiadomości' : 'Messages'}
             </h1>
             <div className="text-xs leading-4 text-slate-500 truncate">
-              {isTenant || isLandlord
-                ? 'Your home and rental conversations.'
-                : 'Your rental conversations.'}
+              {locale === 'pl' ? 'Rozmowy i wnioski o przejęcie najmu.' : 'Conversations and lease requests.'}
             </div>
           </div>
         </div>
@@ -476,7 +521,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     )}
                   </div>
                   <div className="text-[11px] leading-4 text-slate-500">
-                    {threads.length} {locale === 'pl' ? (threads.length === 1 ? 'rozmowa' : 'rozmowy') : (threads.length === 1 ? 'conversation' : 'conversations')}
+                    {threads.length + privatePlaces.length} {locale === 'pl' ? (threads.length + privatePlaces.length === 1 ? 'rozmowa' : 'rozmowy') : (threads.length + privatePlaces.length === 1 ? 'conversation' : 'conversations')}
                   </div>
                   <div className="text-[10px] leading-4 text-slate-400 sm:hidden">
                     {locale === 'pl' ? 'Przesuń w lewo, aby wyświetlić opcje.' : 'Swipe left for actions.'}
@@ -536,22 +581,28 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
             {/* Thread Rows */}
             <div id="mobile-thread-list" className={`${isThreadListExpanded ? 'block' : 'hidden'} md:block flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 overscroll-contain`}>
+              {!!hiddenRequests.length && !undoAction && <details className="px-4 py-2 text-sm">
+                <summary className="cursor-pointer py-3">{locale === 'pl' ? 'Ukryte rozmowy o przejęciu' : 'Hidden takeover chats'} ({hiddenRequests.length})</summary>
+                {hiddenRequests.map(([id,label]) => <button key={id} type="button" className="min-h-11 text-left text-indigo-700" onClick={() => reopen(id)}>
+                  {locale === 'pl' ? 'Przywróć' : 'Restore'} · {label}
+                </button>)}
+              </details>}
               {filter === 'all' && privatePlaces.filter(p => !threadSearch.trim() || (p.title + ' ' + p.address + ' My Home Chat Rozmowa domowa').toLowerCase().includes(threadSearch.trim().toLowerCase())).map(p => (
                 <button key={p.id} type="button" disabled={isSending || isHelperLoading} onClick={() => { setInputText(''); setComposerStatus(null); setIsComposerToolsExpanded(false); setShowDetails(false); setRoomPlaceId(p.id); setActiveTab('place_room'); setMobilePane('chat'); }} className={`w-full px-4 py-3 flex items-center gap-3 text-left border-l-[3px] ${activeTab === 'place_room' && roomPlaceId === p.id ? 'bg-indigo-100 border-indigo-600' : 'bg-indigo-50/80 border-indigo-300 hover:bg-indigo-100'}`}>
                   <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0"><House className="w-5 h-5" /></div>
-                  <div className="min-w-0 flex-1"><div className="font-semibold text-sm text-indigo-950 truncate">{locale === 'pl' ? 'Rozmowa domowa' : 'My Home Chat'}</div><div className="text-xs text-slate-600 truncate">{p.title}</div><div className="text-xs text-indigo-700">{locale === 'pl' ? 'Najemca i wynajmujący' : 'Tenant & landlord'}</div></div><Pin className="w-4 h-4 text-indigo-600 shrink-0" aria-label="Pinned" />
+                  <div className="min-w-0 flex-1"><div className="font-semibold text-sm text-indigo-950 truncate">{locale === 'pl' ? 'Rozmowa domowa' : 'My Home Chat'}</div><div className="text-xs text-slate-600 truncate">{p.title}</div><div className="text-xs text-indigo-700">{requestsForConversation(byPlace.get(p.id)).some(a => a.status === 'requested') ? (locale === 'pl' ? 'Wniosek do sprawdzenia' : 'Request to review') : (locale === 'pl' ? 'Najemca i wynajmujący' : 'Tenant & landlord')}</div></div><Pin className="w-4 h-4 text-indigo-600 shrink-0" aria-label="Pinned" />
                 </button>
               ))}
               {filteredThreads.length === 0 && (filter !== 'all' || privatePlaces.length === 0) ? (
                 <div className="p-8 text-center text-slate-400 space-y-2">
                   <MessageSquare className="w-8 h-8 mx-auto text-slate-300" />
-                  <div className="text-xs font-medium">No threads matching filter.</div>
+                  <div className="text-xs font-medium">{locale === 'pl' ? 'Brak pasujących rozmów.' : 'No matching conversations.'}</div>
                 </div>
               ) : (
                 filteredThreads.map((t) => {
                   const isSelected = t.id === activeThreadId && activeTab === 'prospects';
                   const place = places.find((p) => p.id === t.placeId);
-                  const prospectName = getProspectName(t.prospectId);
+                  const prospectName = peerName(t);
                   const preview = getThreadPreview(t);
                   const isUnread = t.unreadFor && devUser && t.unreadFor.includes(devUser.id);
                   const isNeedsHuman = t.status === 'needs_human';
@@ -676,7 +727,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                         {locale === 'pl' ? 'Rozmowa domowa' : 'My Home Chat'}
                       </div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        {activePlace?.address || 'Lublin'} · {locale === 'pl' ? 'Najemca i wynajmujący' : 'Tenant & landlord'}
+                        {activePlace?.address || ''} · {locale === 'pl' ? 'Najemca i wynajmujący' : 'Tenant & landlord'}
                       </div>
                     </div>
                   </>
@@ -685,17 +736,17 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     {/* Profile avatar and real name */}
                     <div
                       className={`w-10 h-10 rounded-full border flex items-center justify-center font-bold text-xs shrink-0 select-none ${getAvatarStyle(
-                        getProspectName(activeThread?.prospectId || '')
+                        peerName(activeThread)
                       )}`}
                     >
-                      {getInitials(getProspectName(activeThread?.prospectId || ''))}
+                      {getInitials(peerName(activeThread))}
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                        {getProspectName(activeThread?.prospectId || '')}
+                        {peerName(activeThread)}
                       </div>
                       <div className="text-[11px] text-slate-500 truncate">
-                        about <span className="font-medium text-slate-700">{activePlaceTitle || 'Place in Lublin'}</span>
+                        {locale === 'pl' ? 'dotyczy' : 'about'} <span className="font-medium text-slate-700">{activePlaceTitle || ''}</span>
                       </div>
                     </div>
                   </>
@@ -705,9 +756,22 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
               <div className="flex items-center gap-2 shrink-0">
                 {activePlace && <button type="button" onClick={() => setShowDetails(v => !v)} aria-expanded={showDetails} className="p-2 rounded-full hover:bg-slate-100 text-slate-600" aria-label="Property details"><MapPin className="w-5 h-5" /></button>}
                 {activeTab === 'place_room' && <Lock className="w-4 h-4 text-slate-500" />}
-                {isLandlord && activeTab === 'prospects' && activeThread && activeThread.status !== 'reserved' && <button type="button" onClick={handleApproveReplacement} aria-label="Review requests" className="p-2 rounded-full text-emerald-700"><CheckCircle2 className="w-5 h-5" /></button>}
               </div>
             </div>
+
+            {chatMissing && canRestore && activeThreadId && <button className="min-h-11 text-indigo-700" onClick={() => reopen(activeThreadId)}>{locale === 'pl' ? 'Przywróć rozmowę' : 'Restore conversation'}</button>}
+            {chatMissing && !canRestore && <p role="status" className="p-3 text-sm">{locale === 'pl' ? 'Rozmowa niedostępna. Wybierz inną rozmowę.' : 'Conversation unavailable. Choose another chat.'}</p>}
+            {activity && activePlace && (activeTab === 'place_room' ? isLandlord : !!activeThread) && (
+              <ConversationApplications
+                key={activeTab === 'place_room' ? activePlace.id : activeThreadId}
+                p={byPlace.get(activePlace.id)}
+                initialRequestId={initialPlaceId === activePlace.id ? initialRequestId : undefined}
+                place={activePlace}
+                threadId={activeTab === 'place_room' ? undefined : activeThread?.id}
+                prospect={activeThread?.prospectId === devUser?.id}
+                locale={locale}
+              />
+            )}
 
             {/* Messages Scroll Area (container-scoped, scroll-stabilized) */}
             <div

@@ -336,7 +336,6 @@ describe('Refactored domain views & shared components accessibility', () => {
         onClose: vi.fn(),
         listing: sampleListing,
         locale: 'en',
-        currentUser: { id: 'u1', name: 'Alex' },
       }),
     );
     expect(html).toContain('id="payment-status-title"');
@@ -347,13 +346,11 @@ describe('Refactored domain views & shared components accessibility', () => {
     const html = renderToStaticMarkup(
       createElement(MobileBottomNav, {
         currentPath: 'home',
-        savedCount: 1,
         locale: 'en',
-        onOpenLogin: vi.fn(),
       }),
     );
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain('text-[11px]');
+    expect(html).toContain('min-h-12');
   });
 
   test('AccountPage connects form labels explicitly with htmlFor', () => {

@@ -1,6 +1,7 @@
 import { leaseHasEnded, validLeaseDates } from '../src/utils/leaseTiming';
+import { tenantHome, requireEmptyHome, hasTenantWorkspace } from "./lib/tenantHome";
 import { consume, removeLease } from "./domain";
-import { requireIdentity, requireSelf, isLandlord, requireOwner, requireLandlord, requireAdmin, publicListing, validateListing, requireTrustedDisplayName } from "./lib/auth";
+import { requireIdentity, requireSelf, isLandlord, requireOwner, requireLandlord, requireAdmin, publicListing, validateListing, requireTrustedDisplayName, trustedDisplayName } from "./lib/auth";
 import { rememberEmailContact } from './lib/emailContacts';
 import { queueEmailDelivery } from './emails';
 import { query, mutation, internalMutation } from "./_generated/server";
@@ -122,6 +123,26 @@ export const releaseExpiredHolds = internalMutation({
 /**
  * Create a new lease takeover listing.
  */
+export const myHome = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    const home = await tenantHome(ctx, identity.subject);
+    if (!home) return null;
+    const { lease, owner } = home;
+    return {
+      id: lease._id, title: lease.title, city: lease.city, district: lease.district,
+      photo: lease.images?.[0], rentPLN: lease.monthlyRent, occupancyStatus: lease.occupancyStatus,
+      moveInDate: lease.moveInDate, leaseEndDate: lease.leaseEndDate, status: lease.status,
+      owner, landlordConnected: !!lease.landlordUserId,
+      workspaceAvailable: !!lease.landlordUserId && await hasTenantWorkspace(ctx, lease._id, identity.subject),
+      permission: lease.placeState?.advertisingPermission === true,
+      landlordEmail: owner ? lease.landlordContactEmail : undefined,
+      landlordPhone: owner ? lease.landlordContactPhone : undefined,
+    };
+  },
+});
+
 export const create = mutation({
   args: {
     title: v.string(),
@@ -187,11 +208,15 @@ export const create = mutation({
       const upload = await ctx.db.query('uploads').withIndex('by_url', q => q.eq('url', url)).unique();
       if (!upload || upload.ownerId !== identity.subject) throw new Error('Use your own uploaded photos');
     }
+    await requireEmptyHome(ctx, identity.subject);
+    const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).unique();
+    const tenantName = trustedDisplayName(profile?.fullName) || trustedDisplayName(identity.name) || 'Listing author';
     const contact = await rememberEmailContact(ctx, identity, args.locale);
     const { locale: _locale, distanceToCampus: _distanceToCampus, ...listingArgs } = args;
     const listingEmailKey = crypto.randomUUID();
     const leaseId = await ctx.db.insert("leases", {
       ...listingArgs,
+      currentTenant: { name: tenantName, status: 'Departing Tenant', avatar: profile?.avatarUrl || identity.pictureUrl || '' },
       ...(landlordContactEmail ? { landlordContactEmail } : {}),
       landlordEmailPending: !landlordContactEmail,
       ...(normalizedDistanceToCampus ? { distanceToCampus: normalizedDistanceToCampus } : {}),
@@ -591,6 +616,7 @@ export const assignOwner = mutation({ args: { leaseId: v.id('leases'), ownerId: 
   if (!/^user_[a-zA-Z0-9]+$/.test(args.ownerId)) throw new Error('Use a verified Clerk user ID');
   const lease = await ctx.db.get(args.leaseId);
   if (!lease || lease.ownerId) throw new Error('Only ownerless legacy listings can be assigned');
+  if (lease.status !== 'TRANSFERRED') await requireEmptyHome(ctx, args.ownerId);
   await ctx.db.patch(lease._id, { ownerId: args.ownerId });
   await syncLegacyLeaseToPropertyV2(ctx, lease._id, {
     actorId: args.ownerId,

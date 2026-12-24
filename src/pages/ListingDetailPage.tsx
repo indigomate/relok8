@@ -1,5 +1,5 @@
 import { AvailabilityBanner } from '../components/AvailabilityBanner';
-import { timingLabels, availabilityState } from '../utils/leaseTiming';
+import { timingLabels, availabilityState, canRequestTakeover } from '../utils/leaseTiming';
 import { billsLabel } from '../utils/listingFlow';
 import {ReportListing} from '../components/ReportListing';
 import {knownMonthlyCost} from '../utils/listingFlow';
@@ -10,7 +10,6 @@ import { ArrowLeft, Heart, Share2, MapPin, Check, ChevronLeft, ChevronRight, Che
 import { Listing, isExampleListing } from '../types';
 import { formatPLN, formatDate, SupportedLocale } from '../utils/formatters';
 import { ImageLightbox } from '../components/ImageLightbox';
-import { EarlyLockModal } from '../components/EarlyLockModal';
 import { AIProxyChatModal } from '../components/AIProxyChatModal';
 import { useConvex } from '../lib/convex/client';
 import { Button, Dialog, FormField, StatusMessage, Textarea } from '../components/ui';
@@ -52,7 +51,23 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
   const [copied, setCopied] = useState(false);
   const [isTakeoverFaqOpen, setIsTakeoverFaqOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-  const [isEarlyLockOpen, setIsEarlyLockOpen] = useState(false);
+  const [requestError, setRequestError] = useState('');
+  const openRequestConversation = async () => {
+    if (!currentUser) {
+      onRequireLogin?.(locale === 'pl' ? 'Zaloguj się, aby złożyć wniosek.' : 'Sign in to request landlord approval.');
+      return;
+    }
+    setInquiryPending(true);
+    setRequestError('');
+    try {
+      const thread = await createOrGetThread(listing.id);
+      navigateTo((locale === 'pl' ? '/pl' : '') + '/messages', {thread:thread.id});
+    } catch (error: any) {
+      setRequestError(typeof error?.data === 'string' ? error.data : locale === 'pl' ? 'Nie udało się otworzyć rozmowy.' : 'Could not open this conversation. Please try again.');
+    } finally {
+      setInquiryPending(false);
+    }
+  };
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(openComposer);
   const [inquiryText, setInquiryText] = useState('');
@@ -358,7 +373,8 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
             </button>
           </div>
 
-          <button type="button" onClick={()=>setIsEarlyLockOpen(true)} className="min-h-11 text-left text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">{locale==='pl'?'Poproś właściciela o zgodę na przejęcie':'Request landlord approval for takeover'}</button>
+          {!isDemo && canRequestTakeover(listing) && <button type="button" onClick={openRequestConversation} disabled={inquiryPending} className="min-h-11 text-left text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">{locale==='pl'?'Złóż wniosek w Wiadomościach':'Request takeover in Messages'}</button>}
+          {requestError && <p role="alert">{requestError}</p>}
           {/* Direct Matching Notice */}
           <div className="pt-2 border-t border-indigo-100/60 text-[11px] text-slate-500 flex items-center justify-between gap-2">
             <span>{locale === 'pl' ? 'Kontakt bezpośrednio z najemcą i właścicielem.' : 'Connect directly with the tenant and landlord.'}</span>
@@ -504,16 +520,6 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
         isOpen={isLightboxOpen}
         onClose={() => setIsLightboxOpen(false)}
         title={listing.title}
-      />
-
-      {/* Early Lock Modal (15-min atomic reservation hold) */}
-      <EarlyLockModal
-        isOpen={isEarlyLockOpen}
-        onClose={() => setIsEarlyLockOpen(false)}
-        listing={listing}
-        locale={locale}
-        currentUser={currentUser}
-        onRequireLogin={onRequireLogin}
       />
 
       {/* AI Proxy Chat Modal */}

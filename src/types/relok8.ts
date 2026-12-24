@@ -18,6 +18,7 @@ interface HandoverChecklist {
 }
 
 export interface Place {
+  publicationStatus?: string;
   id: string;
   landlordId: string;
   tenantId: string;
@@ -93,6 +94,7 @@ export interface Notification {
   userId: string;
   type: NotificationType;
   placeId?: string;
+  conversation?: string;
   body: string;
   readAt?: number;
   createdAt: number;

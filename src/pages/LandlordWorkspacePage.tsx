@@ -1,10 +1,10 @@
 import { useClerk } from '@clerk/react';
 import { useConvexAuth, useQuery } from 'convex/react';
-import { Banknote, CalendarClock, Home, ListChecks, LogOut, ShieldCheck, Users } from 'lucide-react';
+import { Banknote, LogOut } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { Relok8Logo } from '../components/BrandLogo';
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
-import { TakeoverProgress } from '../components/TakeoverProgress';
+import { HomeDetails } from '../components/HomeDetails';
 import { Badge, Button, EnvironmentSwitcher, Surface } from '../components/ui';
 import { useOptionalConvexQuery } from '../lib/convex/useOptionalQuery';
 import type { SupportedLocale } from '../utils/formatters';
@@ -25,25 +25,15 @@ export function LandlordWorkspacePage({
   const search = typeof window !== 'undefined' ? window.location.search : '';
   const invite = new URLSearchParams(search).has('invite');
   const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
-  const places = useQuery(
-    api.workflow.activity,
-    isAuthenticated && access?.landlord && !invite ? { workspace: 'landlord' } : 'skip',
-  ) as Array<{ status?: string; applications?: Array<{ status?: string }> }> | undefined;
   const readinessQuery = useOptionalConvexQuery<{ status?: string }>(
     api.payments?.getLandlordPaymentReadiness,
     isAuthenticated && access?.landlord && !invite && api.payments?.getLandlordPaymentReadiness ? {} : 'skip',
   );
   const readiness = readinessQuery.data;
-  const propertyCount = places?.length;
-  const pendingApplications = places?.reduce(
-    (count, place) => count + (place.applications || []).filter((application) => application.status === 'requested').length,
-    0,
-  );
-  const occupiedCount = places?.filter((place) => ['APPROVED', 'TRANSFERRED', 'LEASED'].includes(place.status || '')).length;
 
   return (
     <main className="r8-motion-page min-h-dvh bg-[var(--color-bg)] px-4 sm:px-6 pb-16 text-[var(--color-text)]">
-      <div className="mx-auto max-w-[var(--container-workspace)] space-y-5 sm:space-y-6">
+      <div className="mx-auto max-w-3xl space-y-5 sm:space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] py-4">
           <div className="flex min-w-0 items-center gap-3">
             <a
@@ -76,70 +66,13 @@ export function LandlordWorkspacePage({
           </div>
         </header>
 
-        <Surface padding="lg" elevation="xs" className="space-y-3">
-          <div className="flex items-center gap-2 text-[var(--color-primary-text)]">
-            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="text-xs font-semibold uppercase tracking-[0.08em]">
-              {say('Private property workspace', 'Prywatna przestrzeń lokali')}
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-[var(--color-text)]">
-            {invite ? say('Connect your property', 'Połącz swój lokal') : say('Your properties', 'Twoje lokale')}
-          </h1>
-          <p className="text-sm leading-relaxed text-[var(--color-text-muted)] max-w-3xl">
-            {invite
-              ? say(
-                  'Sign in using the invited email, verify your address with Clerk, then accept the invitation.',
-                  'Zaloguj się zaproszonym adresem, zweryfikuj go w Clerk i przyjmij zaproszenie.',
-                )
-              : say(
-                  'Manage your connected properties, review formal takeover applications and message your tenants privately.',
-                  'Zarządzaj połączonymi lokalami, rozpatruj wnioski o cesję i rozmawiaj prywatnie z najemcami.',
-                )}
-          </p>
-          {access?.landlord && !invite && (
-            <div className="flex flex-wrap gap-2.5 pt-2">
-              <Button variant="primary" onClick={() => navigateTo(prefix + '/approvals')}>
-                {say('Approval inbox', 'Skrzynka zgód')}
-              </Button>
-              <Button variant="tertiary" onClick={() => navigateTo(prefix + '/os')}>
-                {say('Open Relok8 OS', 'Otwórz Relok8 OS')}
-              </Button>
-              <a
-                href="#relok8-pay"
-                className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-4 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
-              >
-                {say('Relok8 Pay', 'Relok8 Pay')}
-              </a>
-            </div>
-          )}
-        </Surface>
-
-        {access?.landlord && !invite && (
-          <section aria-label={say('Portfolio snapshot', 'Podsumowanie portfela')} className="grid gap-3 sm:grid-cols-3">
-            {[
-              { label: say('Connected properties', 'Powiązane lokale'), value: propertyCount, icon: Home, tone: 'bg-[var(--color-secondary)] text-[var(--color-primary)]' },
-              { label: say('Requests to review', 'Wnioski do rozpatrzenia'), value: pendingApplications, icon: ListChecks, tone: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)]' },
-              { label: say('Active handovers', 'Aktywne przekazania'), value: occupiedCount, icon: Users, tone: 'bg-[var(--color-success-bg)] text-[var(--color-success)]' },
-            ].map(({ label, value, icon: Icon, tone }) => (
-              <Surface key={label} padding="md" elevation="xs" className="flex items-center gap-3 bg-white">
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                <div><p className="text-2xl font-bold tnum">{value === undefined ? '—' : value}</p><p className="text-xs font-semibold text-[var(--color-text-muted)]">{label}</p></div>
-              </Surface>
-            ))}
-          </section>
-        )}
-
-        {access?.landlord && !invite && (
-          <nav aria-label={say('Property management sections', 'Sekcje zarządzania lokalami')} className="flex gap-2 overflow-x-auto pb-1">
-            <Button variant="tertiary" size="sm" leadingIcon={<Home className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/landlord')}>{say('Properties', 'Lokale')}</Button>
-            <Button variant="secondary" size="sm" leadingIcon={<ListChecks className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/approvals')}>{say('Applications', 'Wnioski')}</Button>
-            <Button variant="secondary" size="sm" leadingIcon={<CalendarClock className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/os')}>{say('Property records', 'Rekordy lokali')}</Button>
-          </nav>
-        )}
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold tracking-tight">{say('Properties', 'Lokale')}</h1>
+          <Button variant="secondary" onClick={() => navigateTo(prefix + '/place')}>{say('My Place', 'Moje miejsce')}</Button>
+        </div>
 
         <PlaceErrorBoundary pl={pl}>
-          <TakeoverProgress workspace="landlord" locale={locale} onRequireLogin={onRequireLogin} />
+          <HomeDetails workspace="landlord" locale={locale} onRequireLogin={onRequireLogin} />
         </PlaceErrorBoundary>
 
         {access?.landlord && !invite && (

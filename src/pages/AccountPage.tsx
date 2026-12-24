@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useClerk, useUser } from '@clerk/react';
-import { useMutation } from 'convex/react';
+import { useConvexAuth, useQuery, useMutation } from 'convex/react';
 import {
   ArrowLeft,
-  Building2,
   Camera,
   ChevronRight,
   Globe,
@@ -301,37 +300,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           </StatusMessage>
         )}
 
-        <Surface tone="primary" padding="lg" elevation="xs" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-[var(--color-primary)] text-white shrink-0 mt-0.5">
-              <Building2 className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-bold text-[var(--color-text)]">
-                {locale === 'pl' ? 'Pulpit wynajmującego' : 'Landlord dashboard'}
-              </h2>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                {locale === 'pl'
-                  ? 'Zarządzaj lokalami powiązanymi z Twoim adresem e-mail i przeglądaj prośby o zgodę na przejęcie najmu.'
-                  : 'Manage properties registered under your email and review requests for landlord approval of a lease takeover.'}
-              </p>
-            </div>
-          </div>
-
-          <Button
-            variant="primary"
-            size="md"
-            trailingIcon={<ChevronRight className="w-4 h-4" />}
-            onClick={() => {
-              const target = locale === 'pl' ? '/pl/landlord' : '/landlord';
-              window.history.pushState({}, '', target);
-              window.dispatchEvent(new PopStateEvent('popstate'));
-            }}
-            className="self-start sm:self-auto shrink-0"
-          >
-            {locale === 'pl' ? 'Otwórz pulpit' : 'Open dashboard'}
-          </Button>
-        </Surface>
+        <MyReports pl={locale === "pl"} />
 
         <Surface padding="lg" elevation="xs" className="space-y-5">
           <CardHeader
@@ -576,3 +545,31 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     </main>
   );
 };
+
+function MyReports({ pl }: {pl: boolean}) {
+  const { isAuthenticated } = useConvexAuth();
+  const reports = useQuery(api.workflow.myReports, isAuthenticated ? {} : 'skip');
+  const say = (en: string, po: string) => pl ? po : en;
+  return <>
+      {!!reports?.length && (
+        <details className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
+          <summary className="cursor-pointer font-semibold min-h-11">{say("Your reports", "Twoje zgłoszenia")} ({reports.length})</summary>
+          {reports.map((r: any) => (
+            <div key={r.id} className="mt-4">
+              <p>
+                {r.id} ·{" "}
+                {r.status === "reviewed"
+                  ? say("Reviewed", "Rozpatrzono")
+                  : say(
+                      "Received · awaiting review",
+                      "Otrzymano · oczekuje na rozpatrzenie",
+                    )}
+              </p>
+              <p>{r.reason}</p>
+              {r.resolution && <p>{r.resolution}</p>}
+            </div>
+          ))}
+        </details>
+      )}
+  </>;
+}

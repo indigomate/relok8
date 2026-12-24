@@ -18,6 +18,7 @@ import { buildListingDescription, listingCities, publicListingAddress, roomTypes
 import type { ListingAgentPatch } from '../utils/listingAgent';
 
 interface ListPageProps {
+  hasHome?: boolean;
   onBack: () => void;
   onSubmitListing: (newListing: Listing) => Promise<Listing>;
   onRequireLogin: (mode: 'signup' | 'signin') => void;
@@ -25,7 +26,8 @@ interface ListPageProps {
   currentUser: { id: string; name?: string; email?: string } | null;
 }
 
-export function ListPage({ currentUser, locale = 'en', onRequireLogin, ...props }: ListPageProps) {
+export function ListPage({ currentUser, hasHome, locale = 'en', onRequireLogin, ...props }: ListPageProps) {
+  const [publishingUser, setPublishingUser] = useState<string>();
   const { isLoaded, isSignedIn, userId } = useAuth();
   const pl = locale === 'pl';
   // Never mount the draft reader or photo uploader until the profile matches the session.
@@ -52,7 +54,19 @@ export function ListPage({ currentUser, locale = 'en', onRequireLogin, ...props 
       </main>
     );
   }
-  return <ListingForm key={userId} {...props} locale={locale} currentUser={currentUser} />;
+  if (hasHome === undefined) return <main className="p-8" role="status">{pl ? 'Sprawdzanie lokalu…' : 'Checking your home…'}</main>;
+  if (hasHome && publishingUser !== userId) return (
+    <main className="mx-auto max-w-lg flex-1 p-8 text-center space-y-5">
+      <h1 className="text-2xl font-bold">{pl ? 'Masz już dodany lokal' : 'Your home is already in My Place'}</h1>
+      <p>{pl ? 'Możesz mieć tylko jeden lokal naraz.' : 'You can list one home at a time.'}</p>
+      <Button onClick={() => navigateTo(pl ? '/pl/place' : '/place')}>{pl ? 'Moje miejsce' : 'Manage my home'}</Button>
+    </main>
+  );
+  return <ListingForm key={userId} {...props} locale={locale} currentUser={currentUser} onSubmitListing={async listing => {
+    setPublishingUser(userId);
+    try { return await props.onSubmitListing(listing); }
+    catch (error) { setPublishingUser(undefined); throw error; }
+  }} />;
 }
 
 type ListingFormProps = Omit<ListPageProps, 'onRequireLogin' | 'currentUser'> & {
@@ -75,6 +89,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
 
   const pl = locale === 'pl';
   const [draft, setDraft] = useState(emptyListingDraft);
+  const [ownHome, setOwnHome] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [publishedId, setPublishedId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -90,7 +105,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
     title, city, district, address, distanceToCampus, roomType, squareMeters, flatmatesCount,
     isFurnished, monthlyRentPLN, czynszAdminPLN, depositPLN, billsMode, fixedBillsPLN, occupancyStatus,
     availableDate, leaseEndDate, photos, listingDescription, landlordName, landlordApproved,
-    landlordPhone, landlordEmail, landlordEmailPending, meldunekAllowed, tenantName, reasonForLeaving,
+    landlordPhone, landlordEmail, landlordEmailPending, meldunekAllowed, reasonForLeaving,
   } = draft;
   const timing = timingLabels(occupancyStatus || undefined, locale);
   const monthlyTotal = knownMonthlyCost({
@@ -133,6 +148,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
   function update(patch: Partial<ListingDraft>) {
     setDraft(previous => ({ ...previous, ...patch }));
     setReviewed(false);
+    setOwnHome(false);
     setSubmitError('');
   }
 
@@ -153,6 +169,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
     const invalid = next > step && issues.find(issue => issue.step < next);
     setSubmitError('');
     setReviewed(false);
+    setOwnHome(false);
     setAttempted(Boolean(invalid));
     setTouched([]);
     if (invalid) {
@@ -208,7 +225,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
     }
     // The final confirmation has its own button. A form submit from another control cannot publish.
     const submitter = (e.nativeEvent as SubmitEvent).submitter;
-    if (submitter?.id !== 'listing-publish') return;
+    if (!ownHome || submitter?.id !== 'listing-publish') return;
     setSubmitError('');
     setIsSubmitting(true);
 
@@ -243,7 +260,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
       landlordContactPhone: normalizeLandlordPhone(landlordPhone),
       likesCount: 0,
       currentTenant: {
-        name: tenantName || currentUser.name || 'Departing Tenant',
+        name: currentUser.name || 'Departing Tenant',
         nationality: 'Tenant',
         role: 'Departing Tenant',
         avatar: '',
@@ -555,6 +572,8 @@ const ListingForm: React.FC<ListingFormProps> = ({
                     ))}
                   </dl>
                   <p className="text-xs leading-5 text-slate-600">{timing.notice}</p>
+                  <Checkbox checked={ownHome} onChange={event => setOwnHome(event.target.checked)}
+                    label={pl ? 'Potwierdzam, że wynajmuję ten lokal i mam prawo go ogłosić.' : 'I confirm I rent this home and have permission to list it.'} />
                   <div className="rounded-xl bg-slate-50 p-4 text-sm">
                     <h3 className="font-semibold">{pl ? 'Dane właściciela (prywatne)' : 'Landlord contact (private)'}</h3>
                     <p className="my-1">{normalizeLandlordPhone(landlordPhone)}</p>
@@ -574,7 +593,7 @@ const ListingForm: React.FC<ListingFormProps> = ({
                   </Button>
                 )}
                 <Button key={reviewed ? 'publish' : 'continue'} className={step === 1 ? 'ml-auto w-full sm:w-auto sm:min-w-36' : 'ml-auto flex-1 max-sm:px-2! sm:flex-none sm:min-w-36'} variant="dark"
-                  id={reviewed ? 'listing-publish' : undefined} type="submit" disabled={busy} loading={isSubmitting} loadingText={pl ? 'Publikowanie…' : 'Publishing…'}
+                  id={reviewed ? 'listing-publish' : undefined} type="submit" disabled={busy || (reviewed && !ownHome)} loading={isSubmitting} loadingText={pl ? 'Publikowanie…' : 'Publishing…'}
                   trailingIcon={!reviewed && <ArrowRight size={16} />}>
                   {reviewed
                     ? landlordEmailPending ? (pl ? 'Opublikuj' : 'Publish listing') : (pl ? 'Opublikuj i zaproś' : 'Publish and invite')

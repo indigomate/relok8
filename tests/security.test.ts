@@ -248,7 +248,11 @@ describe('expiry, quotas, and data integrity', () => {
     await expect(write(a, 'updatePlace', { placeId, updates: { title: 'Hijack' } })).rejects.toThrow('Forbidden');
   });
   test('listing creation is rate limited in a durable transaction', async () => {
-    const { owner } = setup(); for (let i = 0; i < 5; i++) await owner.mutation(api.leases.create, listing);
+    const { owner } = setup();
+    for (let i = 0; i < 5; i++) {
+      const id = await owner.mutation(api.leases.create, listing);
+      await owner.mutation(api.leases.deleteLease, {id});
+    }
     await expect(owner.mutation(api.leases.create, listing)).rejects.toThrow('Too many requests');
   });
   test('anonymous AI and upload actions are rejected before provider work', async () => {
@@ -301,7 +305,7 @@ describe('expiry, quotas, and data integrity', () => {
     });
     expect(await t.run(ctx => ctx.db.get(inquiryId))).toMatchObject({ tenantName: 'a', tenantEmail: 'a@example.test' });
 
-    const takeoverPlaceId = await owner.mutation(api.leases.create, { ...listing, title: 'Second room' });
+    const takeoverPlaceId = inquiryPlaceId;
     await a.mutation(api.leases.requestTakeover, { leaseId: takeoverPlaceId, studentName: 'Another Spoof' });
     const takeover = await t.run(ctx => ctx.db.get(takeoverPlaceId));
     expect(takeover?.reservedByName).toBe('a');

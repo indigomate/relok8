@@ -2,75 +2,55 @@ import { useEffect, useState } from 'react';
 import { useMutation } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import { RELOK8_LAUNCH_PRICING } from '../config/pricing';
-import type { Listing } from '../types';
 import type { SupportedLocale } from '../utils/formatters';
 import { canRequestTakeover } from '../utils/leaseTiming';
 import { Button, Dialog, StatusMessage } from './ui';
-import { navigateTo } from '../utils/router';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  listing: Listing;
+  listing: { id: string; availableDate: string; leaseEndDate: string; publicationStatus?: string };
   locale: SupportedLocale;
-  currentUser: any;
-  onRequireLogin?: (reason: string) => void;
 }
 
-export function EarlyLockModal({ isOpen, onClose, locale, currentUser, listing, onRequireLogin }: Props) {
+export function EarlyLockModal({ isOpen, onClose, locale, listing }: Props) {
   const request = useMutation(api.workflow.request);
-  const [status, setStatus] = useState<{ kind: 'info' | 'success' | 'error'; message: string } | null>(null);
+  const [error, setError] = useState('');
+  const defaultMessage =
+    locale === 'pl'
+      ? 'Proszę o rozpatrzenie mojego wniosku o przejęcie najmu.'
+      : 'I’d like to take over this lease. Could you review my request?';
+  const [message, setMessage] = useState(defaultMessage);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    setStatus(null);
-  }, [isOpen, listing.id]);
+    setError('');
+    if (isOpen) setMessage(defaultMessage);
+  }, [isOpen, listing.id, defaultMessage]);
 
+  const eligible = canRequestTakeover(listing);
   const submit = async () => {
-    if (!canRequestTakeover(listing)) {
-      setStatus({
-        kind: 'error',
-        message:
-          locale === 'pl'
-            ? 'Ogłoszenie nie przyjmuje teraz wniosków. Zapytaj najemcę o aktualny status.'
-            : 'This listing is not accepting applications. Ask the tenant for updated timing.',
-      });
-      return;
-    }
-    if (!currentUser) {
-      onRequireLogin?.('Sign in to request landlord approval.');
-      return;
-    }
+    if (!eligible || pending || !message.trim()) return;
     setPending(true);
     try {
       await request({
         listingId: listing.id,
-        message:
-          locale === 'pl'
-            ? 'Proszę o rozpatrzenie wniosku o przejęcie najmu. Warunki do uzgodnienia.'
-            : 'Please review my takeover request. Dates and terms are to be agreed.',
+        message: message.trim(),
         locale: locale === 'pl' ? 'pl' : 'en',
       });
-      setStatus({
-        kind: 'success',
-        message:
-          locale === 'pl'
-            ? 'Wniosek otrzymany. Właściciel ma 7 dni na decyzję. Śledź wniosek w My Place. Nie dokonano rezerwacji ani płatności.'
-            : 'Request received. The landlord has 7 days to review it. Track it in My Place. No reservation or payment has been made.',
-      });
-    } catch (error: any) {
-      setStatus({
-        kind: 'error',
-        message: error.message || 'Could not send your request.',
-      });
+      onClose();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : locale === 'pl'
+            ? 'Nie udało się wysłać wniosku.'
+            : 'Could not send your request.',
+      );
     } finally {
       setPending(false);
     }
   };
-
-  const sent = status?.kind === 'success';
-  const eligible = canRequestTakeover(listing);
-  const prefix = locale === 'pl' ? '/pl' : '';
 
   return (
     <Dialog
@@ -87,20 +67,9 @@ export function EarlyLockModal({ isOpen, onClose, locale, currentUser, listing, 
           <Button variant="secondary" onClick={onClose}>
             {locale === 'pl' ? 'Zamknij' : 'Close'}
           </Button>
-          {sent && (
-            <Button
-              variant="tertiary"
-              onClick={() => {
-                onClose();
-                navigateTo(prefix + '/place');
-              }}
-            >
-              {locale === 'pl' ? 'Otwórz Moje miejsce' : 'Open My Place'}
-            </Button>
-          )}
           <Button
             variant="primary"
-            disabled={!eligible || sent}
+            disabled={!eligible || pending || !message.trim()}
             loading={pending}
             loadingText={locale === 'pl' ? 'Wysyłanie…' : 'Sending…'}
             onClick={submit}
@@ -111,6 +80,22 @@ export function EarlyLockModal({ isOpen, onClose, locale, currentUser, listing, 
       }
     >
       <div className="space-y-4">
+        <label className="grid gap-2 text-sm font-medium">
+          {locale === 'pl' ? 'Wiadomość do najemcy i właściciela' : 'Message for the tenant and landlord'}
+          <textarea
+            className="min-h-24 rounded-xl border border-slate-300 p-3 font-normal"
+            required
+            maxLength={3000}
+            value={message}
+            disabled={pending}
+            onChange={(event) => setMessage(event.target.value)}
+          />
+        </label>
+        <p>
+          {locale === 'pl'
+            ? 'Właściciel ma 7 dni na decyzję. Odpowiedź zobaczysz w tej rozmowie.'
+            : 'The landlord has 7 days to review your request. Follow the decision here in this conversation.'}
+        </p>
         <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
           {locale === 'pl'
             ? `Złożenie wniosku jest bezpłatne. Kwota ${RELOK8_LAUNCH_PRICING.tenantReservationConfirmationPLN} PLN jest proponowaną ceną; płatności Relok8 są wyłączone i obecnie nic nie jest należne ani blokowane.`
@@ -125,13 +110,7 @@ export function EarlyLockModal({ isOpen, onClose, locale, currentUser, listing, 
           </StatusMessage>
         )}
 
-        {status ? (
-          <StatusMessage tone={status.kind === 'error' ? 'error' : status.kind === 'success' ? 'success' : 'info'}>
-            {status.message}
-          </StatusMessage>
-        ) : (
-          <p role="status" className="sr-only" aria-live="polite" />
-        )}
+        {error && <StatusMessage tone="error">{error}</StatusMessage>}
       </div>
     </Dialog>
   );

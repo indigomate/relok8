@@ -10,9 +10,12 @@ vi.mock('convex/react', async () => {
     useQuery: (ref: any, args: any) => {
       if (args === 'skip') return undefined;
       const name = getFunctionName(ref);
+      if (name === 'leases:myHome')
+        return state.mode === 'fetching' ? undefined : state.places.find((p) => p.owner || p.incoming) || null;
       if (name === 'workflow:activity') return state.mode === 'fetching' ? undefined : state.places;
       if (name === 'workflow:myReports') return [];
-      if (args.operation === 'place') return { id: args.input.id, status: 'available_for_takeover', rentPLN: 1800, czynszPLN: 300, rules: '' };
+      if (args.operation === 'place')
+        return { id: args.input.id, status: 'available_for_takeover', rentPLN: 1800, czynszPLN: 300, rules: '' };
       return undefined;
     },
     useMutation: () => vi.fn(),
@@ -20,54 +23,92 @@ vi.mock('convex/react', async () => {
   };
 });
 import { PlacePage } from '../src/pages/PlacePage';
-import { LandlordDashboard } from '../src/components/LandlordDashboard';
-const listing = (id: string, title: string, owner = true, landlord = false) => ({ id, title, city: 'Warsaw', owner, landlord, status: 'AVAILABLE', permission: false, applications: [] });
+import { HomeDetails } from '../src/components/HomeDetails';
+import { requestsForConversation } from '../src/components/ConversationApplications';
+import { estimateMoveIn } from '../src/pages/ServicesPage';
+const listing = (id: string, title: string, owner = true, landlord = false) => ({
+  id,
+  title,
+  city: 'Warsaw',
+  owner,
+  landlord,
+  status: 'AVAILABLE',
+  permission: false,
+  applications: [],
+});
 function render(mode: string, places: any[] = []) {
-  state.mode = mode; state.places = places;
-  return renderToStaticMarkup(createElement(PlacePage, { onBack: vi.fn() }));
+  state.mode = mode;
+  state.places = places;
+  return renderToStaticMarkup(createElement(PlacePage, { onRequireLogin: vi.fn() }));
 }
-describe('My Place layout and role controls', () => {
-  it('renders one property detail instead of repeating every personal listing', () => {
-    const html = render('ready', [listing('one', 'First home'), listing('two', 'Second home')]);
-    expect(html).toMatch(/<h2[^>]*>First home<\/h2>/);
-    expect(html).not.toMatch(/<h2[^>]*>Second home<\/h2>/);
-    expect(html).toContain('<option value="two">Second home');
-    expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).not.toContain('Handover progress');
-  });
-  it('keeps settings and applications collapsed until requested', () => {
-    const p = listing('one', 'First home');
-    p.applications = [{ id: 'app', name: 'Alex', status: 'requested', updatedAt: Date.now(), expiresAt: Date.now() + 86400000 }] as any;
-    const html = render('ready', [p]);
-    expect(html).toContain('Review application &amp; next steps');
-    expect(html).not.toMatch(/<details[^>]*\sopen[\s=>]/);
+
+describe('My Place', () => {
+  it('only shows the home, with private management and no application feed', () => {
+    const home = { ...listing('one', 'My flat'), landlordConnected: true, workspaceAvailable: true };
+    const html = render('ready', [listing('other', 'Applied home', false), home]);
+    expect(html).toContain('My flat');
+    expect(html).toContain('Open Relok8 OS');
+    expect(html).toContain('Open home chat');
+    expect(html).not.toMatch(/Applied home|[Aa]pplication|Add my home|<details[^>]*\sopen[\s=>]/);
     expect(html).toContain('Delete listing');
     expect(html).toContain('aria-controls="delete-listing-one"');
     expect(html).not.toContain('Permanently delete this listing?');
+    expect(html).toContain('Pause listing');
   });
-  it('does not offer applicants property management or landlord decisions', () => {
-    const html = render('ready', [listing('one', 'Applied home', false, false)]);
-    expect(html).not.toContain('Listing settings &amp; landlord');
-    expect(html).not.toContain('Delete listing');
-    expect(html).not.toContain('Edit property details');
+  it('keeps landlord onboarding and home creation distinct', () => {
+    const html = render('ready', [listing('one', 'My flat')]);
+    expect(html).toContain('Add landlord email');
+    expect(html).not.toContain('Open Relok8 OS');
+    const applicant = render('ready', [listing('one', 'Applied home', false)]);
+    expect(applicant).toContain('Add my home');
+    expect(applicant).not.toMatch(/Applied home|Delete listing|Edit property details/);
   });
-  it('offers landlords permission controls but not owner editing or deletion', () => {
-    const html = render('ready', [listing('one', 'Managed home', false, true)]);
-    expect(html).toContain('Confirm permission to advertise');
-    expect(html).not.toContain('Edit property details');
-    expect(html).not.toContain('Delete listing');
+  it('gives the incoming tenant workspace access without edit rights on the historical listing', () => {
+    const html = render('ready', [
+      {
+        ...listing('one', 'Transferred home', false),
+        incoming: true,
+        landlordConnected: true,
+        workspaceAvailable: true,
+        status: 'TRANSFERRED',
+      },
+    ]);
+    expect(html).toContain('Open Relok8 OS');
+    expect(html).not.toMatch(/Delete listing|Edit property details|Add my home/);
   });
   it('distinguishes sign-in, loading and empty states', () => {
-    expect(render('guest')).toContain('Sign in to continue');
-    expect(render('loading')).toContain('Loading…');
-    expect(render('fetching')).toContain('Loading your activity…');
-    expect(render('ready')).toContain('Your next move starts here');
+    expect(render('guest')).toContain('Sign in');
+    expect(render('loading')).toContain('Loading your home');
+    expect(render('fetching')).not.toContain('Add my home');
+    expect(render('ready')).toContain('Add my home');
   });
-  it('uses the same single workflow for existing landlord routes', () => {
-    state.mode = 'ready';state.places = [listing('one', 'Managed home', false, true)];
-    const html = renderToStaticMarkup(createElement(LandlordDashboard, {}));
-    expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).not.toContain('Landlord dashboard');
+  it('keeps linked landlord properties separate', () => {
+    state.mode = 'ready';
+    state.places = [listing('one', 'Managed home', false, true), listing('two', 'Other home', false, true)];
+    const html = renderToStaticMarkup(
+      createElement(HomeDetails, { workspace: 'landlord', onRequireLogin: vi.fn() }),
+    );
     expect(html).toContain('Confirm permission to advertise');
+    expect(html).toContain('Other home');
+    expect(html).not.toMatch(/Delete listing|Edit property details|[Aa]pplication/);
   });
+  it('scopes application panels to the matching conversation', () => {
+    const p = {
+      id: '1',
+      owner: true,
+      landlord: false,
+      applications: [{ applicantId: 'a' }, { applicantId: 'b', threadId: '1:b' }],
+    } as any;
+    expect(requestsForConversation(p, '1:a')).toEqual([p.applications[0]]);
+    expect(requestsForConversation(p)).toEqual([]);
+    const landlord = { ...p, owner: false, landlord: true };
+    expect(requestsForConversation(landlord, '1:b')).toEqual([]);
+    expect(requestsForConversation(landlord)).toHaveLength(2);
+  });
+});
+it('estimates monthly costs and a single deposit in PLN', () => {
+  expect(estimateMoveIn('1000,10', '150.20', '500')).toMatchObject({ monthly: 1150.3, upfront: 1650.3 });
+  expect(estimateMoveIn('1500', '', '')).toMatchObject({ monthly: 1500, upfront: 1500 });
+  for (const value of ['', '-1', '0', '1.345', 'NaN', '1e9'])
+    expect(estimateMoveIn(value, '', '').monthly).toBeNull();
 });
