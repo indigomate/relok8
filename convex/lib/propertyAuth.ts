@@ -1,4 +1,5 @@
 import type { QueryCtx, MutationCtx } from '../_generated/server';
+import { hasCurrentRelationship } from './tenantHome';
 import { requireIdentity } from './auth';
 
 export type PropertyPermission =
@@ -37,7 +38,7 @@ export async function requirePropertyPermission(
     (!candidate.validTo || candidate.validTo > now) &&
     candidate.permissions.includes(permission),
   );
-  if (relationship) return { identity, relationship, organizationMembership: null };
+  if (relationship && await hasCurrentRelationship(ctx, relationship)) return { identity, relationship, organizationMembership: null };
 
   // Organization managers may operate the portfolio without a duplicate
   // per-property relationship row. The permission matrix is intentionally

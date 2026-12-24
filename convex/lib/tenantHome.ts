@@ -65,3 +65,30 @@ export async function requireEmptyHome(ctx: Pick<QueryCtx, 'db'>, userId: string
   // Read the same indexed range in the write transaction so concurrent creates conflict.
   if (await tenantHome(ctx, userId)) throw new Error('You already have a home. Manage it in My Place.');
 }
+
+// A legacy listing retains its author for enquiry history. After handover only
+// the active tenancy and its matching property relationship authorize home chat.
+export async function homeTenantId(ctx: Pick<QueryCtx, 'db'>, lease: {
+  _id: Id<'leases'>; status?: string; ownerId?: string;
+}) {
+  if (lease.status !== 'TRANSFERRED') return lease.ownerId;
+  const tenancy = await ctx.db.query('tenancies')
+    .withIndex('by_legacy_lease', q => q.eq('legacyLeaseId', lease._id))
+    .filter(q => q.eq(q.field('status'), 'current')).unique();
+  if (!tenancy || leaseHasEnded(tenancy.endDate)) return;
+  const now = Date.now();
+  const parties = await ctx.db.query('tenancyParties')
+    .withIndex('by_tenancy', q => q.eq('tenancyId', tenancy._id)).collect();
+  const tenant = parties.find(p => p.role === 'tenant' && p.status === 'active' &&
+    p.validFrom <= now && (!p.validTo || p.validTo > now));
+  if (tenant && await activeTenant(ctx, tenancy.propertyId, tenant.userId)) return tenant.userId;
+}
+
+// Older handovers ended the tenancy but left its property relationship active.
+export async function hasCurrentRelationship(ctx: Pick<QueryCtx, 'db'>, rel: {
+  relationshipType: string; userId: string; legacyLeaseId?: Id<'leases'>;
+}) {
+  if (rel.relationshipType !== 'tenant' || !rel.legacyLeaseId) return true;
+  const lease = await ctx.db.get(rel.legacyLeaseId);
+  return !!lease && (lease.status !== 'TRANSFERRED' || await homeTenantId(ctx, lease) === rel.userId);
+}

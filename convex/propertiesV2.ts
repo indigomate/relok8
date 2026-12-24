@@ -1,3 +1,4 @@
+import { hasCurrentRelationship } from './lib/tenantHome';
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireIdentity, validateMoney } from './lib/auth';
@@ -14,12 +15,14 @@ async function activeWorkspaceRelationships(ctx: any, userId: string) {
     .query('propertyRelationships')
     .withIndex('by_user', (builder: any) => builder.eq('userId', userId))
     .collect();
-  const activeDirect = direct.filter((item: any) =>
+  const candidates = direct.filter((item: any) =>
     item.status === 'active' &&
     !item.revokedAt &&
     item.validFrom <= now &&
     (!item.validTo || item.validTo > now),
   );
+  const current = await Promise.all(candidates.map((rel: any) => hasCurrentRelationship(ctx, rel)));
+  const activeDirect = candidates.filter((_: any, index: number) => current[index]);
   const existing = new Set(activeDirect.map((item: any) => String(item.propertyId)));
   const memberships: any[] = await ctx.db
     .query('organizationMembers')

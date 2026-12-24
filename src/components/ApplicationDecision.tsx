@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import type { SupportedLocale } from '../utils/formatters';
 type Decision = 'approved' | 'declined' | 'withdrawn' | 'cancelled';
-export function ApplicationDecision({ landlord, applicant, status, busy, locale, onDecide }: {
-  landlord: boolean; applicant: boolean; status: string; busy: boolean; locale: SupportedLocale;
+export function ApplicationDecision({ landlord, applicant, canApprove = true, status, busy, locale, onDecide }: {
+  landlord: boolean; applicant: boolean; canApprove?: boolean; status: string; busy: boolean; locale: SupportedLocale;
   onDecide: (decision: Decision, reason: string) => Promise<unknown>;
 }) {
   const [decision, setDecision] = useState<Decision | null>(null);
   const [reason, setReason] = useState('');
   const say = (en: string, pl: string) => locale === 'pl' ? pl : en;
   const labels = {approved: say('Approve applicant', 'Zatwierdź kandydata'), declined: say('Decline application', 'Odrzuć wniosek'), withdrawn: say('Withdraw application', 'Wycofaj wniosek'), cancelled: say('Cancel approval', 'Anuluj zgodę')};
-  const choices: Decision[] = landlord && status === 'requested' ? ['approved', 'declined'] : landlord && status === 'approved' ? ['cancelled'] : applicant && ['requested', 'approved'].includes(status) ? ['withdrawn'] : [];
+  const choices: Decision[] = landlord && status === 'requested' ? (canApprove ? ['approved', 'declined'] : ['declined']) : landlord && status === 'approved' ? ['cancelled'] : applicant && ['requested', 'approved'].includes(status) ? ['withdrawn'] : [];
   if (!choices.length) return null;
   return <div className="space-y-3">
     <div className="flex flex-wrap gap-3">{choices.map(choice => <button key={choice} type="button" disabled={busy} className={`min-h-11 rounded-lg px-4 text-sm font-semibold disabled:opacity-50 ${choice === 'approved' ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'border border-slate-300 text-slate-700 hover:bg-slate-50'}`} onClick={() => {setDecision(choice);setReason('');}}>{labels[choice]}</button>)}</div>
-    {decision && <form className="rounded-lg bg-slate-50 border border-slate-200 p-4 space-y-3" onSubmit={async e => {e.preventDefault();await onDecide(decision, reason.trim()); /* Keep the form on errors; server state removes it on success. */}}>
+    {decision && choices.includes(decision) && <form className="rounded-lg bg-slate-50 border border-slate-200 p-4 space-y-3" onSubmit={async e => {e.preventDefault();await onDecide(decision, reason.trim()); /* Keep the form on errors; server state removes it on success. */}}>
       <p className="font-semibold">{labels[decision]}?</p>
       {decision === 'approved' ? <p className="text-sm text-slate-600">{say(
         `Approval records the landlord’s decision only. Relok8 checkout is disabled, so no reservation or monthly platform fee is currently payable; this action does not record a payment or signed agreement.`,

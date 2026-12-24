@@ -1,4 +1,5 @@
-import { tenantHome } from './lib/tenantHome';
+import { conversationPath } from './lib/conversations';
+import { tenantHome, homeTenantId } from './lib/tenantHome';
 import { validLeaseDates, leaseHasEnded } from '../src/utils/leaseTiming';
 import { query, mutation, action, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
@@ -75,13 +76,6 @@ async function event(ctx: any, placeId: string, uid: string, action: string) {
     data: { action, at: Date.now(), actor: uid },
   });
 }
-// Only the tenant and applicant share the enquiry. The landlord reviews the
-// formal request in their own property conversation, never the enquiry history.
-function conversationPath(place: string, applicant: string, landlord: boolean, requestId: string) {
-  return landlord ? '/messages?place=' + encodeURIComponent(place) + '&request=' + encodeURIComponent(requestId)
-    : '/messages?thread=' + encodeURIComponent(place + ':' + applicant);
-}
-
 async function notify(
   ctx: any,
   recipient: string | undefined,
@@ -159,12 +153,13 @@ export const activity = query({
       const latestInvitation = invitesForLease
         .filter((invitation: any) => invitation.ownerId === l.ownerId)
         .sort((left: any, right: any) => (right.data?.createdAt || 0) - (left.data?.createdAt || 0))[0];
-      return { l, owner, landlord, visibleApps, latestInvitation };
+      const tenantId = landlord ? await homeTenantId(ctx, l) : undefined;
+      return { l, owner, landlord, tenantId, visibleApps, latestInvitation };
     }));
 
     const userIdsToLoad = new Set<string>();
     for (const entry of leaseDetails) {
-      if (entry.landlord && entry.l.ownerId) userIdsToLoad.add(entry.l.ownerId);
+      if (entry.tenantId) userIdsToLoad.add(entry.tenantId);
       for (const app of entry.visibleApps) userIdsToLoad.add(app.ownerId);
     }
     const profileDocs = await Promise.all([...userIdsToLoad].map((userId) => (
@@ -172,7 +167,7 @@ export const activity = query({
     )));
     const names = new Map(profileDocs.filter(Boolean).map((profile: any) => [profile.userId, profile.fullName]));
 
-    return leaseDetails.map(({ l, owner, landlord, visibleApps, latestInvitation }) => ({
+    return leaseDetails.map(({ l, owner, landlord, tenantId, visibleApps, latestInvitation }) => ({
       id: l._id,
       occupancyStatus: l.occupancyStatus,
       moveInDate: l.moveInDate,
@@ -180,7 +175,8 @@ export const activity = query({
       title: l.title,
       city: l.city,
       address: landlord && args.workspace !== 'messages' ? l.address : undefined,
-      tenantDisplayName: landlord ? names.get(l.ownerId || "") || l.currentTenant?.name : undefined,
+      tenantDisplayName: landlord && tenantId ? names.get(tenantId) ||
+        (l.status === 'TRANSFERRED' ? visibleApps.find((r: any) => r.ownerId === tenantId && r.data.status === 'completed')?.data.name : l.currentTenant?.name) : undefined,
       rentPLN: landlord ? l.monthlyRent : undefined,
       status: l.status,
       permission: (l.placeState as any)?.advertisingPermission === true,
@@ -349,6 +345,9 @@ export const decide = mutation({
       if (!validLeaseDates(l.moveInDate, l.leaseEndDate) || leaseHasEnded(l.leaseEndDate)) throw new Error("Update the lease dates before approving a takeover");
       if (l.status === "APPROVED" || l.status === "TRANSFERRED")
         throw new Error("Another request has already been approved");
+      if (!['AVAILABLE', 'PENDING_HOLD', 'RESERVED_PENDING'].includes(l.status))
+        throw new Error('The listing must be published before approval');
+      if (r.ownerId === u.subject || r.ownerId === l.ownerId) throw new Error('You cannot approve your own application');
       await ctx.db.patch(l._id, {
         status: "APPROVED",
         isLocked: false,
@@ -492,6 +491,9 @@ export const confirm = mutation({
             ? "tenant"
             : null;
     if (!role) throw new Error("Forbidden");
+    if (l.status !== 'APPROVED' || l.placeState?.replacementProspectId !== r.ownerId)
+      throw new Error('An active approval for this applicant is required');
+    if (a.confirmed && leaseHasEnded(l.leaseEndDate)) throw new Error('The lease has ended. Cancel the approval to update the dates.');
     const now = Date.now();
     const confirmations = { ...r.data.confirmations };
     if (confirmations[a.step]?.[role]?.confirmed === a.confirmed) return;
@@ -635,6 +637,7 @@ export const permission = mutation({
   handler: async (ctx, a) => {
     const l = await lease(ctx, a.listingId);
     const u = await requireLandlord(ctx, l);
+    if (l.status === 'TRANSFERRED') throw new Error('This handover is complete');
     await ctx.db.patch(l._id, {
       placeState: {
         ...l.placeState,

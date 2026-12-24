@@ -20,8 +20,10 @@ const routes = [
   { id: 'home-tablet', path: '/', viewport: { width: 768, height: 1024 } },
   { id: 'home-small-desktop', path: '/', viewport: { width: 1024, height: 900 } },
   { id: 'how-it-works-desktop', path: '/how-it-works', viewport: { width: 1440, height: 1000 } },
-  { id: 'list-place-mobile', path: '/list', viewport: { width: 390, height: 844 } },
-  { id: 'messages-signed-out-mobile', path: '/messages', viewport: { width: 390, height: 844 } },
+  { id: 'list-place-mobile', path: '/list', expected: 'Create an account to start your listing', viewport: { width: 390, height: 844 } },
+  { id: 'messages-signed-out-mobile', path: '/messages', expected: 'Sign in to Messages', viewport: { width: 390, height: 844 } },
+  { id: 'property-inbox-mobile', path: '/landlord', expected: 'Sign in to manage your home', viewport: { width: 390, height: 844 } },
+  { id: 'tenant-os-mobile', path: '/os?role=tenant', expected: 'Sign in to access Relok8 OS', viewport: { width: 390, height: 844 } },
   { id: 'help-mobile', path: '/help', viewport: { width: 390, height: 844 } },
   { id: 'help-polish-mobile', path: '/pl/help', viewport: { width: 390, height: 844 } },
   { id: 'help-desktop', path: '/help', viewport: { width: 1440, height: 1000 } },
@@ -70,31 +72,43 @@ try {
       }
     });
 
-    const response = await page.goto(`${baseUrl}${route.path}`, {
-      waitUntil: 'networkidle',
-      timeout: 45_000,
-    });
-    await page.waitForTimeout(1_000);
-
-    if (!response || response.status() >= 400) {
-      routeFailures.push(`navigation: ${response?.status() ?? 'no response'}`);
-    }
-
-    if (await page.getByRole('heading', { name: 'Relok8 setup required' }).count()) {
-      routeFailures.push('Environment configuration missing: setup screen rendered');
-    }
-    if (route.heading && !(await page.getByRole('heading', { name: route.heading, exact: false }).first().isVisible())) {
-      routeFailures.push('Expected heading missing: ' + route.heading);
-    }
-    if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)) {
-      routeFailures.push('Horizontal page overflow');
-    }
-
-    if (outputDirectory) {
-      await page.screenshot({
-        path: `${outputDirectory}/${route.id}.png`,
-        fullPage: true,
+    try {
+      const response = await page.goto(`${baseUrl}${route.path}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 45_000,
       });
+      // Clerk and live queries can keep the network busy after the page is usable.
+      await page.waitForFunction(() => {
+        const root = document.querySelector('#root');
+        return root && root.innerText.trim().length > 45 && root.querySelector('main, h1');
+      }, undefined, {timeout: 15000});
+      if (route.expected) await page.getByText(route.expected).first().waitFor({ timeout: 8000 });
+      if (route.heading) await page.getByRole('heading', { name: route.heading }).first().waitFor({timeout: 8000});
+      await page.waitForTimeout(1_000);
+
+      if (!response || response.status() >= 400) {
+        routeFailures.push(`navigation: ${response?.status() ?? 'no response'}`);
+      }
+
+      if (await page.getByRole('heading', { name: /Relok8 setup required|Relok8 is not configured/ }).count()) {
+        routeFailures.push('Environment configuration missing: setup screen rendered');
+      }
+      if (route.heading && !(await page.getByRole('heading', { name: route.heading, exact: false }).first().isVisible())) {
+        routeFailures.push('Expected heading missing: ' + route.heading);
+      }
+      if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)) {
+        routeFailures.push('Horizontal page overflow');
+      }
+
+      if (outputDirectory) {
+        await page.screenshot({
+          path: `${outputDirectory}/${route.id}.png`,
+          fullPage: true,
+        });
+      }
+
+    } catch (error) {
+      routeFailures.push('Could not render route: ' + error.message.split('\n')[0]);
     }
 
     if (routeFailures.length === 0) {

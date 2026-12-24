@@ -1,3 +1,5 @@
+import { unreadEmailPrefix } from './lib/conversations';
+import { homeTenantId } from './lib/tenantHome';
 import { internalAction, internalMutation, internalQuery } from './_generated/server';
 import { internal } from './_generated/api';
 import { v } from 'convex/values';
@@ -151,10 +153,11 @@ export const markSending = internalMutation({
       const leaseId = thread?.placeId ? ctx.db.normalizeId('leases', thread.placeId) : null;
       const lease = leaseId ? await ctx.db.get(leaseId) : null;
       const direct = thread?.kind === 'room-thread';
+      const tenantId = direct && lease ? await homeTenantId(ctx, lease) : undefined;
       const valid = !!thread && !!lease && !!delivery.userId &&
         (direct
-          ? thread.data.roomTenantId === lease.ownerId && thread.data.roomLandlordId === lease.landlordUserId &&
-            !!lease.landlordUserId && [lease.ownerId, lease.landlordUserId].includes(delivery.userId)
+          ? delivery.idempotencyKey.startsWith(unreadEmailPrefix(thread)) && !!tenantId && thread.data.roomTenantId === tenantId && thread.data.roomLandlordId === lease.landlordUserId &&
+            !!lease.landlordUserId && [tenantId, lease.landlordUserId].includes(delivery.userId)
           : [thread.ownerId, lease.ownerId].includes(delivery.userId)) &&
         Array.isArray(thread.data.unreadFor) && thread.data.unreadFor.includes(delivery.userId);
       if (!valid) {

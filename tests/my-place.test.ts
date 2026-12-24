@@ -74,6 +74,7 @@ describe('My Place', () => {
       },
     ]);
     expect(html).toContain('Open Relok8 OS');
+    expect(html).toContain('Open home chat');
     expect(html).not.toMatch(/Delete listing|Edit property details|Add my home/);
   });
   it('distinguishes sign-in, loading and empty states', () => {

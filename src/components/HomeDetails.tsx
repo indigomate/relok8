@@ -142,8 +142,8 @@ export function HomeDetails({
             onClick={() =>
               run(async () => {
                 if (!token) return;
-                await acceptInvitation({ token, locale });
-                window.history.replaceState({}, '', prefix + '/landlord');
+                const result = await acceptInvitation({ token, locale });
+                window.history.replaceState({}, '', prefix + (result.destination || '/landlord'));
                 window.dispatchEvent(new PopStateEvent('popstate'));
               })
             }
@@ -271,7 +271,7 @@ export function HomeDetails({
               </button>
             )}
           </div>
-          {(p.owner || p.landlord) && (
+          {(p.owner || p.landlord || canOpenWorkspace) && (
             <div className="space-y-3 p-5 sm:px-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0 break-words">
@@ -296,7 +296,7 @@ export function HomeDetails({
                   </button>
                 )}
               </div>
-              {connected && (
+              {connected && p.status !== 'TRANSFERRED' && (
                 <p className="text-xs text-slate-500">
                   {p.permission
                     ? say('Advertising permission confirmed', 'Potwierdzono zgodę na publikację')
@@ -466,7 +466,7 @@ export function HomeDetails({
                   landlord={p.landlord}
                   locale={locale}
                 />
-                {p.owner && (
+                {p.owner && p.status !== 'APPROVED' && (
                   <DeleteListingControl
                     listingId={p.id}
                     listingTitle={p.title}

@@ -348,6 +348,16 @@ export async function completePropertyDNATransfer(ctx: any, lease: any, incoming
     }
   }
 
+  // The outgoing tenant must lose property-wide permissions in this same transaction.
+  if (lease.ownerId && lease.ownerId !== incomingTenantId) {
+    const departing = await ctx.db.query('propertyRelationships')
+      .withIndex('by_property_user_type', (q: any) => q.eq('propertyId', propertyId)
+        .eq('userId', lease.ownerId).eq('relationshipType', 'tenant')).unique();
+    if (departing?.status === 'active') {
+      await ctx.db.patch(departing._id, {status: 'revoked', revokedAt: now, validTo: now, updatedAt: now});
+    }
+  }
+
   const incoming = await ctx.db.insert('tenancies', {
     propertyId,
     status: 'current',

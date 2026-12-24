@@ -24,6 +24,7 @@ export interface Place {
   tenantId: string;
   landlordName?: string;
   tenantName?: string;
+  roomTenantName?: string;
   title: string;
   city: string;
   district: string;

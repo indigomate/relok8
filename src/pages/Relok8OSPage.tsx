@@ -101,12 +101,6 @@ export function Relok8OSPage({
   }>(api.payments?.getLaunchPricing, api.payments?.getLaunchPricing ? {} : 'skip');
   const launchPricing = launchPricingQuery.data || RELOK8_LAUNCH_PRICING;
 
-  const landlordReadinessQuery = useOptionalConvexQuery<{ status?: string }>(
-    api.payments?.getLandlordPaymentReadiness,
-    isAuthenticated && api.payments?.getLandlordPaymentReadiness ? {} : 'skip',
-  );
-  const landlordReadiness = landlordReadinessQuery.data;
-
   const createProperty = useMutation(propertiesV2.createProperty);
   const createMaintenanceRequest = useMutation(propertiesV2.createMaintenanceRequest);
   const updateMaintenanceStatus = useMutation(propertiesV2.updateMaintenanceStatus);
@@ -148,6 +142,12 @@ export function Relok8OSPage({
   const isSelectedManager = selectedItem
     ? ['landlord', 'manager', 'representative'].includes(selectedItem.relationship.relationshipType)
     : false;
+
+  const landlordReadinessQuery = useOptionalConvexQuery<{ status?: string }>(
+    api.payments?.getLandlordPaymentReadiness,
+    isAuthenticated && isSelectedManager && api.payments?.getLandlordPaymentReadiness ? {} : 'skip',
+  );
+  const landlordReadiness = landlordReadinessQuery.data;
 
   const notifyOk = (text: string) => setFeedback({ kind: 'ok', text });
   const notifyErr = (err: unknown) => {

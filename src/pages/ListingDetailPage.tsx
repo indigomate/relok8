@@ -1,3 +1,4 @@
+import { ListingPhoto } from '../components/ListingPhoto';
 import { AvailabilityBanner } from '../components/AvailabilityBanner';
 import { timingLabels, availabilityState, canRequestTakeover } from '../utils/leaseTiming';
 import { billsLabel } from '../utils/listingFlow';
@@ -183,22 +184,20 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
         {/* Photo Gallery (Swipeable carousel / Aspect 4:3 or 16:9, Screenshot 8) */}
         <div 
           className="relative aspect-[4/3] sm:aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/70 shadow-sm group cursor-pointer"
-          onClick={() => setIsLightboxOpen(true)}
+          onClick={() => listing.images.length && setIsLightboxOpen(true)}
         >
-          {!photoLoaded[activePhotoIdx] && (
+          {!!listing.images.length && !photoLoaded[activePhotoIdx] && (
             <div className="absolute inset-0 bg-slate-200 animate-pulse motion-reduce:animate-none z-0 flex items-center justify-center">
               <div className="w-8 h-8 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin motion-reduce:animate-none opacity-50" />
             </div>
           )}
-          <img
+          <ListingPhoto
+            locale={locale}
             src={listing.images[activePhotoIdx] || listing.images[0]}
             alt={listing.title}
             onLoad={() => setPhotoLoaded((prev) => ({ ...prev, [activePhotoIdx]: true }))}
             className="w-full h-full object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-102"
-            onError={(e) => {
-              setPhotoLoaded((prev) => ({ ...prev, [activePhotoIdx]: true }));
-              e.currentTarget.src = 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80';
-            }}
+            onError={() => setPhotoLoaded((prev) => ({ ...prev, [activePhotoIdx]: true }))}
           />
 
           {/* Top Left: Status badge or Example listing */}
@@ -220,7 +219,7 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
           </div>
 
           {/* Top Right: Expand / Lightbox icon */}
-          <div className="absolute top-3 right-3 z-10">
+          <div hidden={!listing.images.length} className="absolute top-3 right-3 z-10">
             <button
               type="button"
               onClick={(e) => {
@@ -263,7 +262,7 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
           )}
 
           {/* Photo Counter */}
-          <div className="absolute bottom-3 right-3 z-10 px-2.5 py-0.5 rounded-md bg-black/60 text-white text-xs font-semibold backdrop-blur-xs">
+          <div hidden={!listing.images.length} className="absolute bottom-3 right-3 z-10 px-2.5 py-0.5 rounded-md bg-black/60 text-white text-xs font-semibold backdrop-blur-xs">
             {activePhotoIdx + 1}/{listing.images.length}
           </div>
         </div>
@@ -515,6 +514,7 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
 
       {/* Lightbox Modal */}
       <ImageLightbox
+        locale={locale}
         images={listing.images}
         initialIndex={activePhotoIdx}
         isOpen={isLightboxOpen}

@@ -27,7 +27,7 @@ function App() {
   const [open, setOpen] = React.useState(false);
   return (
     <main className="r8-motion-app">
-      <ListPage currentUser={{ id: 'fixture' }} locale={locale}
+      <ListPage hasHome={false} currentUser={{ id: 'fixture' }} locale={locale}
         onSubmitListing={async data => { window.published.push(data); return data; }} />
       <OnloGlobalWidget inlineLauncher compactMobile locale={locale} isAuthenticated isOpen={open} onOpenChange={setOpen} />
     </main>
@@ -167,6 +167,8 @@ try {
   assert.equal(await page.evaluate(() => window.published.length), 0);
   await page.locator('form').evaluate(form => form.requestSubmit());
   assert.equal(await page.evaluate(() => window.published.length), 0);
+  assert(await page.getByRole('button', {name:'Publish and invite'}).isDisabled());
+  await page.getByLabel(/I confirm I rent/).check();
   await click('Publish and invite');
   await page.getByText('Your listing is live on Relok8!').waitFor();
   const published = await page.evaluate(() => window.published);

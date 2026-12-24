@@ -1,3 +1,4 @@
+import { ListingPhoto } from './ListingPhoto';
 import React, { useEffect, useId, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useDialogFocus } from '../utils/useDialogFocus';
@@ -8,6 +9,7 @@ interface ImageLightboxProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  locale?: string;
 }
 
 export const ImageLightbox: React.FC<ImageLightboxProps> = ({
@@ -16,6 +18,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   isOpen,
   onClose,
   title,
+  locale,
 }) => {
   const titleId = useId();
   const dialogRef = useDialogFocus(isOpen, onClose);
@@ -151,13 +154,11 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
               setIsZoomed(!isZoomed);
             }}
           >
-            <img
+            <ListingPhoto
+              locale={locale}
               src={currentImage}
               alt={title ? `${title} — photo ${currentIndex + 1}` : `Photo ${currentIndex + 1}`}
               className="max-h-[78vh] sm:max-h-[82vh] max-w-[92vw] sm:max-w-[88vw] object-contain rounded-lg shadow-2xl"
-              onError={(e) => {
-                e.currentTarget.src = '/images/listing_warsaw_mokotow_1790621438299.jpg';
-              }}
             />
           </div>
 
@@ -195,13 +196,11 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
                       : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img
+                  <ListingPhoto
+                    thumbnail={idx + 1}
                     src={img}
                     alt=""
                     className="w-full h-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.src = '/images/listing_warsaw_mokotow_1790621438299.jpg';
-                    }}
                   />
                 </button>
               ))}

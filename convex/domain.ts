@@ -1,3 +1,6 @@
+import { conversationPath } from './lib/conversations';
+import { homeTenantId, tenantHome } from './lib/tenantHome';
+import { publicListingAddress } from '../src/utils/listingAgent';
 import { validLeaseDates, leaseHasEnded } from '../src/utils/leaseTiming';
 import { query, mutation, internalMutation, action } from "./_generated/server";
 import { internal } from './_generated/api';
@@ -38,7 +41,7 @@ async function record(ctx: any, kind: string, key: string) {
 }
 async function put(ctx: any, kind: string, key: string, ownerId: string, data: any, placeId?: string) {
   const existing = await record(ctx, kind, key);
-  if (existing) await ctx.db.patch(existing._id, { data });
+  if (existing) await ctx.db.patch(existing._id, { data, ...(kind === 'room-thread' ? { ownerId } : {}) });
   else await ctx.db.insert('domainRecords', { kind, key, ownerId, data, ...(placeId ? { placeId } : {}) });
   return data;
 }
@@ -58,7 +61,17 @@ function withoutVisibility(data: any) {
 function toPlace(lease: any, identity: any) {
   const state = lease.placeState || {};
   const participant = owns(lease, identity) || landlord(lease, identity);
-  return { ...(participant ? state : {}), id: lease._id, publicationStatus: lease.status, occupancyStatus: lease.occupancyStatus, leaseEndDate: lease.leaseEndDate, tenantId: participant ? lease.ownerId || '' : '', landlordId: participant ? lease.landlordUserId || '' : '', tenantName: lease.currentTenant?.name || '', landlordName: lease.landlordName || '', title: lease.title, city: lease.city, district: lease.district || '', address: lease.address, rentPLN: lease.monthlyRent, czynszPLN: lease.czynszAdmin || 0, depositPLN: lease.deposit, availableFrom: lease.moveInDate, roomType: lease.roomType, flatmates: lease.flatmatesCount || 0, furnished: !!lease.isFurnished, billsIncluded: !!lease.billsIncluded, billsMode: lease.billsMode, fixedBillsPLN: lease.fixedBillsPLN, meldunekOk: !!lease.meldunekAllowed, commuteNote: normalizeSchoolDistance(lease.distanceToCampus), nearInstitutions: lease.universitiesNearby || [], photos: lease.images || [], rules: lease.description || '', status: state.status || 'available_for_takeover' };
+  return { ...(participant ? state : {}), id: lease._id, publicationStatus: lease.status, occupancyStatus: lease.occupancyStatus, leaseEndDate: lease.leaseEndDate, tenantId: participant ? lease.ownerId || '' : '', landlordId: participant ? lease.landlordUserId || '' : '', tenantName: lease.currentTenant?.name || '', landlordName: lease.landlordName || '', title: lease.title, city: lease.city, district: lease.district || '', address: participant ? lease.address : publicListingAddress(lease.address), rentPLN: lease.monthlyRent, czynszPLN: lease.czynszAdmin || 0, depositPLN: lease.deposit, availableFrom: lease.moveInDate, roomType: lease.roomType, flatmates: lease.flatmatesCount || 0, furnished: !!lease.isFurnished, billsIncluded: !!lease.billsIncluded, billsMode: lease.billsMode, fixedBillsPLN: lease.fixedBillsPLN, meldunekOk: !!lease.meldunekAllowed, commuteNote: normalizeSchoolDistance(lease.distanceToCampus), nearInstitutions: lease.universitiesNearby || [], photos: lease.images || [], rules: lease.description || '', status: state.status || 'available_for_takeover' };
+}
+
+// Resolve the tenant for the private home only. Enquiries always belong to
+// the original listing author, even when the applicant becomes the new tenant.
+async function homeRoom(ctx: any, lease: any) {
+  if (lease.status !== 'TRANSFERRED') return lease;
+  const ownerId = await homeTenantId(ctx, lease);
+  const profile = ownerId ? await ctx.db.query('profiles')
+    .withIndex('by_userId', (q: any) => q.eq('userId', ownerId)).unique() : null;
+  return { ...lease, ownerId, currentTenant: { name: profile?.fullName || '' }, placeState: {status: 'handed_over'} };
 }
 
 async function messagesWithAuthorNames(ctx: any, messages: any[], lease: any, prospectName?: string) {
@@ -81,10 +94,10 @@ async function messagesWithAuthorNames(ctx: any, messages: any[], lease: any, pr
     return authorName ? { ...message, authorName } : message;
   });
 }
-async function notify(ctx: any, recipient: string | undefined, placeId: string, body: string) {
+async function notify(ctx: any, recipient: string | undefined, placeId: string, body: string, conversation?: string, type = 'system') {
   if (!recipient) return;
   const id = `${Date.now()}-${placeId}-${recipient}-${Math.random().toString(36).slice(2)}`;
-  await put(ctx, 'notification', id, recipient, { id, userId: recipient, type: 'system', placeId, body, createdAt: Date.now() }, placeId);
+  await put(ctx, 'notification', id, recipient, { id, userId: recipient, type, placeId, body, ...(conversation ? { conversation } : {}), createdAt: Date.now() }, placeId);
 }
 // Bind every direct conversation to the actual tenant and landlord account pair.
 function roomScopeMatches(data: any, lease: any): boolean {
@@ -147,7 +160,7 @@ export const recordOnloReply = internalMutation({
     const thread = { ...row.data, handledBy: 'onlo', lastMessageAt: now, unreadFor, hiddenFor: nextHiddenFor };
     await put(ctx, 'thread', row.key, row.ownerId, thread, lease._id);
     for (const recipient of unreadFor) {
-      const notification = { id: `${message.id}:${recipient}`, userId: recipient, type: 'message', placeId: lease._id, body: 'Onlo added a reply to your conversation', createdAt: now };
+      const notification = { id: `${message.id}:${recipient}`, userId: recipient, type: 'message', placeId: lease._id, conversation: '/messages?thread=' + encodeURIComponent(row.key), body: 'Onlo added a reply to your conversation', createdAt: now };
       await put(ctx, 'notification', notification.id, recipient, notification, lease._id);
     }
     await ctx.scheduler.runAfter(2 * 60_000, (internal as any).emailAutomation.queueThreadMessageNotifications, { threadId: row.key });
@@ -169,9 +182,7 @@ export const read = query({
           .query('leases')
           .withIndex('by_landlord_user', (q: any) => q.eq('landlordUserId', identity.subject))
           .first();
-        const ownedLease = landlordLease
-          ? null
-          : await ctx.db.query('leases').withIndex('by_owner', (q: any) => q.eq('ownerId', identity.subject)).first();
+        const ownedLease = landlordLease ? null : await tenantHome(ctx, identity.subject);
         const role = landlordLease ? 'landlord' : ownedLease ? 'tenant' : 'prospect';
         return { id: identity.subject, name: usableName(profile?.fullName) || usableName(identity.name) || 'Add your name', email: identity.email || '', avatar: identity.pictureUrl || '', role, isVerified: profile?.isVerified === true, isAvailable: true, ...settings };
       }
@@ -193,12 +204,22 @@ export const read = query({
           const prospectLease = normalizedId ? await ctx.db.get(normalizedId) : null;
           if (prospectLease) leaseById.set(String(prospectLease._id), prospectLease);
         }
-        return [...leaseById.values()]
-          .map((l) => toPlace(l, identity))
+        const home = await tenantHome(ctx, identity.subject);
+        if (home && !home.owner) leaseById.set(String(home.lease._id), home.lease);
+        const places = await Promise.all([...leaseById.values()].map(async l => {
+          if (l.status !== 'TRANSFERRED') return toPlace(l, identity);
+          const room = await homeRoom(ctx, l);
+          const place = toPlace(room, identity);
+          // Keep the original name on the two-person enquiry and never expose
+          // an incoming tenant's identity to other applicants.
+          return { ...place, tenantName: l.currentTenant?.name || '',
+            roomTenantName: place.tenantId ? room.currentTenant.name : undefined };
+        }));
+        return places
           .filter((p) => (!input.city || p.city === input.city) && (!input.status || p.status === input.status));
       }
       case 'place': {
-        const lease = await leaseFor(ctx, text(input.id, 100));
+        const lease = await homeRoom(ctx, await leaseFor(ctx, text(input.id, 100)));
         allow(lease, identity);
         return toPlace(lease, identity);
       }
@@ -264,8 +285,9 @@ export const read = query({
         return messagesWithAuthorNames(ctx, messages, lease, profile?.fullName || row.data.prospectName);
       }
       case 'roomMessages': {
-        const lease = await leaseFor(ctx, text(input.placeId, 100)); allow(lease, identity);
+        const lease = await homeRoom(ctx, await leaseFor(ctx, text(input.placeId, 100))); allow(lease, identity);
         if (!lease.ownerId || !lease.landlordUserId) return [];
+        if (input.expectedTenantId !== undefined && input.expectedTenantId !== lease.ownerId) return [];
         const messages = (await ctx.db.query('domainRecords').withIndex('by_place', q => q.eq('kind', 'message').eq('placeId', lease._id)).collect())
           .filter(r => r.data.threadId === `place-room-${lease._id}` && roomScopeMatches(r.data, lease) && !hiddenFor(r.data, identity.subject))
           .map(r => withoutVisibility(r.data)).sort((a, b) => a.createdAt - b.createdAt);
@@ -308,6 +330,9 @@ export const write = mutation({
         if (hiddenFor(existing.data, uid)) await ctx.db.patch(existing._id, { data });
         return withoutVisibility(data);
       }
+      if (!['AVAILABLE','PENDING_HOLD','RESERVED_PENDING'].includes(lease.status) || leaseHasEnded(lease.leaseEndDate)) {
+        throw new ConvexError('This listing is no longer available.');
+      }
       return put(ctx, 'thread', key, uid, { id: key, placeId: lease._id, prospectId: uid, prospectName, status: 'open', handledBy: 'tenant', lastMessageAt: now, unreadFor: [], readAtByUser: { [uid]: now } }, lease._id);
     }
     if (operation === 'sendMessage' || operation === 'takeover' || operation === 'markThreadRead') {
@@ -338,7 +363,7 @@ export const write = mutation({
       const thread = { ...row.data, lastMessageAt: now, unreadFor, hiddenFor: nextHiddenFor };
       await put(ctx, 'thread', row.key, row.ownerId, thread, lease._id);
       for (const recipient of thread.unreadFor) {
-        const notification = { id: `${message.id}:${recipient}`, userId: recipient, type: 'message', placeId: lease._id, body: 'You have a new message', createdAt: now };
+        const notification = { id: `${message.id}:${recipient}`, userId: recipient, type: 'message', placeId: lease._id, conversation: '/messages?thread=' + encodeURIComponent(row.key), body: 'You have a new message', createdAt: now };
         await put(ctx, 'notification', notification.id, recipient, notification, lease._id);
       }
       await ctx.scheduler.runAfter(2 * 60_000, (internal as any).emailAutomation.queueThreadMessageNotifications, { threadId: row.key });
@@ -346,8 +371,11 @@ export const write = mutation({
       return { message, thread };
     }
     if (operation === 'roomMessage' || operation === 'markRoomRead') {
-      const lease = await leaseFor(ctx, text(input.placeId, 100));
+      const lease = await homeRoom(ctx, await leaseFor(ctx, text(input.placeId, 100)));
       requireConnectedRoom(lease, identity);
+      if (input.expectedTenantId !== undefined && input.expectedTenantId !== lease.ownerId) {
+        throw new Error('The tenant has changed. Reopen the home chat before sending.');
+      }
       const key = `place-room-${lease._id}`;
       const prior = await record(ctx, 'room-thread', key);
       const previous = roomScopeMatches(prior?.data, lease) ? prior.data : {};
@@ -365,10 +393,14 @@ export const write = mutation({
       const message = { id: crypto.randomUUID(), threadId: key, ...scope, authorId: uid, authorType: landlord(lease, identity) ? 'landlord' : 'tenant', body: text(input.body), createdAt: now };
       await put(ctx, 'message', message.id, uid, message, lease._id);
       await put(ctx, 'room-thread', key, lease.ownerId, {
-        ...scope, lastMessageAt: now, unreadFor: [recipient],
+        ...scope,
+        // A shared room URL can outlive a tenancy. Start a separate email and
+        // unread cycle whenever the pair changes, including for legacy rooms.
+        roomScopeId: previous.roomScopeId || message.id,
+        lastMessageAt: now, unreadFor: [recipient],
         readAtByUser: { ...(previous.readAtByUser || {}), [uid]: now },
       }, lease._id);
-      await notify(ctx, recipient, lease._id, 'You have a new private tenant–landlord message.');
+      await notify(ctx, recipient, lease._id, 'You have a new private tenant–landlord message.', '/messages?place=' + encodeURIComponent(lease._id), 'message');
       await ctx.scheduler.runAfter(2 * 60_000, internal.emailAutomation.queueThreadMessageNotifications, { threadId: key });
       return message;
     }
@@ -387,7 +419,7 @@ export const write = mutation({
       if (!row) throw new Error('Message not found');
       const threadId = text(row.data.threadId, 400);
       if (threadId.startsWith('place-room-')) {
-        const lease = await leaseFor(ctx, row.placeId || threadId.slice('place-room-'.length));
+        const lease = await homeRoom(ctx, await leaseFor(ctx, row.placeId || threadId.slice('place-room-'.length)));
         requireConnectedRoom(lease, identity);
         if (!roomScopeMatches(row.data, lease)) throw new Error('Forbidden');
       } else {
@@ -461,6 +493,9 @@ export const write = mutation({
       await removeLease(ctx, lease);
       return true;
     }
+    if (lease.status === 'APPROVED' && ['updatePlace', 'approveReplacement', 'requestExit', 'cancelExit', 'decideExit', 'checklist'].includes(operation)) {
+      throw new Error('Resolve the active handover before changing this listing.');
+    }
     const state = { ...(lease.placeState || {}) };
     if (operation === 'requestExit') { allow(lease, identity, 'tenant'); if (!/^\d{4}-\d{2}-\d{2}$/.test(input.leaveDate) || Number.isNaN(Date.parse(input.leaveDate))) throw new Error('Invalid leave date'); if (state.status === 'exit_requested') throw new Error('Exit already requested'); state.status = 'exit_requested'; state.leaveDate = input.leaveDate; state.exitNotes = typeof input.notes === 'string' ? text(input.notes, 2000) : ''; }
     else if (operation === 'cancelExit') { allow(lease, identity, 'tenant'); if (state.status !== 'exit_requested') throw new Error('No pending exit'); state.status = 'occupied'; }
@@ -518,6 +553,7 @@ export const write = mutation({
 });
 
 export async function removeLease(ctx: any, lease: any) {
+  if (lease.status === 'APPROVED') throw new Error('Cancel the approval or finish the handover before deleting this listing.');
   if (lease.status === 'TRANSFERRED') throw new Error('A transferred home cannot be deleted by its former tenant.');
   await archivePropertyForDeletedLease(ctx, lease._id, lease.ownerId);
   await ctx.db.delete(lease._id);
@@ -589,6 +625,22 @@ export const acceptInvitationInternal = internalMutation({
       action: 'landlord_relationship_authorized',
       source: 'landlord_invitation_accept',
     });
-    return { success: true };
+    // Requests can arrive before the landlord accepts. Surface only current
+    // requests in the landlord's home chat, never the tenant's enquiry thread.
+    const requests = await ctx.db.query('domainRecords')
+      .withIndex('by_place', q => q.eq('kind', 'application').eq('placeId', lease._id))
+      .order('desc').collect();
+    let nextRequest: string | undefined;
+    for (const request of requests) {
+      if (request.data.status !== 'requested' || !(request.data.expiresAt > now)) continue;
+      if (request.ownerId === args.subject) {
+        await ctx.db.patch(request._id, { data: { ...request.data, status: 'withdrawn', updatedAt: now } });
+        continue;
+      }
+      const path = conversationPath(lease._id, request.ownerId, true, request._id);
+      nextRequest ??= path;
+      await notify(ctx, args.subject, lease._id, 'A takeover request is ready in Messages.', path);
+    }
+    return { success: true, destination: nextRequest || '/landlord?listing=' + encodeURIComponent(lease._id) };
   },
 });

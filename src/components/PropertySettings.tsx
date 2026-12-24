@@ -34,7 +34,10 @@ export function PropertySettings({ listingId, owner, landlord, locale }: {
     {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
     {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
     <p className="text-sm text-slate-600">{say('Current known monthly total: ', 'Aktualna znana suma miesięczna: ')}<strong>{formatPLN(knownMonthlyCost({monthlyRentPLN: place.rentPLN, czynszAdminPLN: place.czynszPLN, billsMode: place.billsMode, fixedBillsPLN: place.fixedBillsPLN}), locale)}</strong> · {billsLabel(place.billsMode, place.fixedBillsPLN, locale)}. {say('Usage-based and unconfirmed bills are not included in this total; fixed bills are included. Deposit is separate.', 'Opłaty według zużycia i nieustalone nie są wliczone w sumę; stałe media są wliczone. Kaucja jest osobno.')}</p>
-    {owner && <details className="border-t border-slate-100 pt-3">
+    {place.publicationStatus === 'APPROVED' && (
+      <p className="text-sm text-slate-600">{say('Listing details are locked during handover. Manage the approval in Messages.', 'Dane ogłoszenia są zablokowane podczas przekazania. Zarządzaj zgodą w wiadomościach.')}</p>
+    )}
+    {owner && place.publicationStatus !== 'APPROVED' && <details className="border-t border-slate-100 pt-3">
       <summary className="cursor-pointer min-h-11 py-2 font-semibold">{say('Edit property details', 'Edytuj dane lokalu')}</summary>
       <form className="grid gap-4 pt-3" onSubmit={e => {e.preventDefault(); const form = new FormData(e.currentTarget); void run(() => mutate('updatePlace', { updates: { rules: form.get('rules'), rentPLN: Number(form.get('rent')), czynszPLN: Number(form.get('admin')), depositPLN: Number(form.get('deposit')), occupancyStatus: form.get('occupancy'), availableFrom: form.get('takeover'), leaseEndDate: form.get('leaseEnd') } }));}}>
         <label className="grid gap-2 text-sm">{say('Monthly rent (PLN)', 'Miesięczny czynsz (PLN)')}<input className="border rounded-lg p-3 w-full" name="rent" type="number" min="0.01" max="100000" step="0.01" defaultValue={place.rentPLN} required /></label>
@@ -48,7 +51,7 @@ export function PropertySettings({ listingId, owner, landlord, locale }: {
         <button disabled={busy} className="justify-self-start min-h-11 rounded-lg bg-indigo-600 px-4 text-white font-semibold disabled:opacity-50">{say('Save details', 'Zapisz dane')}</button>
       </form>
     </details>}
-    {(place.status === 'occupied' || place.status === 'exit_requested') && <details className="border-t border-slate-100 pt-3">
+    {place.publicationStatus !== 'APPROVED' && (place.status === 'occupied' || place.status === 'exit_requested') && <details className="border-t border-slate-100 pt-3">
       <summary className="cursor-pointer min-h-11 py-2 font-semibold">{say('Early lease exit', 'Wcześniejsze zakończenie najmu')}</summary>
       {place.leaveDate && <p className="text-sm my-3">{say('Proposed departure: ', 'Proponowana wyprowadzka: ')}{place.leaveDate}</p>}
       {place.exitNotes && <p className="text-sm"><LiveTranslatedText original={place.exitNotes} translated={translations[`place:${listingId}:exit-notes`]} locale={locale} /></p>}

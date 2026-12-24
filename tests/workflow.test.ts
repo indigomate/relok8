@@ -204,6 +204,114 @@ describe("new housing journeys", () => {
     expect(deliveries.filter((delivery) => delivery.template === "handover_action")).toHaveLength(16);
     expect(deliveries.filter((delivery) => delivery.template === "handover_complete")).toHaveLength(3);
   });
+  test("handover isolates private home chat and revokes even legacy workspace access", async () => {
+    const { t, owner, a, b, landlord, id } = await setup();
+    const room = (client: typeof a) =>
+      client.query(api.domain.read, { operation: "roomMessages", input: { placeId: id } });
+    const send = (client: typeof a, body: string, expectedTenantId: string) =>
+      client.mutation(api.domain.write, { operation: "roomMessage", input: { placeId: id, body, expectedTenantId } });
+    const queueAlert = async () => {
+      const threadId = "place-room-" + id;
+      await t.run(async ctx => {
+        const row = await ctx.db.query("domainRecords")
+          .withIndex("by_key", q => q.eq("kind", "room-thread").eq("key", threadId)).unique();
+        await ctx.db.patch(row!._id, { data: { ...row!.data, lastMessageAt: Date.now() - 180000 } });
+      });
+      const result = await t.mutation(internal.emailAutomation.queueThreadMessageNotifications, { threadId });
+      expect(result.queued).toBe(1);
+      const alerts = await t.run(ctx => ctx.db.query("emailDeliveries").collect());
+      return alerts.filter(d => d.template === "unread_message").at(-1)!;
+    };
+    const old = await send(owner, "Old private message", "owner");
+    const oldAlert = await queueAlert();
+    expect(await room(landlord)).toHaveLength(1);
+    const applicationId = await apply(a, id);
+    await apply(b, id);
+    await landlord.mutation(api.workflow.decide, { applicationId, decision: "approved", reason: "" });
+    for (const step of ["documents", "deposit", "keys"] as const) {
+      for (const client of [landlord, owner, a]) {
+        await client.mutation(api.workflow.confirm, { applicationId, step, confirmed: true });
+      }
+    }
+    await expect(room(owner)).rejects.toThrow("Forbidden");
+    await expect(send(owner, "Wrong account", "owner")).rejects.toThrow("Forbidden");
+    await expect(send(landlord, "Old draft", "owner")).rejects.toThrow("tenant has changed");
+    for (const client of [a, landlord]) {
+      expect(await room(client)).toEqual([]);
+      await expect(client.mutation(api.domain.write, {
+        operation: "hideMessage", input: { messageId: old.id },
+      })).rejects.toThrow("Forbidden");
+    }
+    await send(a, "New tenancy", "a");
+    const newAlert = await queueAlert();
+    expect(newAlert.userId).toBe("landlord");
+    expect(newAlert.templateData.ctaUrl).toContain("/messages?place=" + encodeURIComponent(id));
+    expect(await t.mutation(internal.emails.markSending, { deliveryId: oldAlert._id })).toBeNull();
+    expect(await t.mutation(internal.emails.markSending, { deliveryId: newAlert._id })).toMatchObject({attempts:1});
+    const message = await send(landlord, "New private message", "a");
+    expect(await room(a)).toMatchObject([{ body: "New tenancy" }, { body: message.body }]);
+    await a.mutation(api.domain.write, { operation: "hideMessage", input: { messageId: message.id } });
+    expect(await room(a)).toHaveLength(1);
+    expect(await room(landlord)).toHaveLength(2);
+    await a.mutation(api.domain.write, { operation: "restoreMessage", input: { messageId: message.id } });
+    expect(await room(a)).toHaveLength(2);
+    const notices = await a.query(api.domain.read, { operation: "notifications", input: {} });
+    expect(notices).toContainEqual(expect.objectContaining({ conversation: "/messages?place=" + encodeURIComponent(id) }));
+    const history = { operation: "messages", input: { threadId: id + ":a" } };
+    expect(await owner.query(api.domain.read, history)).toHaveLength(1);
+    await expect(landlord.query(api.domain.read, history)).rejects.toThrow("Forbidden");
+    const [other] = await b.query(api.domain.read, { operation: "places", input: { includeProspects: true } });
+    expect(other.tenantId).toBe("");
+    expect(other.roomTenantName).toBeUndefined();
+    const [property] = await t.run(ctx => ctx.db.query("properties").collect());
+    const rel = await t.run(ctx => ctx.db.query("propertyRelationships")
+      .withIndex("by_property_user_type", q => q.eq("propertyId", property._id).eq("userId", "owner").eq("relationshipType", "tenant")).unique());
+    expect(rel?.status).toBe("revoked");
+    const overview = () => owner.query((api as any).propertiesV2.getWorkspaceOverview, { role: "tenant" });
+    expect(await overview()).toEqual([]);
+    await t.run(ctx => ctx.db.patch(rel!._id, {status:"active", revokedAt: undefined, validTo: undefined}));
+    expect(await overview()).toEqual([]);
+    await expect(owner.query((api as any).propertiesV2.getPrivate, { propertyId: property._id })).rejects.toThrow("Forbidden");
+    expect(await a.query((api as any).propertiesV2.getPrivate, { propertyId: property._id })).toMatchObject({_id: property._id});
+  });
+
+  test("late landlord acceptance routes to the pending request without exposing enquiries", async () => {
+    const { owner, landlord, a, b, id } = await setup(false);
+    const request = await apply(a, id);
+    const withdrawn = await apply(b, id);
+    await b.mutation(api.workflow.decide, { applicationId: withdrawn, decision: "withdrawn", reason: "Moved" });
+    const { token } = await owner.mutation(api.domain.write, {
+      operation: "invitation",
+      input: { placeId: id, email: "landlord@example.test", role: "landlord", scheduleDelivery: false },
+    });
+    const result = await landlord.mutation(internal.domain.acceptInvitationInternal, {
+      token, subject: "landlord", email: "landlord@example.test",
+    });
+    expect(result.destination).toBe("/messages?place=" + encodeURIComponent(id) + "&request=" + encodeURIComponent(request));
+    const notices = await landlord.query(api.domain.read, { operation: "notifications", input: {} });
+    expect(notices).toMatchObject([{ conversation: result.destination }]);
+    expect(await landlord.query(api.domain.read, { operation: "threads", input: {} })).toEqual([]);
+    await landlord.mutation(api.workflow.decide, { applicationId: request, decision: "approved", reason: "" });
+  });
+
+  test("paused listings reject new enquiries and approvals, approved terms stay fixed", async () => {
+    const { t, owner, a, b, landlord, id } = await setup();
+    await t.run(ctx => ctx.db.patch(id, { address: "Puławska 27/15" }));
+    expect((await t.query(api.leases.getById, { id }))?.address).toBe("Puławska 27");
+    const applicationId = await apply(a, id);
+    const approve = () => landlord.mutation(api.workflow.decide, {applicationId, decision: "approved", reason: ""});
+    await owner.mutation(api.workflow.publication, {listingId: id, published: false});
+    await expect(approve()).rejects.toThrow("published");
+    await expect(b.mutation(api.domain.write, {operation:"createThread",input:{ placeId:id }})).rejects.toThrow("no longer available");
+    await owner.mutation(api.workflow.publication, {listingId: id, published: true});
+    await approve();
+    await expect(owner.mutation(api.leases.deleteLease, {id})).rejects.toThrow("handover");
+    await expect(owner.mutation(api.domain.write, {
+      operation: "updatePlace", input: {placeId: id, updates: {rentPLN: 5000}},
+    })).rejects.toThrow("active handover");
+    expect((await t.query(api.leases.getById, { id }))?.monthlyRent).toBe(2000);
+  });
+
   test("cancelling approval returns listing to availability", async () => {
     const { t, a, landlord, id } = await setup();
     const applicationId = await apply(a, id);

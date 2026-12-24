@@ -15,6 +15,7 @@ type Activity = {
   id: string;
   landlord: boolean;
   owner: boolean;
+  landlordConnected?: boolean;
   applications: Array<{
     id: Id<'domainRecords'>;
     applicantId: string;
@@ -79,7 +80,9 @@ export function ConversationApplications({
   };
   const status = (s: string) =>
     ({
-      requested: say('Landlord review requested', 'Oczekuje na decyzję właściciela'),
+      requested: p?.landlordConnected === false
+        ? say('Waiting for landlord connection', 'Oczekiwanie na połączenie z właścicielem')
+        : say('Landlord review requested', 'Oczekuje na decyzję właściciela'),
       approved: say('Approved · arrange handover', 'Zatwierdzone · ustal przekazanie'),
       declined: say('Declined', 'Odrzucone'),
       withdrawn: say('Withdrawn', 'Wycofane'),
@@ -166,16 +169,21 @@ export function ConversationApplications({
           {a.reason && <p>{a.reason}</p>}
           {a.status === 'requested' && (
             <p>
-              {say(
-                'Next: the landlord reviews the request. This does not reserve the room or collect money. Expires: ',
-                'Dalej: właściciel rozpatruje wniosek. Wniosek nie rezerwuje pokoju ani nie pobiera środków. Ważny do: ',
-              )}
+              {p.landlordConnected === false
+                ? say('The tenant must connect their landlord in My Place before review. Expires on ', 'Najemca musi połączyć się z właścicielem w zakładce Moje miejsce. Wniosek ważny do ')
+                : place.publicationStatus === 'PAUSED'
+                  ? say('The tenant must republish this listing before approval. Expires on ', 'Najemca musi ponownie opublikować ogłoszenie przed zatwierdzeniem. Wniosek ważny do ')
+                  : say(
+                      'The landlord reviews the request. The room remains available and no money is collected. Expires on ',
+                      'Właściciel rozpatruje wniosek. Pokój pozostaje dostępny i nie pobieramy opłat. Wniosek ważny do ',
+                    )}
               {new Date(a.expiresAt).toLocaleDateString(pl ? 'pl-PL' : 'en-GB')}
             </p>
           )}
           <ApplicationDecision
             key={a.id + a.status}
             landlord={p.landlord}
+            canApprove={place.publicationStatus !== 'PAUSED'}
             applicant={!p.owner && !p.landlord}
             status={a.status}
             busy={busy}

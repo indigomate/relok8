@@ -161,6 +161,19 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const activePlace = activeTab === 'place_room'
     ? privatePlaces.find(p => p.id === roomPlaceId)
     : places.find(p => p.id === activeThread?.placeId);
+  const roomTenant = activeTab === 'place_room' ? activePlace?.tenantId : undefined;
+  const recipient = activeTab === 'place_room'
+    ? roomTenant && JSON.stringify([activePlace?.id, roomTenant, activePlace?.landlordId])
+    : activeThread?.id;
+  const recipientRef = useRef(recipient);
+  useLayoutEffect(() => {
+    // A handover can change the recipient while the landlord has a draft open.
+    recipientRef.current = recipient;
+    setMessages([]);
+    setInputText('');
+    setComposerStatus(null);
+  }, [recipient]);
+  useEffect(() => { clearUndo(); }, [roomTenant, clearUndo]);
   // Swiping away a chat is personal. It must not strand an active request.
   const hiddenRequests = useMemo(() => {
     const ids = new Set(threads.map(t => t.id));
@@ -224,7 +237,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
           ? conversations.find(t => t.id === activeThreadId)
           : undefined;
         if (selected || (activeTab === 'place_room' && activePlace)) {
-          const history = selected ? await getThreadMessages(selected.id) : await getPlaceRoomMessages(activePlace!.id);
+          const history = selected ? await getThreadMessages(selected.id) : await getPlaceRoomMessages(activePlace!.id, activePlace!.tenantId);
           if (current) setMessages(history);
         }
         if (current) setInboxError('');
@@ -236,7 +249,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     void refresh();
     const cancel = startPolling(refresh, 3000);
     return () => { current = false; cancel(); };
-  }, [isAuthenticated, activeThreadId, activeTab, activePlace?.id, locale]);
+  }, [isAuthenticated, activeThreadId, activeTab, activePlace?.id, roomTenant, locale]);
 
   // Scoped scrolling: Only scroll when user changes thread/tab, or when new message arrives and user is at bottom
   useEffect(() => {
@@ -267,7 +280,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const isTenant = Boolean(devUser && activePlace?.tenantId === devUser.id);
 
   const unavailableName = locale === 'pl' ? 'Imię niedostępne' : 'Name unavailable';
-  const tenantName = activePlace?.tenantName || (isTenant ? currentUser?.name || devUser?.name : '') || unavailableName;
+  const tenantName = (activeTab === 'place_room' && activePlace?.publicationStatus === 'TRANSFERRED'
+    ? activePlace.roomTenantName : activePlace?.tenantName) || (isTenant ? currentUser?.name || devUser?.name : '') || unavailableName;
   const landlordName = activePlace?.landlordName || (isLandlord ? currentUser?.name || devUser?.name : '') || unavailableName;
   const placeRoomMemberNames = [...new Set([tenantName, landlordName].filter((name) => name !== unavailableName))];
 
@@ -287,6 +301,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     : getProspectName(thread?.prospectId || '');
   const getThreadPreview = (thread: Thread): string => {
     const request = requestsForConversation(byPlace.get(thread.placeId), thread.id)[0];
+    if (request?.status === 'requested' && byPlace.get(thread.placeId)?.landlordConnected === false)
+      return locale === 'pl' ? 'Oczekiwanie na połączenie z właścicielem' : 'Waiting for landlord connection';
     if (request?.status === 'requested') return locale === 'pl' ? 'Oczekuje na decyzję' : 'Awaiting landlord review';
     if (request?.status === 'approved') return locale === 'pl' ? 'Ustal przekazanie' : 'Arrange handover';
     if (thread.status === 'needs_human') return locale === 'pl' ? 'Czeka na Twoją odpowiedź' : 'Waiting for your reply';
@@ -362,7 +378,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   // Handle Send Message
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || isSending || (activeTab === 'place_room' ? !activePlace || !(isTenant || isLandlord) : !activeThread)) return;
+    if (!recipient || !inputText.trim() || isSending || (activeTab === 'place_room' ? !activePlace || !(isTenant || isLandlord) : !activeThread)) return;
 
     const text = inputText.trim();
     setInputText('');
@@ -371,22 +387,26 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 
     try {
       if (activeTab === 'place_room' && activePlace) {
-        const newMsg = await sendPlaceRoomMessage(activePlace.id, text);
-        setMessages((prev) => [...prev, newMsg]);
+        const newMsg = await sendPlaceRoomMessage(activePlace.id, text, activePlace.tenantId);
+        if (recipientRef.current !== recipient) return;
+        setMessages(prev => prev.some(m => m.id === newMsg.id) ? prev : [...prev, newMsg]);
         isUserNearBottomRef.current = true;
         scrollToBottom('smooth');
       } else if (activeThread) {
         const res = await sendThreadMessage(activeThread.id, text);
+        if (recipientRef.current !== recipient) return;
         setMessages((prev) => {
-          const list = [...prev, res.message];
-          if (res.onloReply) list.push(res.onloReply);
-          return list;
+          const list = new Map(prev.map(m => [m.id, m]));
+          list.set(res.message.id, res.message);
+          if (res.onloReply) list.set(res.onloReply.id, res.onloReply);
+          return [...list.values()];
         });
         setThreads((prev) => prev.map((t) => (t.id === res.thread.id ? res.thread : t)));
         isUserNearBottomRef.current = true;
         scrollToBottom('smooth');
       }
     } catch (err: any) {
+      if (recipientRef.current !== recipient) return;
       setInputText(text);
       setComposerStatus({
         tone: 'error',
@@ -993,6 +1013,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                 <textarea
                   ref={composerRef}
                   id="conversation-message"
+                  disabled={!recipient}
                   rows={1}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -1007,7 +1028,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                 />
                 <button
                   type="submit"
-                  disabled={!inputText.trim() || isSending}
+                  disabled={!recipient || !inputText.trim() || isSending}
                   aria-busy={isSending}
                   className="w-11 h-11 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition-colors shadow-2xs shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   aria-label="Send message"
@@ -1131,7 +1152,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
             </div>
 
             {/* View full listing link */}
-            {onOpenListing && activePlace && (
+            {onOpenListing && activePlace && activePlace.publicationStatus === 'AVAILABLE' && (
               <button
                 type="button"
                 onClick={() => onOpenListing(activePlace.id)}

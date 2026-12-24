@@ -1,3 +1,4 @@
+import { ListingPhoto } from '../components/ListingPhoto';
 import { knownMonthlyCost } from '../utils/listingFlow';
 import React from 'react';
 import { Bookmark, ArrowLeft, Trash2, MapPin } from 'lucide-react';
@@ -109,13 +110,11 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
                   className="relative aspect-[4/3] bg-slate-100 cursor-pointer overflow-hidden"
                   onClick={() => onSelectListing(listing)}
                 >
-                  <img
+                  <ListingPhoto
+                    locale={locale}
                     src={listing.images[0]}
                     alt={listing.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    onError={(e) => {
-                      e.currentTarget.src = '/images/listing_warsaw_mokotow_1790621438299.jpg';
-                    }}
                   />
                   <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/50 backdrop-blur-md text-white">
                     {listing.city} · {listing.roomType}

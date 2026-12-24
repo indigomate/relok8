@@ -28,7 +28,7 @@ const identity = {
 };
 
 describe('public listing identity and contact privacy', () => {
-  test('public listings show authenticated names, profile photos and supplied addresses while hiding direct contact and account identifiers', async () => {
+  test('public listings show the building and verified profile while keeping unit, contacts and account identifiers private', async () => {
     const t = convexTest(schema, modules);
     const owner = t.withIdentity(identity);
     const id = await owner.mutation((api as any).leases.create, {
@@ -53,7 +53,11 @@ describe('public listing identity and contact privacy', () => {
     });
 
     const listing = await t.query((api as any).leases.getById, { id });
-    expect(listing.address).toBe('ul. Sekretna 42 / 12');
+    expect(listing.address).toBe('ul. Sekretna 42');
+    expect((await t.query(api.leases.getPublishedById, { id }))?.address).toBe('ul. Sekretna 42');
+    expect((await t.query(api.leases.get, {}))[0].address).toBe('ul. Sekretna 42');
+    const home = await owner.query(api.domain.read, { operation: 'place', input: { id } });
+    expect(home.address).toBe('ul. Sekretna 42 / 12');
     expect(listing.coordinates).toEqual({ lat: 52.203456, lng: 21.012345 });
     expect(listing.currentTenant.name).toBe('Exact Private Name');
     expect(listing.currentTenant.avatar).toBe('https://example.test/me.jpg');

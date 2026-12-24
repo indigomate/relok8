@@ -10,7 +10,7 @@ The email and listing form focus on practical value:
 
 - Find an interested replacement before moving out.
 - Keep enquiries, landlord coordination, and handover steps in one workspace.
-- Show the member's supplied name and full address so interested people know who they are contacting and where the home is located.
+- Show the member’s name, street and building number. Keep the apartment number private.
 - Pause the listing if availability changes.
 
 Relok8 does not promise that a listing will secure a replacement, obtain landlord approval, transfer a contract, or protect a deposit.
@@ -44,7 +44,7 @@ These boundaries can be changed only when the product behavior and copy are upda
 | --- | --- | --- |
 | Member name | Supplied account/listing name | Retained for account and workflow records |
 | Avatar | Supplied listing avatar | May also remain in the account provider |
-| Home address | Full supplied street address | Retained in the listing record |
+| Home address | Street and building number | The form removes apartment numbers before publication. Older records can retain the private address. |
 | Map coordinates | Supplied map position | Retained in the listing record |
 | Landlord contact | Hidden | Used only in authorized landlord coordination |
 | Prospect identity | Verified profile name for conversation participants | Verified account identity remains with Clerk and protected profile data |
@@ -58,5 +58,5 @@ Members are also told to remove faces, documents, apartment numbers, and other p
 - Run the job again: no duplicate is created.
 - Reach day 10 without listing: exactly one follow-up is queued.
 - Publish a listing or withdraw consent: no further invitation is queued.
-- Open a public listing: the supplied name, full address, and precise location are visible, while account IDs, landlord email, and landlord phone remain absent.
+- Check a public listing with an apartment number in its saved address. Verify that only the street and building number appear in the address, and that account IDs and landlord contact details remain private.
 - Trigger a complaint or bounce webhook: the address is suppressed from future delivery.

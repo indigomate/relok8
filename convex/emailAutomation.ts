@@ -1,3 +1,5 @@
+import { unreadEmailPrefix } from './lib/conversations';
+import { homeTenantId } from './lib/tenantHome';
 import { internalMutation } from './_generated/server';
 import { internal } from './_generated/api';
 import { queueEmailDelivery } from './emails';
@@ -59,11 +61,12 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
   const lease = leaseId ? await ctx.db.get(leaseId) : null;
   if (!lease) return 0;
   const direct = threadRow.kind === 'room-thread';
-  if (direct && (!lease.ownerId || !lease.landlordUserId || thread.roomTenantId !== lease.ownerId || thread.roomLandlordId !== lease.landlordUserId)) return 0;
-  const participants = direct ? [lease.ownerId, lease.landlordUserId] : [threadRow.ownerId, lease.ownerId];
+  const tenantId = direct ? await homeTenantId(ctx, lease) : lease.ownerId;
+  if (direct && (!tenantId || !lease.landlordUserId || thread.roomTenantId !== tenantId || thread.roomLandlordId !== lease.landlordUserId)) return 0;
+  const participants = direct ? [tenantId, lease.landlordUserId] : [threadRow.ownerId, tenantId];
   const messages = (await ctx.db.query('domainRecords').withIndex('by_place', (q: any) => q.eq('kind', 'message').eq('placeId', lease._id)).collect())
     .filter((row: any) => row.data?.threadId === threadRow.key && typeof row.data?.createdAt === 'number' &&
-      (!direct || (row.data.roomTenantId === lease.ownerId && row.data.roomLandlordId === lease.landlordUserId)));
+      (!direct || (row.data.roomTenantId === tenantId && row.data.roomLandlordId === lease.landlordUserId)));
   const readAtByUser = thread.readAtByUser && typeof thread.readAtByUser === 'object' ? thread.readAtByUser : {};
   let queued = 0;
 
@@ -79,13 +82,15 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
       ? await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', latest.authorId)).unique()
       : null;
     const locale = emailLocale(profile.locale);
+    const prefix = unreadEmailPrefix(threadRow);
     const prior = (await ctx.db.query('emailDeliveries').withIndex('by_user', (q: any) => q.eq('userId', userId)).collect())
-      .filter((delivery: any) => delivery.template === 'unread_message' && delivery.relatedId === threadRow.key)
+      .filter((delivery: any) => delivery.template === 'unread_message' && delivery.relatedId === threadRow.key &&
+        delivery.idempotencyKey.startsWith(prefix))
       .sort((a: any, b: any) => b.createdAt - a.createdAt)[0];
     // Coalesce bursts, but allow a later message to notify an inactive recipient.
     if (prior && (prior.createdAt >= latest.createdAt || now - prior.createdAt < 30 * 60_000)) { console.info('Unread email skipped', { reason: 'duplicate_or_cooldown' }); continue; }
     const result = await queueEmailDelivery(ctx, {
-      idempotencyKey: `unread-message:${keyPart(threadRow._id)}:${keyPart(profile._id)}:${latest.createdAt}`,
+      idempotencyKey: `${prefix}${keyPart(profile._id)}:${latest.createdAt}`,
       userId,
       recipient: profile.email,
       template: 'unread_message',
@@ -95,7 +100,7 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
         senderName: latest?.authorName || senderProfile?.fullName || (latest?.authorId === 'onlo' ? 'Onlo' : undefined),
         listingTitle: lease?.title || (locale === 'pl' ? 'ogłoszenia Relok8' : 'a Relok8 listing'),
         count: unread.length,
-        ctaUrl: `${appOrigin()}${locale === 'pl' ? '/pl' : ''}${direct ? (userId === lease.landlordUserId ? '/landlord?chat=' : '/messages?place=') + encodeURIComponent(lease._id) : '/messages?thread=' + encodeURIComponent(threadRow.key)}`,
+        ctaUrl: `${appOrigin()}${locale === 'pl' ? '/pl' : ''}${direct ? '/messages?place=' + encodeURIComponent(lease._id) : '/messages?thread=' + encodeURIComponent(threadRow.key)}`,
       },
       relatedId: threadRow.key,
       scheduleDelivery: !profile.email.endsWith('.test'),

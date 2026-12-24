@@ -1,3 +1,4 @@
+import { publicListingAddress } from '../../src/utils/listingAgent';
 import { validLeaseDates } from '../../src/utils/leaseTiming';
 import { normalizeSchoolDistance } from '../../src/utils/schoolDistance';
 import type { QueryCtx, MutationCtx, ActionCtx } from "../_generated/server";
@@ -67,6 +68,7 @@ export async function requireLandlord(ctx: AuthCtx, record: { landlordUserId?: s
 }
 export function publicListing<T extends Record<string, any>>(record: T): T {
   const { landlordContactPhone, landlordContactEmail, landlordEmailPending, ownerId, landlordUserId, placeState, lockedByUserId, reservedByName, ...safe } = record;
+  if (typeof safe.address === 'string') (safe as Record<string, any>).address = publicListingAddress(safe.address);
   if ('distanceToCampus' in safe) {
     const publicSafe = safe as Record<string, any>;
     publicSafe.distanceToCampus = normalizeSchoolDistance(publicSafe.distanceToCampus) || undefined;

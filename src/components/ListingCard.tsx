@@ -27,51 +27,13 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   onOpenAIChat,
   locale = 'en',
 }) => {
-  const FALLBACK_ROOM_IMAGE = '';
-
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
-  const [imgSrc, setImgSrc] = useState<string>(() => {
-    const raw = listing.images?.[0];
-    return raw && typeof raw === 'string' && raw.trim().length > 0 ? raw : FALLBACK_ROOM_IMAGE;
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(!listing.images?.[0]);
-
+  const imgSrc = listing.images?.[currentImgIndex] || listing.images?.[0];
+  const [loaded, setLoaded] = useState<string>();
+  const [failed, setFailed] = useState<string>();
+  const hasError = !imgSrc || failed === imgSrc;
+  const isLoading = !hasError && loaded !== imgSrc;
   const convex = useConvex();
-
-  useEffect(() => {
-    const candidate = listing.images?.[currentImgIndex] || listing.images?.[0];
-    if (candidate && typeof candidate === 'string' && candidate.trim().length > 0) {
-      setImgSrc(candidate);
-      setHasError(false);
-      setIsLoading(true);
-    } else {
-      setImgSrc(FALLBACK_ROOM_IMAGE);
-      setHasError(false);
-      setIsLoading(true);
-    }
-  }, [currentImgIndex, listing.images]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [imgSrc]);
-
-  const handleImageLoad = () => {
-    setIsLoading(false);
-    setHasError(false);
-  };
-
-  const handleImageError = () => {
-    setIsLoading(false);
-    if (imgSrc !== FALLBACK_ROOM_IMAGE) {
-      setImgSrc(FALLBACK_ROOM_IMAGE);
-    } else {
-      setHasError(true);
-    }
-  };
 
   const convexDoc = convex.db.listings.find((l) => l._id === listing.id);
   const isLocked = Boolean(convexDoc?.isLocked && convexDoc.lockedUntil && convexDoc.lockedUntil > Date.now());
@@ -106,7 +68,6 @@ export const ListingCard: React.FC<ListingCardProps> = ({
 
     if (Math.abs(diffX) > 35 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
       if (!listing.images || listing.images.length <= 1) return;
-      setIsLoading(true);
       if (diffX < 0) {
         setCurrentImgIndex((prev) => (prev === listing.images.length - 1 ? 0 : prev + 1));
       } else {
@@ -122,7 +83,6 @@ export const ListingCard: React.FC<ListingCardProps> = ({
     e.stopPropagation();
     e.preventDefault();
     if (!listing.images || listing.images.length <= 1) return;
-    setIsLoading(true);
     setCurrentImgIndex((prev) => (prev === 0 ? listing.images.length - 1 : prev - 1));
   };
 
@@ -130,7 +90,6 @@ export const ListingCard: React.FC<ListingCardProps> = ({
     e.stopPropagation();
     e.preventDefault();
     if (!listing.images || listing.images.length <= 1) return;
-    setIsLoading(true);
     setCurrentImgIndex((prev) => (prev === listing.images.length - 1 ? 0 : prev + 1));
   };
 
@@ -190,8 +149,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
             decoding="async"
             width="400"
             height="300"
-            onLoad={handleImageLoad}
-            onError={handleImageError}
+            onLoad={() => setLoaded(imgSrc)}
+            onError={() => setFailed(imgSrc)}
             className={`w-full h-full object-cover group-hover:scale-102 transition-transform duration-300 motion-reduce:transition-none ${
               isLoading ? 'opacity-0' : 'opacity-100'
             }`}
