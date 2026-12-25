@@ -1,0 +1,135 @@
+.r8-hero-scene {
+  --hero-accent: #aaa6ff;
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(8px, 1.05vw, 14px);
+}
+.r8-hero-scene::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 12% -3% 6%;
+  border: 1px solid #9faeff1a;
+  border-radius: 34px;
+  transform: rotate(-2.2deg);
+  pointer-events: none;
+}
+.r8-hero-scene::after {
+  content: "";
+  position: absolute;
+  z-index: -3;
+  inset: 18% 8% 12%;
+  background: linear-gradient(135deg, #7d76ff14, transparent 42%, #ff8a8410);
+  filter: blur(26px);
+  pointer-events: none;
+}
+.r8-hero-scene-frame {
+  position: relative;
+  min-width: 0;
+  padding: clamp(8px, 1.05vw, 13px);
+  border: 1px solid #aeb8dc45;
+  border-radius: 30px;
+  background: linear-gradient(145deg, #2b3855e8, #121b31ed 70%);
+  box-shadow: 0 34px 80px -48px #020617, inset 0 1px #e6e9ff25;
+}
+.r8-hero-scene-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(135deg, black, transparent 68%);
+  pointer-events: none;
+}
+.r8-hero-scene-frame > * { position: relative; z-index: 1; }
+.r8-hero-scene-ambient {
+  position: absolute;
+  z-index: -1;
+  top: 9%;
+  right: 7%;
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8279ff38 0%, #8279ff08 42%, transparent 70%);
+  pointer-events: none;
+}
+.r8-hero-orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid #aab4ef1c;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.r8-hero-orbit--a { inset: 4% -4% 19% 23%; transform: rotate(12deg); }
+.r8-hero-orbit--b { inset: 26% 16% -2% -2%; transform: rotate(-17deg); border-color: #ff9a9512; }
+.r8-hero-scene-signal {
+  position: absolute;
+  z-index: 2;
+  left: 18%;
+  right: 14%;
+  bottom: -3px;
+  height: 1px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, transparent, var(--hero-accent), transparent);
+  box-shadow: 0 0 18px var(--hero-accent);
+  opacity: .7;
+  pointer-events: none;
+}
+.r8-hero-scene--vision, .r8-hero-scene--about { --hero-accent: #c8c8ff; }
+.r8-hero-scene--property-dna { --hero-accent: #b6b1ff; }
+.r8-hero-scene--tenant-os { --hero-accent: #9dc8ff; }
+.r8-hero-scene--landlord-os { --hero-accent: #b9b6ff; }
+.r8-hero-scene--onlo { --hero-accent: #ff9d98; }
+.r8-hero-scene--payments { --hero-accent: #ff938b; }
+.r8-hero-scene--contact { --hero-accent: #a7d6ff; }
+.r8-hero-scene--platform { padding: 0; }
+.r8-hero-scene--company { padding: 0; overflow: visible; }
+.r8-hero-scene--company .r8-hero-scene-frame { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.r8-hero-scene--company .r8-hero-scene-frame::before { display: none; }
+.r8-hero-scene--company::before { inset: 9% -5% 7%; border-color: #9faeff18; }
+.r8-hero-scene--company .r8-hero-scene-signal { bottom: -10px; }
+.r8-hero-scene--platform .r8-hero-scene-frame { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.r8-hero-scene--platform .r8-hero-scene-frame::before { display: none; }
+.r8-hero-scene--platform::before { inset: 15% 0 10%; transform: rotate(0); }
+.r8-hero-scene--platform .r8-hero-orbit--a { inset: 5% 0 23% 23%; }
+
+.r8-contact-hero-visual { min-width: 0; padding: clamp(17px, 2.2vw, 27px); border: 1px solid #aeb8dc45; border-radius: 22px; background: #101a2fe8; color: #f7f8ff; }
+.r8-contact-hero-topline { display: flex; align-items: center; gap: 9px; padding-bottom: 17px; border-bottom: 1px solid #ffffff17; }
+.r8-contact-hero-topline strong { font: 650 14px/1.2 var(--font-display), system-ui, sans-serif; letter-spacing: -.015em; }
+.r8-contact-hero-topline small { margin-left: auto; color: #aeb9d4; font-size: 11px; }
+.r8-contact-hero-pulse { width: 8px; height: 8px; border-radius: 50%; background: #7de0ba; box-shadow: 0 0 0 5px #7de0ba18; }
+.r8-contact-hero-grid { display: grid; gap: 10px; padding-top: 16px; }
+.r8-contact-hero-channel { display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-width: 0; padding: 13px 12px; border: 1px solid #c0caff1f; border-radius: 13px; background: #1c2740b8; transition: border-color .25s ease, transform .25s ease, background-color .25s ease; }
+.r8-contact-hero-channel:hover { border-color: #b7b2ff80; background: #263354; transform: translateX(3px); }
+.r8-contact-hero-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; color: #c9c6ff; background: #7f78ff22; }
+.r8-contact-hero-channel div { min-width: 0; display: grid; gap: 4px; }
+.r8-contact-hero-channel small { color: #aeb9d4; font-size: 11px; }
+.r8-contact-hero-channel strong { color: #fff; font-size: 13px; overflow-wrap: anywhere; }
+.r8-contact-hero-arrow { color: #bcb8ff; font-size: 18px; }
+.r8-contact-hero-foot { display: flex; align-items: center; gap: 8px; margin-top: 15px; color: #aeb9d4; font-size: 11px; }
+.r8-contact-hero-foot svg { color: #9dc8ff; }
+
+@media (max-width: 850px) {
+  .r8-hero-scene { padding-inline: 0; }
+  .r8-hero-scene::before { inset: 8% 0 5%; }
+  .r8-hero-orbit--a { inset: 4% 0 20% 27%; }
+  .r8-hero-orbit--b { inset-inline: 0; }
+  .r8-hero-scene--company { overflow: clip; }
+  .r8-hero-scene--company::before { inset-inline: 0; }
+}
+@media (max-width: 540px) {
+  .r8-hero-scene-frame { padding: 5px; border-radius: 22px; }
+  .r8-hero-scene--platform .r8-hero-scene-frame { padding: 0; }
+  .r8-contact-hero-visual { padding: 14px; border-radius: 18px; }
+  .r8-contact-hero-topline small { display: none; }
+  .r8-contact-hero-channel { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 9px; padding: 11px 9px; }
+  .r8-contact-hero-icon { width: 32px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r8-hero-scene-frame { opacity: 1 !important; transform: none !important; }
+  .r8-contact-hero-channel { transition: none; }
+  .r8-contact-hero-channel:hover { transform: none; }
+}

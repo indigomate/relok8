@@ -204,7 +204,22 @@ describe('corporate redesign contract', () => {
       expect(html).toContain('id="r8-page-title"');
       expect(html).toContain('id="company-main"');
       expect(html).toContain('aria-current="page"');
+      expect(html).toContain('data-hero-scene="'+name+'"');
     }
+  });
+
+  test('contact uses the same visual hero stage as product pages', () => {
+    const html = render('company-contact', 'en');
+    expect(html).toContain('data-hero-scene="contact"');
+    expect(html).toContain('r8-contact-hero-visual');
+    expect(html).toContain('A human reply');
+  });
+
+  test('home hero participates in the shared scene contract', () => {
+    const html = render('company', 'en');
+    expect(html).toContain('data-hero-page="home"');
+    expect(html).toContain('data-hero-scene="company"');
+    expect(html).toContain('Interactive property lifecycle model');
   });
 
   test.each(['company-platform','company-property-dna','company-tenant-os','company-landlord-os','company-onlo','company-payments'] as const)('%s identifies sample interactions as conceptual',route=>{

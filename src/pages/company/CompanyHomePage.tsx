@@ -6,6 +6,7 @@ import { PropertyExperience } from '../../components/company/PropertyExperience'
 import { CompanyReveal } from '../../components/company/CompanyReveal';
 import '../../components/company/company-motion.css';
 import { CompanyBodyShowcase } from '../../components/company/CompanyBodyShowcase';
+import { CompanyHeroScene } from '../../components/company/CompanyHeroScene';
 
 interface PageProps {
   locale: 'en' | 'pl';
@@ -17,7 +18,7 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
   return (
     <div className="text-left bg-white text-slate-950 font-sans antialiased">
       {/* The physical home and its persistent digital identity are the signature visual. */}
-      <section className="company-home-hero r8-experience-hero relative min-h-[85vh] lg:min-h-[90vh] bg-[#111827] text-white flex flex-col justify-between px-6 sm:px-12 lg:px-20 py-20 overflow-hidden">
+      <section className="company-home-hero r8-experience-hero relative min-h-[85vh] lg:min-h-[90vh] bg-[#111827] text-white flex flex-col justify-between px-6 sm:px-12 lg:px-20 py-20 overflow-hidden" data-hero-page="home">
         <div className="company-home-inner relative z-10 max-w-7xl mx-auto w-full my-auto py-12 sm:py-20">
           <CompanyReveal className="company-hero-copy">
             <p className="company-hero-kicker">{pl ? 'Infrastruktura najmu' : 'Rental infrastructure'}</p>
@@ -52,7 +53,9 @@ export const CompanyHomePage: React.FC<PageProps> = ({ locale }) => {
         </div>
 
         <div className="company-hero-stage">
-          <PropertyExperience locale={locale} />
+          <CompanyHeroScene route="company">
+            <PropertyExperience locale={locale} />
+          </CompanyHeroScene>
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto w-full flex justify-center pb-2">

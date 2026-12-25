@@ -5,6 +5,7 @@ import { COMPANY_SEO, READINESS_LABELS, type ReadinessStatus } from '../../data/
 import { companyPath, domainBaseOrigin, marketplaceHomeUrl, resolveDomainFromHost, type CompanySubpath } from '../../utils/domains';
 import { navigateTo, type RouteType } from '../../utils/router';
 import { CompanyReveal } from './CompanyReveal';
+import { CompanyHeroScene } from './CompanyHeroScene';
 import './company-pages.css';
 
 export type CompanyLocale = 'en' | 'pl';
@@ -54,7 +55,7 @@ export function CorporateHero({ route, locale, kicker, title, highlight, descrip
           {description && <p className="r8-subhero-description">{description}</p>}
           {actions && <div className="r8-corp-actions">{actions}</div>}
         </CompanyReveal>
-        {visual && <div className="r8-subhero-visual">{visual}</div>}
+        {visual && <div className="r8-subhero-visual"><CompanyHeroScene route={route}>{visual}</CompanyHeroScene></div>}
         {children}
       </div>
     </div>
