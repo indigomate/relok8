@@ -235,3 +235,22 @@ describe('corporate redesign contract', () => {
       expect(render(alias,'en')).toContain('data-corporate-page="platform"');
   });
 });
+
+describe('platform layer explorer', () => {
+  test.each(['en', 'pl'] as const)('maps all five layers to their %s product pages', (locale) => {
+    const html = renderToStaticMarkup(createElement(CompanySite, { route: 'company-platform', locale, onSelectLocale: vi.fn() }));
+    const hero = html.slice(html.indexOf('data-corporate-page="platform"'), html.indexOf('id="platform-products"'));
+    const cards = html.slice(html.indexOf('id="platform-products"'), html.indexOf('id="platform-domains"'));
+    const prefix = locale === 'pl' ? '/pl/company/platform/' : '/company/platform/';
+    const products = ['property-dna', 'tenant-os', 'landlord-os', 'onlo', 'payments'];
+    expect([...hero.matchAll(/data-layer="([^"]+)"/g)].map((match) => match[1])).toEqual(products);
+    expect(hero.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(hero).toContain('aria-live="polite"');
+    expect(hero).toContain('href="' + prefix + 'property-dna"');
+    for (const product of products) {
+      expect(cards).toContain('href="' + prefix + product + '"');
+    }
+    const pay = cards.slice(cards.indexOf('data-product="payments"'));
+    expect(pay).toContain('r8-corp-readiness--planned');
+  });
+});

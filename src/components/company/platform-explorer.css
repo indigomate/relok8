@@ -1,0 +1,235 @@
+.company-site main .r8-page-platform > .r8-subhero {
+  background-image: radial-gradient(ellipse 52% 82% at 67% 49%, #292c5c 0%, #171f3b 46%, transparent 95%);
+  background-color: #0c1222 !important;
+}
+
+.r8-page-platform .r8-subhero::before {
+  background-image: linear-gradient(27deg, transparent 49%, #a4afff0c 50%, transparent 51%),
+                    linear-gradient(-27deg, transparent 49%, #a4afff0c 50%, transparent 51%);
+  background-size: 88px 45px;
+  mask-image: radial-gradient(ellipse 47% 85% at 68% 50%, black 0%, transparent 94%);
+}
+
+.r8-page-platform .r8-subhero-grid {
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  grid-template-areas: "title stack" "info stack";
+  align-items: center;
+  column-gap: clamp(24px, 4vw, 65px);
+  row-gap: clamp(24px, 2.5vw, 36px);
+  padding-block: clamp(35px, 4vw, 64px) clamp(65px, 7vw, 110px);
+}
+.r8-page-platform .r8-subhero-copy { grid-area: title; align-self: end; }
+.r8-page-platform .r8-subhero-meta { margin-bottom: 16px; }
+.r8-page-platform .r8-subhero-visual { grid-area: stack; container-type: inline-size; }
+.r8-page-platform .r8-subhero .r8-corp-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  color: #c1c6e1;
+}
+.r8-page-platform .r8-subhero .r8-corp-eyebrow::before {
+  content: "";
+  width: 30px;
+  height: 1px;
+  background: #aaa9fa;
+}
+.company-site main .r8-page-platform .r8-subhero h1 {
+  font-size: clamp(50px, 5.85vw, 86px);
+  letter-spacing: -.055em;
+  line-height: 1.065;
+  max-width: 12ch;
+}
+.r8-page-platform .r8-subhero h1 span { display: block; color: #b6b1ff; }
+
+.r8-layer-detail {
+  grid-area: info;
+  align-self: start;
+  border-top: 1px solid #c8d1ff38;
+  max-width: 455px;
+  padding-top: 26px;
+}
+/* Use the tallest translation for all five states. The CTA never jumps. */
+.r8-layer-panels { display: grid; }
+.r8-layer-panels > div {
+  grid-area: 1 / 1;
+  transition: opacity .25s ease-out, transform .35s var(--r8-ease);
+}
+.r8-layer-panels > [aria-hidden=true] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+}
+.r8-layer-title { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.r8-layer-title strong {
+  font: 650 clamp(20px, 1.65vw, 25px)/1.3 var(--font-display);
+  letter-spacing: -.025em;
+  color: #fafaff;
+}
+.r8-layer-title .r8-corp-readiness { color: #d3d0ff; background: #a7a5ff1f; font-weight: 500; font-size: 12px; }
+.r8-layer-title .r8-corp-readiness--planned { color: #ffdaab; background: #ffbd691a; }
+.r8-layer-title .r8-corp-readiness i { width: 6px; height: 6px; }
+.r8-layer-panels p {
+  margin: 12px 0 0;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.58;
+  color: #bcc6dd;
+  text-wrap: pretty;
+}
+.r8-layer-detail .r8-corp-link { margin-top: 26px; padding-left: 21px; gap: 18px; min-height: 50px; min-width: min(230px,100%); justify-content: space-between; }
+.r8-layer-detail .r8-corp-link-icon { width: 32px; height: 32px; flex-basis: 32px; }
+
+/* Each button owns a drawing and its label. Padding reserves space for
+   the model's roof and the bottom edge of the final glass plate. */
+.r8-stack {
+  --label-width: 27cqi;
+  --step: max(48px, 9.25cqi);
+  --lift: min(1.25cqi, 10px);
+  position: relative;
+  padding-block: 17.5% 13%;
+  isolation: isolate;
+}
+.r8-stack::before {
+  content: "";
+  position: absolute;
+  inset: auto 32% -3% 0;
+  height: 36%;
+  background: radial-gradient(closest-side, #6459ed42, transparent);
+  pointer-events: none;
+}
+.r8-layer {
+  position: relative;
+  width: var(--label-width);
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  height: var(--step);
+  color: #c3cbe3;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.r8-layer .r8-plate-position {
+  display: flex;
+  position: absolute;
+  right: 100%;
+  width: calc(100cqi - var(--label-width));
+  align-items: center;
+  height: 100%;
+  pointer-events: none;
+  transition: transform .48s cubic-bezier(.22,.85,.25,1);
+}
+.r8-glass {
+  width: 100%;
+  height: auto;
+  display: block;
+  position: absolute;
+  overflow: visible;
+}
+.r8-plate {
+  pointer-events: visiblePainted;
+  opacity: .95;
+  transition: opacity .3s;
+}
+.r8-lit-surface,.r8-lit-edge { opacity: 0; transition: opacity .4s ease; }
+.r8-leader-trace { opacity: 0; }
+.r8-leader { color: #9da9d6; transition: color .25s; }
+.r8-layer-label {
+  display: flex;
+  position: relative;
+  width: 100%;
+  align-items: center;
+  gap: clamp(8px,1.4cqi,12px);
+  min-height: clamp(44px,7cqi,54px);
+  border-radius: 12px;
+  padding: 0 clamp(10px,2.1cqi,18px);
+  font-size: clamp(13px,2.05cqi,16px);
+  font-weight: 550;
+  letter-spacing: -.015em;
+  white-space: nowrap;
+  border: 1px solid #c0caff24;
+  background: #141d35cc;
+  transition: background .24s, border-color .24s, color .24s, box-shadow .3s;
+}
+.r8-layer-label > svg { color: #abaef5; flex-shrink: 0; }
+.company-site main .r8-stack .r8-layer { background: transparent !important; }
+.r8-layer[aria-pressed=true] .r8-layer-label {
+  color: white;
+  border-color: #b1acff;
+  background: #464480;
+  box-shadow: inset 0 0 16px #9a92ff24, 0 0 24px #7164ff21;
+}
+.r8-layer[aria-pressed=true] .r8-layer-label svg { color: #e0dbff; }
+.r8-layer[aria-pressed=true] .r8-leader-trace { opacity: 0; }
+.r8-leader { color: #e2daff; }
+.r8-layer[aria-pressed=true] .r8-plate { opacity: 1; }
+.r8-layer[aria-pressed=true] .r8-lit-surface { opacity: .88; }
+.r8-layer[aria-pressed=true] .r8-lit-edge { opacity: 1; filter: drop-shadow(0 3px 6px #8772ff); }
+.company-site main .r8-stack .r8-layer:focus-visible { outline: none; }
+.r8-layer:focus-visible .r8-layer-label { outline: 2px solid #e8ebff; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .r8-glass {
+    animation: r8-stack-arrive .66s var(--r8-ease) backwards;
+    animation-delay: calc((4 - var(--stack-index)) * 55ms);
+  }
+  .r8-layer[aria-pressed=true] .r8-leader-trace {
+    stroke: #fff;
+    stroke-dasharray: 1;
+    animation: r8-leader-signal .45s ease-out both;
+  }
+  .r8-layer:has(~ [aria-pressed=true]) .r8-plate-position { transform: translateY(calc(-1 * var(--lift))); }
+  .r8-layer[aria-pressed=true] ~ .r8-layer .r8-plate-position { transform: translateY(var(--lift)); }
+
+  .r8-motion-app .r8-stack .r8-layer:active { scale: 1; }
+  .r8-layer:active .r8-layer-label { scale: .98; }
+}
+@keyframes r8-stack-arrive {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes r8-leader-signal {
+  0% { opacity: 1; stroke-dashoffset: 1; }
+  65% { opacity: 1; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
+}
+@media (hover: hover) {
+  .r8-layer[aria-pressed=false]:hover .r8-layer-label { border-color: #838cbb; color: #fff; background: #28314d; }
+  .r8-layer[aria-pressed=false]:hover .r8-plate { opacity: 1; }
+  .r8-layer[aria-pressed=false]:hover .r8-lit-edge { opacity: .55; }
+  .r8-layer[aria-pressed=false]:hover .r8-leader-trace { opacity: 0; }
+.r8-leader { color: #c5cbf9; }
+}
+
+@container (max-width: 580px) {
+  .r8-stack { --label-width: max(31cqi, 139px); padding-block: 16.5% 12%; }
+  .r8-layer-label { padding-inline: 9px; gap: 7px; }
+  .r8-layer-label > svg { width: 16px; }
+}
+@container (max-width: 420px) {
+  .r8-stack { --label-width: 107px; padding-block: 15% 11%; }
+  .r8-layer-label { padding-inline: 5px; font-size: 12px; justify-content: center; }
+  .r8-layer-label > svg { display: none; }
+}
+@media (max-width: 850px) {
+  .r8-page-platform .r8-subhero-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas: "title" "stack" "info";
+    max-width: 590px;
+    margin-inline: auto;
+    gap: 18px;
+    padding-block: 28px 44px;
+  }
+  .r8-page-platform .r8-subhero-meta { display: none; }
+  .r8-page-platform .r8-subhero-visual { width: 100%; }
+  .company-site main .r8-page-platform .r8-subhero h1 { font-size: clamp(25px, 7.7vw, 49px); max-width: none; line-height: 1.14; }
+  .r8-page-platform .r8-subhero h1 span { display: inline; }
+  .r8-layer-detail { max-width: none; padding-top: 20px; }
+  .r8-layer-detail .r8-corp-link { margin-top: 18px; }
+  .r8-layer-panels p { margin-top: 9px; }
+}

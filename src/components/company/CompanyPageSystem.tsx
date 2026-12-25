@@ -39,7 +39,7 @@ export function CorporatePage({ name, children }: { name: string; children: Reac
   return <div className={`r8-corporate-page r8-page-${name}`} data-corporate-page={name}>{children}</div>;
 }
 
-export function CorporateHero({ route, locale, kicker, title, highlight, description, status, visual, actions }: { route: RouteType; locale: CompanyLocale; kicker: string; title: string; highlight?: string; description: string; status?: ReadinessStatus; visual?: React.ReactNode; actions?: React.ReactNode }) {
+export function CorporateHero({ route, locale, kicker, title, highlight, description, status, visual, actions, children }: { route: RouteType; locale: CompanyLocale; kicker: string; title: string; highlight?: string; description?: string; children?: React.ReactNode; status?: ReadinessStatus; visual?: React.ReactNode; actions?: React.ReactNode }) {
   const seo = COMPANY_SEO[route];
   return <section className={`r8-subhero ${visual ? 'r8-subhero-split' : 'r8-subhero-simple'}`} aria-labelledby="r8-page-title">
     <div className="r8-corp-container">
@@ -51,10 +51,11 @@ export function CorporateHero({ route, locale, kicker, title, highlight, descrip
         <CompanyReveal className="r8-subhero-copy">
           <div className="r8-subhero-meta"><p className="r8-corp-eyebrow">{kicker}</p>{status && <CorporateReadiness status={status} locale={locale} />}</div>
           <h1 id="r8-page-title">{title}{highlight && <> <span>{highlight}</span></>}</h1>
-          <p className="r8-subhero-description">{description}</p>
+          {description && <p className="r8-subhero-description">{description}</p>}
           {actions && <div className="r8-corp-actions">{actions}</div>}
         </CompanyReveal>
         {visual && <div className="r8-subhero-visual">{visual}</div>}
+        {children}
       </div>
     </div>
   </section>;

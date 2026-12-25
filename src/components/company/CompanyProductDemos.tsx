@@ -1,11 +1,8 @@
-import React, { useRef, useState } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight, BookOpenCheck, Building2, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Database, FileCheck2, FileText, Home, KeyRound, Layers, Lock, MessageSquare, ShieldCheck, Wallet, Wrench } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { PLATFORM_MODULES } from '../../data/companyContent';
-import { companyPath } from '../../utils/domains';
-import { AnimatedBeam } from './ui/AnimatedBeam';
-import { CorporateLink, CorporateReadiness, tr, type CompanyLocale } from './CompanyPageSystem';
+import { tr, type CompanyLocale } from './CompanyPageSystem';
 
 type DemoItem = { label: string; icon: LucideIcon; heading: string; detail: string; rows: { title: string; caption: string; icon?: LucideIcon; state?: string }[] };
 
@@ -68,31 +65,6 @@ export function WorkspaceDemo({ locale, variant }: { locale: CompanyLocale; vari
       </motion.div>
     </div>
   </DemoFrame>;
-}
-
-const moduleIcons = { 'property-dna': Layers, 'tenant-os': Home, 'landlord-os': Building2, onlo: MessageSquare, payments: Wallet } as const;
-
-export function PlatformTopology({ locale }: { locale: CompanyLocale }) {
-  const [selected, setSelected] = useState(0);
-  const t = (en: string, pl: string) => tr(locale, en, pl);
-  const mod = PLATFORM_MODULES[selected];
-  const containerRef = useRef<HTMLDivElement>(null);
-  const hubRef = useRef<HTMLButtonElement>(null);
-  const tenantRef = useRef<HTMLButtonElement>(null);
-  const landlordRef = useRef<HTMLButtonElement>(null);
-  const onloRef = useRef<HTMLButtonElement>(null);
-  const payRef = useRef<HTMLButtonElement>(null);
-  const refs = [hubRef, tenantRef, landlordRef, onloRef, payRef];
-  const inView = useInView(containerRef, { once: true, amount: .3 });
-  return <div className="r8-topology-frame" data-demo-frame>
-    <div className="r8-topology-head"><span>{t('Connected architecture', 'Połączona architektura')}</span><small>{t('Concept preview', 'Model koncepcyjny')}</small></div>
-    <div ref={containerRef} className="r8-topology" role="group" aria-label={t('Select a platform layer', 'Wybierz warstwę platformy')}>
-      {PLATFORM_MODULES.map((item, index) => {const Icon = moduleIcons[item.id]; return <button key={item.id} ref={refs[index]} type="button" data-layer={item.id} aria-pressed={selected === index} onClick={() => setSelected(index)} className={`r8-topology-node r8-topology-${item.id}`}><Icon size={25} strokeWidth={1.5} aria-hidden="true" /><strong>{t(item.nameEn,item.namePl)}</strong><small>{index === 0 ? t('Shared home record','Wspólny rekord') : item.id === 'payments' ? t('Planned','Planowane') : item.id === 'onlo' ? t('Intelligence','Inteligencja') : 'relok8.io'}</small></button>})}
-      <div className="r8-topology-paths" aria-hidden="true" />
-      {inView && refs.slice(1).map((ref, index) => <AnimatedBeam key={index} containerRef={containerRef} fromRef={hubRef} toRef={ref} pathColor="#667397" pathWidth={1.3} pathOpacity={.65} gradientStartColor="#818cf8" gradientStopColor="#e0e7ff" duration={1.7} delay={index * .12} repeat={0} />)}
-    </div>
-    <div className="r8-topology-detail" aria-live="polite"><div><strong>{t(mod.nameEn,mod.namePl)}</strong><CorporateReadiness locale={locale} status={mod.status} /></div><p>{t(mod.summaryEn,mod.summaryPl)}</p><CorporateLink href={companyPath(mod.subpath,locale)} variant="text">{t('Explore this layer','Poznaj tę warstwę')}</CorporateLink></div>
-  </div>;
 }
 
 export function DnaRecordDemo({ locale }: { locale: CompanyLocale }) {
