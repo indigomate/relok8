@@ -3,20 +3,25 @@ import { ENABLED_CITIES } from '../data/cities';
 import { SupportedLocale } from '../utils/formatters';
 import { t } from '../utils/translations';
 import { navigateTo, navigateToCity } from '../utils/router';
-import { corporateDestination, domainPath } from '../utils/domains';
+import { corporateDestination, domainPath, resolveSiteScope, Relok8SiteScope } from '../utils/domains';
 
 interface FooterProps {
   onOpenReportListing?: () => void;
   locale?: SupportedLocale;
   theme?: 'dark' | 'light';
   showGuestGuide?: boolean;
+  /** Footer is marketplace-only; the scope guard prevents accidental reuse on .tech/.io. */
+  scope?: Relok8SiteScope;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   onOpenReportListing,
   locale = 'en',
-  showGuestGuide = true
+  showGuestGuide = true,
+  scope
 }) => {
+  const resolvedScope = scope ?? resolveSiteScope();
+  if (resolvedScope !== 'marketplace') return null;
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
   const companyDest = corporateDestination('', locale === 'pl' ? 'pl' : 'en');
   const osHref = domainPath('io', locale === 'pl' ? 'pl' : 'en');
@@ -28,7 +33,7 @@ export const Footer: React.FC<FooterProps> = ({
   };
 
   return (
-    <footer className="mt-20 bg-slate-50 border-t border-slate-200 text-xs text-slate-600 transition-colors pb-24 md:pb-0">
+    <footer data-site-scope="marketplace" className="mt-20 bg-slate-50 border-t border-slate-200 text-xs text-slate-600 transition-colors pb-24 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-10">
         
         {/* Four Columns (§4.6) */}

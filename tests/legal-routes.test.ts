@@ -18,4 +18,25 @@ describe('Legal pages', () => {
       expect(html).not.toContain(locale === 'pl' ? en : pl);
     });
   }
+
+  test('renders company legal copy independently from marketplace terms', () => {
+    const terms = renderToStaticMarkup(createElement(LegalTermsPrivacyPage, {
+      view: 'terms',
+      siteScope: 'company',
+      locale: 'en',
+      onBack: () => {},
+    }));
+    expect(terms).toContain('relok8.tech Website Terms');
+    expect(terms).toContain('Informational site');
+    expect(terms).not.toContain('Nature of the Platform');
+
+    const privacy = renderToStaticMarkup(createElement(LegalTermsPrivacyPage, {
+      view: 'privacy',
+      siteScope: 'company',
+      locale: 'en',
+      onBack: () => {},
+    }));
+    expect(privacy).toContain('Scope of this notice');
+    expect(privacy).toContain('relok8.online');
+  });
 });

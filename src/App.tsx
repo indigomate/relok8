@@ -55,7 +55,7 @@ import { RentalLifecycleRail } from './components/RentalLifecycleRail';
 import { SupportedLocale, formatPLN } from './utils/formatters';
 import { t } from './utils/translations';
 import { parseRoute, navigateTo, navigateToCity, navigateToListing, switchLocale, ParsedRoute, isCompanyRouteType } from './utils/router';
-import { companyCanonicalUrl } from './utils/domains';
+import { companyCanonicalUrl, resolveSiteScope } from './utils/domains';
 import { COMPANY_SEO } from './data/companyContent';
 import { shouldShowGlobalOnlo } from './utils/onloAvailability';
 import { uploadListingPhotos } from './lib/api';
@@ -257,6 +257,7 @@ function Relok8App() {
   const landlordInvitation = currentRoute.searchParams.has('invite') && ['place','approvals'].includes(currentRoute.type);
   const landlordShell = landlordInvitation || /^\/(?:pl\/)?(?:landlord|landlord-dashboard)(?:\/|$)/.test(currentRoute.path);
   const companyRoute = isCompanyRouteType(currentRoute.type);
+  const siteScope = resolveSiteScope(window.location.hostname, currentRoute.path);
   const messagingRoute = ['messages', 'approvals'].includes(currentRoute.type);
   const savedProfile = useQuery(api.profiles.getProfile, isBackendAuthenticated && clerkUser?.id ? { userId: clerkUser.id } : "skip");
   useEffect(() => {
@@ -456,19 +457,27 @@ function Relok8App() {
     const canonicalPath = currentRoute.path || (locale === 'pl' ? '/pl' : '/');
     const seoLocale: 'en' | 'pl' = locale === 'pl' ? 'pl' : 'en';
     const companySeo = companyRoute ? COMPANY_SEO[currentRoute.type] : undefined;
+    const companyLegalSeo = companyRoute && currentRoute.type.startsWith('company-') && currentRoute.type.endsWith('terms')
+      ? { subpath: '/legal/terms' as const, titleEn: 'relok8.tech Website Terms', titlePl: 'Warunki strony relok8.tech', descEn: 'Terms for the informational Relok8 company and platform website.', descPl: 'Warunki informacyjnej strony firmy i platformy Relok8.' , breadcrumbEn: 'Website terms', breadcrumbPl: 'Warunki strony' }
+      : companyRoute && currentRoute.type.startsWith('company-') && currentRoute.type.endsWith('privacy')
+      ? { subpath: '/legal/privacy' as const, titleEn: 'relok8.tech Privacy Notice', titlePl: 'Polityka prywatności relok8.tech', descEn: 'Privacy notice for the informational Relok8 company and platform website.', descPl: 'Polityka prywatności informacyjnej strony firmy i platformy Relok8.', breadcrumbEn: 'Privacy notice', breadcrumbPl: 'Polityka prywatności' }
+      : companyRoute && currentRoute.type.startsWith('company-') && currentRoute.type.endsWith('cookies')
+      ? { subpath: '/legal/cookies' as const, titleEn: 'relok8.tech Cookie Policy', titlePl: 'Polityka cookies relok8.tech', descEn: 'Cookie policy for the informational Relok8 company and platform website.', descPl: 'Polityka cookies informacyjnej strony firmy i platformy Relok8.', breadcrumbEn: 'Cookie policy', breadcrumbPl: 'Polityka cookies' }
+      : undefined;
+    const companyPageSeo = companySeo ?? companyLegalSeo;
     const canonicalOrigin =
       currentRoute.type === 'os'
         ? 'https://relok8.io'
         : companyRoute
         ? 'https://relok8.tech'
         : 'https://relok8.online';
-    let canonicalUrl = companySeo
-      ? companyCanonicalUrl(companySeo.subpath, seoLocale)
+    let canonicalUrl = companyPageSeo
+      ? companyCanonicalUrl(companyPageSeo.subpath, seoLocale)
       : `${canonicalOrigin}${canonicalPath === '/' ? '' : canonicalPath}`;
 
-    if (companySeo) {
-      pageTitle = seoLocale === 'pl' ? companySeo.titlePl : companySeo.titleEn;
-      metaDesc = seoLocale === 'pl' ? companySeo.descPl : companySeo.descEn;
+    if (companyPageSeo) {
+      pageTitle = seoLocale === 'pl' ? companyPageSeo.titlePl : companyPageSeo.titleEn;
+      metaDesc = seoLocale === 'pl' ? companyPageSeo.descPl : companyPageSeo.descEn;
     } else if (currentRoute.type === 'os') {
       pageTitle = locale === 'pl' ? 'Relok8 OS · relok8.io' : 'Relok8 Operating System · relok8.io';
       metaDesc = 'Unified Tenant OS and Landlord OS connected by persistent Property DNA, maintenance tracking, documents, and Relok8 Pay readiness.';
@@ -538,11 +547,11 @@ function Relok8App() {
     }
     canonicalTag.setAttribute('href', canonicalUrl);
 
-    const enAlt = companySeo
-      ? companyCanonicalUrl(companySeo.subpath, 'en')
+    const enAlt = companyPageSeo
+      ? companyCanonicalUrl(companyPageSeo.subpath, 'en')
       : `${canonicalOrigin}${canonicalPath.replace(/^\/pl(?=\/|$)/, '') || '/'}`;
-    const plAlt = companySeo
-      ? companyCanonicalUrl(companySeo.subpath, 'pl')
+    const plAlt = companyPageSeo
+      ? companyCanonicalUrl(companyPageSeo.subpath, 'pl')
       : `${canonicalOrigin}/pl${(canonicalPath.replace(/^\/pl(?=\/|$)/, '') || '/') === '/' ? '' : canonicalPath.replace(/^\/pl(?=\/|$)/, '')}`;
     const updateHreflang = (lang: string, href: string) => {
       const el = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`);
@@ -576,7 +585,7 @@ function Relok8App() {
     if (twDesc) twDesc.setAttribute('content', metaDesc);
 
     // Dynamic Schema.org Structured Data (JSON-LD)
-    const schemaGraph: any[] = companySeo
+    const schemaGraph: any[] = companyPageSeo
       ? [
           {
             '@type': 'Organization',
@@ -613,7 +622,7 @@ function Relok8App() {
                     {
                       '@type': 'ListItem',
                       'position': 2,
-                      'name': seoLocale === 'pl' ? companySeo.breadcrumbPl : companySeo.breadcrumbEn,
+                      'name': seoLocale === 'pl' ? companyPageSeo.breadcrumbPl : companyPageSeo.breadcrumbEn,
                       'item': canonicalUrl
                     }
                   ]
@@ -624,7 +633,7 @@ function Relok8App() {
             ? [
                 {
                   '@type': 'SoftwareApplication',
-                  'name': seoLocale === 'pl' ? companySeo.breadcrumbPl : companySeo.breadcrumbEn,
+                  'name': seoLocale === 'pl' ? companyPageSeo.breadcrumbPl : companyPageSeo.breadcrumbEn,
                   'applicationCategory': 'BusinessApplication',
                   'operatingSystem': 'Web',
                   'url': canonicalUrl,
@@ -1493,11 +1502,12 @@ function Relok8App() {
       )}
 
       {/* Public website footer; messaging uses a bounded workspace. */}
-      {!landlordShell && !companyRoute && !messagingRoute && <Footer
+      {!landlordShell && siteScope === 'marketplace' && !companyRoute && !messagingRoute && <Footer
         onOpenReportListing={() => {
           showToast(locale === 'pl' ? 'Zgłoszenie oferty: info@relok8.online' : 'Open a listing and choose Report a problem, or email info@relok8.online.');
         }}
         locale={locale}
+        scope={siteScope}
         theme={theme}
         showGuestGuide={isAuthLoaded && !isClerkSignedIn}
       />}
@@ -1567,7 +1577,7 @@ function Relok8App() {
         />
       )}
 
-      <CookieBanner locale={locale} />
+      <CookieBanner locale={locale} scope={siteScope} />
 
 
     </div>

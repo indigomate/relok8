@@ -70,8 +70,11 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
     followCorporateLink(event, companyPath(path, locale), closeMenus);
   const marketplaceHome = corporateAppHref('online', locale);
   const osPath = corporateAppHref('io', locale, '/os');
-  const privacyPath = corporateAppHref('online', locale, '/legal/privacy');
-  const termsPath = corporateAppHref('online', locale, '/legal/terms');
+  const privacyPath = companyPath('/legal/privacy', locale);
+  const termsPath = companyPath('/legal/terms', locale);
+  const cookiesPath = companyPath('/legal/cookies', locale);
+  const marketplacePrivacyPath = corporateAppHref('online', locale, '/legal/privacy');
+  const marketplaceTermsPath = corporateAppHref('online', locale, '/legal/terms');
 
   const isPlatformRoute = activeRoute.startsWith('company-') && activeRoute.includes('platform') || ['developers', 'company-technology'].includes(activeRoute) ||
     ['company-property-dna', 'company-tenant-os', 'company-landlord-os', 'company-onlo', 'company-payments'].includes(activeRoute);
@@ -84,7 +87,7 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
     }`;
 
   return (
-    <div className="company-site min-h-screen flex flex-col bg-[#FAFAFB] text-slate-900 font-sans antialiased">
+    <div data-site-scope="company" className="company-site min-h-screen flex flex-col bg-[#FAFAFB] text-slate-900 font-sans antialiased">
       {/* Skip link */}
       <a
         href="#company-main"
@@ -456,6 +459,33 @@ export const CompanyLayout: React.FC<CompanyLayoutProps> = ({
                     className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
                   >
                     {pl ? 'Regulamin' : 'Terms of Service'}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={cookiesPath}
+                    onClick={(e) => followCorporateLink(e, cookiesPath, closeMenus)}
+                    className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
+                  >
+                    {pl ? 'Cookies' : 'Cookie policy'}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={marketplacePrivacyPath}
+                    onClick={(e) => followCorporateLink(e, marketplacePrivacyPath, closeMenus)}
+                    className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
+                  >
+                    {pl ? 'Prywatność marketplace' : 'Marketplace privacy'}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={marketplaceTermsPath}
+                    onClick={(e) => followCorporateLink(e, marketplaceTermsPath, closeMenus)}
+                    className="inline-flex items-center min-h-10 text-slate-400 hover:text-white transition-colors"
+                  >
+                    {pl ? 'Regulamin marketplace' : 'Marketplace terms'}
                   </a>
                 </li>
               </ul>

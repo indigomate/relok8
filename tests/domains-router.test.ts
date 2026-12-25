@@ -6,6 +6,7 @@ import {
   companyPath,
   companyCanonicalUrl,
   corporateDestination,
+  resolveSiteScope,
 } from '../src/utils/domains';
 import { parseRoute, isCompanyRouteType } from '../src/utils/router';
 
@@ -74,5 +75,18 @@ describe('Three-domain routing across relok8.online, relok8.io, and relok8.tech'
     expect(companyPath('/vision', 'en', 'relok8.tech')).toBe('/vision');
     expect(companyCanonicalUrl('/platform/onlo', 'en')).toBe('https://relok8.tech/platform/onlo');
     expect(corporateDestination('', 'en')).toEqual({ href: '/company', external: false });
+  });
+
+  test('keeps legal and footer scope tied to the URL', () => {
+    expect(resolveSiteScope('relok8.online', '/legal/terms')).toBe('marketplace');
+    expect(resolveSiteScope('relok8.tech', '/legal/terms')).toBe('company');
+    expect(resolveSiteScope('relok8.io', '/legal/terms')).toBe('os');
+    expect(resolveSiteScope('localhost', '/company/legal/privacy')).toBe('company');
+    expect(resolveSiteScope('localhost', '/pl/os')).toBe('os');
+
+    expect(parseRoute('/legal/terms', '', '', 'relok8.online').type).toBe('terms');
+    expect(parseRoute('/legal/terms', '', '', 'relok8.tech').type).toBe('company-terms');
+    expect(parseRoute('/legal/privacy', '', '', 'relok8.tech').type).toBe('company-privacy');
+    expect(parseRoute('/company/legal/cookies', '', '', 'localhost').type).toBe('company-cookies');
   });
 });

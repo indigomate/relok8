@@ -1,4 +1,5 @@
 export type Relok8Domain = 'online' | 'io' | 'tech';
+export type Relok8SiteScope = 'marketplace' | 'company' | 'os';
 
 export type CompanySubpath =
   | ''
@@ -11,7 +12,10 @@ export type CompanySubpath =
   | '/platform/payments'
   | '/about'
   | '/contact'
-  | '/tenancy';
+  | '/tenancy'
+  | '/legal/terms'
+  | '/legal/privacy'
+  | '/legal/cookies';
 
 /**
  * Flip via VITE_RELOK8_TECH_CONNECTED=true once relok8.tech DNS/SSL is connected
@@ -91,6 +95,32 @@ export function resolveDomain(
   }
 
   return hostDomain ?? 'online';
+}
+
+/**
+ * Resolve the product scope without reading application state. This is the
+ * boundary used by legal pages, footers, analytics and links so each hostname
+ * owns its own navigation and copy.
+ */
+export function resolveSiteScope(
+  hostname: string = typeof window !== 'undefined' ? window.location.hostname : '',
+  pathname: string = typeof window !== 'undefined' ? window.location.pathname : '/',
+): Relok8SiteScope {
+  const domain = resolveDomain(hostname, pathname);
+  if (domain === 'tech') return 'company';
+  if (domain === 'io') return 'os';
+
+  // Local/unified-host fallbacks still keep company routes isolated from the
+  // marketplace. This also covers /company/legal/* in development.
+  const first = pathname.replace(/^\/+/, '').split('/').filter(Boolean)[0]?.toLowerCase();
+  if (first === 'pl') {
+    const second = pathname.replace(/^\/+/, '').split('/').filter(Boolean)[1]?.toLowerCase();
+    if (second === 'company' || second === 'tech') return 'company';
+    if (second === 'os' || second === 'io') return 'os';
+  }
+  if (first === 'company' || first === 'tech' || first === 'developers' || first === 'developer' || first === 'api-docs') return 'company';
+  if (first === 'os' || first === 'io') return 'os';
+  return 'marketplace';
 }
 
 export function domainBaseOrigin(domain: Relok8Domain): string {

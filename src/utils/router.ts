@@ -39,7 +39,10 @@ export type RouteType =
   | 'cesja-template'
   | 'terms'
   | 'privacy'
-  | 'cookies';
+  | 'cookies'
+  | 'company-terms'
+  | 'company-privacy'
+  | 'company-cookies';
 
 export function isCompanyRouteType(type: RouteType | string): boolean {
   return type === 'company' || type === 'developers' || type.startsWith('company-');
@@ -151,6 +154,11 @@ export function parseRoute(
     if (sub1 === 'about') return 'company-about';
     if (sub1 === 'contact') return 'company-contact';
     if (sub1 === 'tenancy') return 'company-tenant-os';
+    if (sub1 === 'legal') {
+      if (sub2 === 'terms') return 'company-terms';
+      if (sub2 === 'privacy') return 'company-privacy';
+      if (sub2 === 'cookies') return 'company-cookies';
+    }
     return null;
   };
 
@@ -159,7 +167,7 @@ export function parseRoute(
     return { type: matched || 'company', locale, path: pathname, searchParams };
   }
 
-  if (hostDomain === 'tech' && ['vision', 'platform', 'technology', 'about', 'contact', 'tenancy'].includes(first)) {
+  if (hostDomain === 'tech' && ['vision', 'platform', 'technology', 'about', 'contact', 'tenancy', 'legal'].includes(first)) {
     const matched = matchCompanySubroute(first, second);
     if (matched) return { type: matched, locale, path: pathname, searchParams };
   }
@@ -295,9 +303,9 @@ export function parseRoute(
 
   // Legal
   if (first === 'legal') {
-    if (second === 'terms') return { type: 'terms', locale, path: pathname, searchParams };
-    if (second === 'privacy') return { type: 'privacy', locale, path: pathname, searchParams };
-    if (second === 'cookies') return { type: 'cookies', locale, path: pathname, searchParams };
+    if (second === 'terms') return { type: hostDomain === 'tech' ? 'company-terms' : 'terms', locale, path: pathname, searchParams };
+    if (second === 'privacy') return { type: hostDomain === 'tech' ? 'company-privacy' : 'privacy', locale, path: pathname, searchParams };
+    if (second === 'cookies') return { type: hostDomain === 'tech' ? 'company-cookies' : 'cookies', locale, path: pathname, searchParams };
   }
   if (first === 'terms') return { type: 'terms', locale, path: pathname, searchParams };
   if (first === 'privacy') return { type: 'privacy', locale, path: pathname, searchParams };

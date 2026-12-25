@@ -2,27 +2,32 @@ import React, { useState, useEffect } from 'react';
 import { SupportedLocale } from '../utils/formatters';
 import { t } from '../utils/translations';
 import { Button } from './ui/Button';
+import { companyPath, Relok8SiteScope, resolveSiteScope } from '../utils/domains';
 
-export const CookieBanner: React.FC<{ locale: SupportedLocale }> = ({ locale }) => {
+export const CookieBanner: React.FC<{ locale: SupportedLocale; scope?: Relok8SiteScope }> = ({ locale, scope }) => {
   const [isVisible, setIsVisible] = useState(false);
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
+  const resolvedScope = scope ?? resolveSiteScope();
+  const consentKey = `r8_cookie_consent:${resolvedScope}`;
+  const isCompany = resolvedScope === 'company';
+  const cookiePath = isCompany ? companyPath('/legal/cookies', locale === 'pl' ? 'pl' : 'en') : `${locale === 'pl' ? '/pl' : ''}/legal/cookies`;
 
   useEffect(() => {
     try {
-      const consent = localStorage.getItem('r8_cookie_consent');
+      const consent = localStorage.getItem(consentKey);
       setIsVisible(consent !== 'accepted' && consent !== 'essential_only');
     } catch {
       setIsVisible(true);
     }
-  }, []);
+  }, [consentKey]);
 
   const handleAccept = () => {
-    try { localStorage.setItem('r8_cookie_consent', 'accepted'); } catch { /* Storage is optional; dismiss for this session. */ }
+    try { localStorage.setItem(consentKey, 'accepted'); } catch { /* Storage is optional; dismiss for this session. */ }
     setIsVisible(false);
   };
 
   const handleDecline = () => {
-    try { localStorage.setItem('r8_cookie_consent', 'essential_only'); } catch { /* Storage is optional; dismiss for this session. */ }
+    try { localStorage.setItem(consentKey, 'essential_only'); } catch { /* Storage is optional; dismiss for this session. */ }
     setIsVisible(false);
   };
 
@@ -40,11 +45,13 @@ export const CookieBanner: React.FC<{ locale: SupportedLocale }> = ({ locale }) 
               {locale === 'pl' ? 'Prywatność i pliki cookies' : locale === 'uk' ? 'Конфіденційність та файли cookie' : 'Privacy & Cookie Settings'}
             </div>
             <div className="mt-0.5 text-xs leading-[1.125rem] text-slate-600 line-clamp-2 sm:line-clamp-none">
-              {strings.cookieNotice}
+              {isCompany
+                ? (locale === 'pl' ? 'Ustawienia dotyczą tej informacyjnej strony relok8.tech.' : 'These settings apply to the informational relok8.tech site.')
+                : strings.cookieNotice}
             </div>
           </div>
           <a
-            href={`${locale === 'pl' ? '/pl' : ''}/legal/cookies`}
+            href={cookiePath}
             className="shrink-0 rounded-md px-1 py-0.5 text-[11px] font-semibold text-indigo-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
             {locale === 'pl' ? 'Szczegóły' : 'Details'}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { RouteType } from '../../utils/router';
+import { navigateTo, RouteType } from '../../utils/router';
 import { CompanyLayout } from '../../components/company/CompanyLayout';
 import { CompanyHomePage } from './CompanyHomePage';
 import { CompanyVisionPage } from './CompanyVisionPage';
@@ -11,6 +11,8 @@ import { CompanyOnloPage } from './CompanyOnloPage';
 import { CompanyPaymentsPage } from './CompanyPaymentsPage';
 import { CompanyAboutPage } from './CompanyAboutPage';
 import { CompanyContactPage } from './CompanyContactPage';
+import { LegalTermsPrivacyPage } from '../LegalTermsPrivacyPage';
+import { companyPath } from '../../utils/domains';
 
 interface CompanySiteProps {
   route: RouteType;
@@ -47,6 +49,12 @@ export const CompanySite: React.FC<CompanySiteProps> = ({
         return <CompanyAboutPage locale={locale} />;
       case 'company-contact':
         return <CompanyContactPage locale={locale} />;
+      case 'company-terms':
+        return <LegalTermsPrivacyPage view="terms" siteScope="company" locale={locale} onBack={() => navigateTo(companyPath('', locale))} />;
+      case 'company-privacy':
+        return <LegalTermsPrivacyPage view="privacy" siteScope="company" locale={locale} onBack={() => navigateTo(companyPath('', locale))} />;
+      case 'company-cookies':
+        return <LegalTermsPrivacyPage view="cookies" siteScope="company" locale={locale} onBack={() => navigateTo(companyPath('', locale))} />;
       case 'company':
       default:
         return <CompanyHomePage locale={locale} />;
