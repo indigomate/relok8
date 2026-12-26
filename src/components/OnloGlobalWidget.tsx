@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ArrowUp, Bookmark, MessageCircle, LockKeyhole, RotateCcw, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { ArrowUp, Bookmark, LockKeyhole, RotateCcw, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { backend } from '../lib/backend';
 import { api } from '../../convex/_generated/api';
 import { TypewriterText } from './TypewriterText';
@@ -313,16 +313,13 @@ export const OnloGlobalWidget: React.FC<OnloGlobalWidgetProps> = ({
             }
             onOpenChange(!isOpen);
           }}
-          className={inlineLauncher ? 'inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-slate-600 hover:bg-slate-100 hover:text-indigo-700' : `onlo-launcher min-h-11 rounded-full flex items-center justify-center gap-2.5 bg-slate-950 hover:bg-slate-800 text-white border border-white/10 shadow-[0_12px_32px_rgba(15,23,42,0.22)] cursor-pointer ${companyMode ? 'w-12 h-12 p-0' : compactMobile ? 'w-12 h-12 p-0 md:w-auto md:h-auto md:px-4' : 'px-3.5 sm:px-4'}`}
+          className={inlineLauncher ? 'onlo-launcher inline-flex h-12 w-12 items-center justify-center rounded-full p-0 text-slate-700 hover:bg-slate-100 hover:text-indigo-700' : `onlo-launcher min-h-11 h-12 w-12 rounded-full flex items-center justify-center bg-slate-950 hover:bg-slate-800 text-white border border-white/10 shadow-[0_12px_32px_rgba(15,23,42,0.22)] cursor-pointer p-0 ${companyMode ? 'w-12 h-12' : ''}`}
           aria-label={locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls="onlo-global-dialog"
         >
-          <MessageCircle size={20} aria-hidden="true" />
-          <span className={`text-xs font-bold tracking-tight ${companyMode ? 'hidden' : compactMobile && !inlineLauncher ? 'hidden md:inline' : ''}`}>
-            {locale === 'pl' ? 'Zapytaj Onlo' : 'Ask Onlo'}
-          </span>
+          <img src="/onlo-icon.svg" alt="" aria-hidden="true" className="h-7 w-7 object-contain" />
         </button>
       </aside>
 

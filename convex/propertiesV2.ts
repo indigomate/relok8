@@ -58,6 +58,49 @@ async function activeWorkspaceRelationships(ctx: any, userId: string) {
   return [...activeDirect, ...organizationRelationships] as any[];
 }
 
+/** Keep operational changes visible in the same notification stream as messages and approvals. */
+async function notifyWorkspaceParticipants(
+  ctx: any,
+  propertyId: any,
+  actorId: string,
+  body: string,
+  type = 'workspace',
+) {
+  const relationships = await ctx.db
+    .query('propertyRelationships')
+    .withIndex('by_property', (query: any) => query.eq('propertyId', propertyId))
+    .collect();
+  const now = Date.now();
+  const recipients = [...new Set(
+    relationships
+      .filter((relationship: any) =>
+        relationship.status === 'active' &&
+        relationship.userId !== actorId &&
+        relationship.validFrom <= now &&
+        (!relationship.validTo || relationship.validTo > now),
+      )
+      .map((relationship: any) => relationship.userId),
+  )];
+  for (const recipient of recipients) {
+    const id = crypto.randomUUID();
+    await ctx.db.insert('domainRecords', {
+      kind: 'notification',
+      key: id,
+      ownerId: recipient,
+      placeId: String(propertyId),
+      data: {
+        id,
+        userId: recipient,
+        placeId: String(propertyId),
+        type,
+        body,
+        createdAt: now,
+        source: 'relok8_io_workspace',
+      },
+    });
+  }
+}
+
 export const getPrivate = query({
   args: { propertyId: v.id('properties') },
   handler: async (ctx, args) => {
@@ -370,6 +413,13 @@ export const createMaintenanceRequest = mutation({
       source: 'relok8_io_os',
       metadata: { propertyId: String(args.propertyId), priority: args.priority },
     });
+    await notifyWorkspaceParticipants(
+      ctx,
+      args.propertyId,
+      identity.subject,
+      `Maintenance request: ${args.title.trim()}`,
+      'maintenance',
+    );
     return id;
   },
 });
@@ -402,6 +452,13 @@ export const updateMaintenanceStatus = mutation({
       source: 'relok8_io_os',
       metadata: { status: args.status },
     });
+    await notifyWorkspaceParticipants(
+      ctx,
+      ticket.propertyId,
+      identity.subject,
+      `Maintenance update: ${args.status.replace('_', ' ')}`,
+      'maintenance',
+    );
     return { success: true };
   },
 });
@@ -454,6 +511,13 @@ export const addPropertyDocument = mutation({
       source: 'relok8_io_os',
       metadata: { propertyId: String(args.propertyId), kind: args.kind, visibility: args.visibility },
     });
+    await notifyWorkspaceParticipants(
+      ctx,
+      args.propertyId,
+      identity.subject,
+      `New document: ${args.title.trim()}`,
+      'document',
+    );
     return id;
   },
 });
@@ -507,6 +571,13 @@ export const recordRentScheduleEntry = mutation({
       source: 'relok8_pay_ledger',
       metadata: { kind: args.kind, amountMinor: minorUnits(args.amountPLN), checkoutEnabled: false },
     });
+    await notifyWorkspaceParticipants(
+      ctx,
+      args.propertyId,
+      identity.subject,
+      `Ledger update: ${args.description.trim()}`,
+      'payment',
+    );
     return id;
   },
 });

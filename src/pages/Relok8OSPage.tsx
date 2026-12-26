@@ -11,11 +11,11 @@ import {
   Clock,
   Lock,
   ArrowUpRight,
+  Bell,
 } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { isMissingConvexFunctionError, useOptionalConvexQuery } from '../lib/convex/useOptionalQuery';
 import { RELOK8_LAUNCH_PRICING } from '../config/pricing';
-import { RentalLifecycleRail } from '../components/RentalLifecycleRail';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import {
@@ -35,7 +35,7 @@ import {
   WorkspaceLayout,
 } from '../components/ui';
 
-type WorkspaceRoleFilter = 'all' | 'landlord' | 'tenant';
+type WorkspaceRole = 'landlord' | 'tenant';
 type OSTab = 'overview' | 'maintenance' | 'documents' | 'ledger';
 
 export function Relok8OSPage({
@@ -52,8 +52,9 @@ export function Relok8OSPage({
 
   const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   const role = params.get('role');
+  const workspaceRole: WorkspaceRole = role === 'landlord' ? 'landlord' : 'tenant';
+  const enteredFromPlace = params.get('from') === 'place';
   const tab = params.get('tab');
-  const [roleFilter, setRoleFilter] = useState<WorkspaceRoleFilter>(role === 'tenant' || role === 'landlord' ? role : 'all');
   const [activeTab, setActiveTab] = useState<OSTab>(tab === 'maintenance' || tab === 'documents' || tab === 'ledger' ? tab : 'overview');
   const [requestedListing, setRequestedListing] = useState(params.get('listing'));
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
@@ -92,9 +93,14 @@ export function Relok8OSPage({
   const propertiesV2 = (api as any).propertiesV2;
   const overviewQuery = useOptionalConvexQuery<any[]>(
     propertiesV2?.getWorkspaceOverview,
-    isAuthenticated && propertiesV2?.getWorkspaceOverview ? { role: roleFilter } : 'skip',
+    isAuthenticated && propertiesV2?.getWorkspaceOverview ? { role: workspaceRole } : 'skip',
   );
   const overview = overviewQuery.data;
+  const notificationsQuery = useOptionalConvexQuery<any[]>(
+    api.domain?.read,
+    isAuthenticated && api.domain?.read ? { operation: 'notifications', input: {} } : 'skip',
+  );
+  const unreadNotifications = (notificationsQuery.data || []).filter((item) => !item.readAt).length;
   const launchPricingQuery = useOptionalConvexQuery<{
     tenantReservationConfirmationPLN: number;
     landlordActiveTenancyMonthlyPLN: number;
@@ -149,7 +155,10 @@ export function Relok8OSPage({
   );
   const landlordReadiness = landlordReadinessQuery.data;
 
-  const notifyOk = (text: string) => setFeedback({ kind: 'ok', text });
+  const notifyOk = (text: string) => {
+    setFeedback({ kind: 'ok', text });
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('relok8:notifications'));
+  };
   const notifyErr = (err: unknown) => {
     if (isMissingConvexFunctionError(err)) {
       setFeedback({
@@ -259,15 +268,9 @@ export function Relok8OSPage({
     }
   };
 
-  const roleTabs = [
-    { id: 'all' as const, label: say('Unified OS', 'Pełny OS') },
-    { id: 'landlord' as const, label: say('Landlord OS', 'OS Właściciela') },
-    { id: 'tenant' as const, label: say('Tenant OS', 'OS Najemcy') },
-  ];
-
   const workspaceTabs = selectedItem
     ? ([
-        { id: 'overview' as const, icon: <Building2 className="h-4 w-4" />, label: say('Tenancies & DNA', 'Najmy i DNA') },
+        { id: 'overview' as const, icon: <Building2 className="h-4 w-4" />, label: workspaceRole === 'landlord' ? say('Property overview', 'Przegląd lokalu') : say('My tenancy', 'Mój najem') },
         {
           id: 'maintenance' as const,
           icon: <Wrench className="h-4 w-4" />,
@@ -288,24 +291,44 @@ export function Relok8OSPage({
     <WorkspaceLayout
       domain="io"
       locale={lang}
-      sectionLabel={say('Unified Tenant & Landlord OS', 'Zintegrowany system najemcy i właściciela')}
-      title={say('Relok8 Operating System', 'System operacyjny Relok8')}
+      workspaceOnly
+      showEnvironmentSwitcher={false}
+      onBack={() => navigateTo((pl ? '/pl' : '') + '/place')}
+      backLabel={say('My Place', 'Moje miejsce')}
+      sectionLabel={workspaceRole === 'landlord' ? say('Landlord workspace', 'Przestrzeń właściciela') : say('Tenant workspace', 'Przestrzeń najemcy')}
+      title={workspaceRole === 'landlord' ? say('Manage your properties', 'Zarządzaj lokalami') : say('Manage your home', 'Zarządzaj mieszkaniem')}
       description={say(
-        'Persistent Property DNA, role-scoped tenancy records, maintenance operations, isolated document vault, and Relok8 Pay readiness on shared identity infrastructure.',
-        'Trwała tożsamość Property DNA, rekordy najmu z kontrolą dostępu, operacje serwisowe, prywatny sejf dokumentów oraz księga Relok8 Pay.',
+        workspaceRole === 'landlord'
+          ? 'Keep every home, tenant, request and document in one calm operational view.'
+          : 'Keep your tenancy, requests and documents together in one private workspace.',
+        workspaceRole === 'landlord'
+          ? 'Zarządzaj lokalami, najemcami, zgłoszeniami i dokumentami w jednym miejscu.'
+          : 'Zarządzaj najmem, zgłoszeniami i dokumentami w jednej prywatnej przestrzeni.',
       )}
       headerActions={
-        isAuthenticated && roleFilter !== 'tenant' ? (
-          <Button
-            variant="primary"
-            size="md"
-            leadingIcon={<Plus className="h-4 w-4" />}
-            aria-expanded={showCreateProperty}
-            onClick={() => setShowCreateProperty((prev) => !prev)}
-          >
-            {say('New Property DNA', 'Nowe Property DNA')}
-          </Button>
-        ) : undefined
+        <>
+          {isAuthenticated && (
+            <Button
+              variant="secondary"
+              size="md"
+              leadingIcon={<Bell className="h-4 w-4" />}
+              onClick={() => navigateTo((pl ? '/pl' : '') + '/notifications')}
+            >
+              {say('Notifications', 'Powiadomienia')}{unreadNotifications > 0 ? ` · ${unreadNotifications}` : ''}
+            </Button>
+          )}
+          {isAuthenticated && workspaceRole === 'landlord' ? (
+            <Button
+              variant="primary"
+              size="md"
+              leadingIcon={<Plus className="h-4 w-4" />}
+              aria-expanded={showCreateProperty}
+              onClick={() => setShowCreateProperty((prev) => !prev)}
+            >
+              {say('Add property', 'Dodaj lokal')}
+            </Button>
+          ) : null}
+        </>
       }
       headerFooter={
         <>
@@ -315,7 +338,7 @@ export function Relok8OSPage({
             </StatusMessage>
           )}
 
-          {showCreateProperty && isAuthenticated && roleFilter !== 'tenant' && (
+          {showCreateProperty && isAuthenticated && workspaceRole === 'landlord' && (
             <Surface as="section" tone="primary" padding="md" className="space-y-4">
               <form onSubmit={handleCreateProperty} className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -424,8 +447,23 @@ export function Relok8OSPage({
         </>
       }
     >
-      <RentalLifecycleRail locale={locale} activeStage="operate" />
-      {!isAuthLoading && !isAuthenticated ? (
+      {isAuthenticated && !enteredFromPlace ? (
+        <Surface padding="lg">
+          <EmptyState
+            icon={<Lock className="h-8 w-8 text-[var(--color-primary)]" />}
+            title={say('Open My Place first', 'Najpierw otwórz Moje miejsce')}
+            description={say(
+              'Your workspace is private and is opened from the home connected to your account.',
+              'Ta przestrzeń jest prywatna i otwiera się z mieszkania połączonego z Twoim kontem.',
+            )}
+            action={
+              <Button variant="primary" size="md" onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>
+                {say('Go to My Place', 'Przejdź do Mojego miejsca')}
+              </Button>
+            }
+          />
+        </Surface>
+      ) : !isAuthLoading && !isAuthenticated ? (
         <Surface padding="lg">
           <EmptyState
             icon={<Lock className="h-8 w-8 text-[var(--color-primary)]" />}
@@ -455,26 +493,31 @@ export function Relok8OSPage({
       ) : (
         <>
           {/* Role Filter & KPI Strip */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <Tabs
-              ariaLabel={say('Workspace view', 'Widok systemu')}
-              variant="segmented"
-              items={roleTabs}
-              value={roleFilter}
-              onChange={next => {setSelectedPropertyId(null); setRequestedListing(null); setRoleFilter(next);}}
-              idPrefix="os-role"
-            />
-
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-text-muted)]">
+                  {workspaceRole === 'landlord' ? say('Portfolio overview', 'Przegląd portfela') : say('Home overview', 'Przegląd mieszkania')}
+                </p>
+                <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+                  {workspaceRole === 'landlord' ? say('Only your managed properties are shown.', 'Widzisz tylko zarządzane lokale.') : say('Only your connected home is shown.', 'Widzisz tylko połączone mieszkanie.')}
+                </p>
+              </div>
+              <span className="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-[var(--color-text-muted)]">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                {say('Live workspace', 'Aktywna przestrzeń')}
+              </span>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 lg:max-w-2xl">
               <Surface as="div" padding="sm">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  {say('Properties', 'Lokale')}
+                  {workspaceRole === 'landlord' ? say('Properties', 'Lokale') : say('Home', 'Mieszkanie')}
                 </div>
                 <div className="mt-1 text-lg font-bold text-[var(--color-text)] tnum">{stats.properties}</div>
               </Surface>
               <Surface as="div" padding="sm">
                 <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  {say('Tenancies', 'Najmy')}
+                  {workspaceRole === 'landlord' ? say('Tenants', 'Najemcy') : say('Tenancy', 'Najem')}
                 </div>
                 <div className="mt-1 text-lg font-bold text-[var(--color-text)] tnum">{stats.tenancies}</div>
               </Surface>
@@ -496,7 +539,7 @@ export function Relok8OSPage({
           </div>
 
           {requestedListing && !selectedItem && <StatusMessage tone="warning">{say('This property is not available for your account.', 'Ten lokal jest niedostępny dla tego konta.')}</StatusMessage>}
-          {items.length === 0 && roleFilter === 'tenant' ? (
+          {items.length === 0 && workspaceRole === 'tenant' ? (
             <Button onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>{say('Go to My Place', 'Przejdź do Mojego miejsca')}</Button>
           ) : items.length === 0 ? (
             <Surface padding="lg">
@@ -504,8 +547,8 @@ export function Relok8OSPage({
                 icon={<Building2 className="h-8 w-8 text-[var(--color-primary)]" />}
                 title={say('No connected Property DNA records yet', 'Brak połączonych rekordów Property DNA')}
                 description={say(
-                  'Create a property record directly in Landlord OS, publish a lease transfer from relok8.online, or accept a landlord invitation to manage units here.',
-                  'Dodaj nieruchomość bezpośrednio w OS Właściciela, opublikuj ogłoszenie na relok8.online lub przyjmij zaproszenie od najemcy.',
+                  'Create a property record here, publish a lease transfer from My Place, or accept a landlord invitation to manage units here.',
+                  'Dodaj nieruchomość tutaj, opublikuj cesję z Mojego miejsca lub przyjmij zaproszenie od najemcy.',
                 )}
                 action={
                   <>
@@ -520,9 +563,9 @@ export function Relok8OSPage({
               />
             </Surface>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className={workspaceRole === 'landlord' ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : 'space-y-5'}>
               {/* Left Sidebar: Portfolio */}
-              <aside className="lg:col-span-4 space-y-2.5" aria-label={say('Property portfolio', 'Portfel nieruchomości')}>
+              {workspaceRole === 'landlord' && <aside className="lg:col-span-4 space-y-2.5" aria-label={say('Property portfolio', 'Portfel nieruchomości')}>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] px-1">
                   {say('Authorized Properties & Units', 'Autoryzowane nieruchomości i lokale')}
                 </h2>
@@ -571,11 +614,11 @@ export function Relok8OSPage({
                     </button>
                   );
                 })}
-              </aside>
+              </aside>}
 
               {/* Right Detail Workspace */}
               {selectedItem && (
-                <div className="lg:col-span-8 space-y-5 min-w-0">
+                <div className={workspaceRole === 'landlord' ? 'lg:col-span-8 space-y-5 min-w-0' : 'space-y-5 min-w-0'}>
                   <Surface padding="md" className="space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                       <div className="space-y-1 min-w-0">
@@ -628,12 +671,14 @@ export function Relok8OSPage({
                     <Surface padding="md" className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-base font-bold text-[var(--color-text)]">
-                          {say('Tenancy History (PII-Isolated)', 'Historia najmu (izolacja danych)')}
+                          {workspaceRole === 'landlord'
+                            ? say('Tenancy history', 'Historia najmu')
+                            : say('Your tenancy', 'Twój najem')}
                         </h3>
                         <Badge tone="neutral">
-                          {isSelectedManager
-                            ? say('Landlord portfolio visibility', 'Widok właściciela')
-                            : say('Restricted to your tenancy records', 'Widok ograniczony do Twoich umów')}
+                            {isSelectedManager
+                              ? say('Portfolio view', 'Widok portfela')
+                              : say('Private to your home', 'Prywatne dane mieszkania')}
                         </Badge>
                       </div>
 

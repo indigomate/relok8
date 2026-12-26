@@ -1,11 +1,11 @@
 import { useClerk } from '@clerk/react';
 import { useConvexAuth, useQuery } from 'convex/react';
-import { Banknote, LogOut } from 'lucide-react';
+import { ArrowUpRight, Banknote, LayoutDashboard, LogOut } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { Relok8Logo } from '../components/BrandLogo';
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
 import { HomeDetails } from '../components/HomeDetails';
-import { Badge, Button, EnvironmentSwitcher, Surface } from '../components/ui';
+import { Badge, Button, Surface } from '../components/ui';
 import { useOptionalConvexQuery } from '../lib/convex/useOptionalQuery';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
@@ -49,10 +49,18 @@ export function LandlordWorkspacePage({
             >
               <Relok8Logo height={28} theme="light" />
             </a>
-            <Badge tone="primary">{say('Landlords · relok8.io', 'Wynajmujący · relok8.io')}</Badge>
+            <Badge tone="primary">{say('Landlord workspace', 'Przestrzeń właściciela')}</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <EnvironmentSwitcher activeDomain="io" locale={locale} />
+            <Button
+              variant="secondary"
+              size="md"
+              leadingIcon={<LayoutDashboard className="h-4 w-4" />}
+              onClick={() => navigateTo(prefix + '/os', { role: 'landlord', from: 'place' })}
+            >
+              {say('Manage portfolio', 'Zarządzaj portfelem')}
+              <ArrowUpRight className="ml-1 h-4 w-4" aria-hidden="true" />
+            </Button>
             {isAuthenticated && (
               <Button
                 variant="ghost"

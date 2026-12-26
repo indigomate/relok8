@@ -88,7 +88,11 @@ type NotificationType =
   | 'price_change'
   | 'exit_request'
   | 'reward'
-  | 'system';
+  | 'system'
+  | 'workspace'
+  | 'maintenance'
+  | 'document'
+  | 'payment';
 
 export interface Notification {
   id: string;

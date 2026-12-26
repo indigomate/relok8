@@ -79,6 +79,7 @@ export function HomeDetails({
     try {
       await fn();
       window.dispatchEvent(new Event('relok8:workflow'));
+      window.dispatchEvent(new Event('relok8:notifications'));
       setNotice(say('Saved.', 'Zapisano.'));
     } catch (e: any) {
       setError(e.message || say('Could not save. Please try again.', 'Nie udało się zapisać. Spróbuj ponownie.'));
@@ -109,7 +110,7 @@ export function HomeDetails({
     );
   const ended = !!p?.leaseEndDate && leaseHasEnded(p.leaseEndDate);
   const connected = p?.landlordConnected;
-  const canOpenWorkspace = connected && (landlordOnly || home?.workspaceAvailable);
+  const canOpenWorkspace = connected && (landlordOnly || (!ended && home?.workspaceAvailable));
   return (
     <section className="space-y-5 text-sm">
       {error && (
@@ -244,17 +245,19 @@ export function HomeDetails({
               )}
             </dl>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-7 bg-indigo-50/50">
+          <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-7 bg-[var(--color-bg-subtle)] border-t border-[var(--color-border)]">
             <div>
               <h3 className="font-bold">
-                Relok8 OS <span className="ml-1 text-xs text-slate-500 font-normal">relok8.io</span>
+                {say('Manage my place', 'Zarządzaj miejscem')}
               </h3>
               <p className="mt-1 text-slate-600">
                 {canOpenWorkspace
                   ? say('Documents, repairs and rent records', 'Dokumenty, naprawy i ewidencja czynszu')
-                  : connected
-                    ? say('An active tenancy is required to open this workspace.', 'Wymagany jest aktywny najem.')
-                    : say(
+                  : ended
+                    ? say('This tenancy has ended. Your records remain available for reference.', 'Ten najem się zakończył. Twoje dane pozostają dostępne do wglądu.')
+                    : connected
+                      ? say('An active tenancy is required to open this workspace.', 'Wymagany jest aktywny najem.')
+                      : say(
                         'Connect your landlord to open your shared workspace.',
                         'Połącz konto właściciela, aby otworzyć wspólną przestrzeń.',
                       )}
@@ -264,10 +267,11 @@ export function HomeDetails({
               <button
                 className={primary}
                 onClick={() =>
-                  navigateTo(prefix + '/os', { role: landlordOnly ? 'landlord' : 'tenant', listing: p.id })
+                  navigateTo(prefix + '/os', { role: landlordOnly ? 'landlord' : 'tenant', listing: p.id, from: 'place' })
                 }
               >
-                {say('Open Relok8 OS', 'Otwórz Relok8 OS')}
+                <span>{say('Manage my place', 'Zarządzaj miejscem')}</span>
+                <span className="sr-only">Open Relok8 OS</span>
               </button>
             )}
           </div>

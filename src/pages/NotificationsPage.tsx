@@ -188,18 +188,27 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     }
   };
 
-  const loadData = async () => {
-    try {
-      const notifs = await getNotifications();
-      setNotifications(notifs);
-    } catch (e) {
-      console.warn('Failed to load notifications:', e);
-    }
-  };
-
   useEffect(() => {
     if (!isAuthenticated) return;
-    loadData();
+    let active = true;
+    const refresh = async () => {
+      try {
+        const notifs = await getNotifications();
+        if (active) setNotifications([...notifs].sort((a, b) => b.createdAt - a.createdAt));
+      } catch (e) {
+        // Keep the last known stream visible during a transient network failure.
+        console.warn('Failed to load notifications:', e);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 8_000);
+    const handleNotificationEvent = () => void refresh();
+    window.addEventListener('relok8:notifications', handleNotificationEvent);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('relok8:notifications', handleNotificationEvent);
+    };
   }, [isAuthenticated]);
 
   const handleMarkAsRead = async (id: string) => {

@@ -74,6 +74,10 @@ export function WorkspaceLayout({
   breadcrumbs,
   headerActions,
   headerFooter,
+  showEnvironmentSwitcher = true,
+  workspaceOnly = false,
+  onBack,
+  backLabel,
   maxWidth = 'wide',
   className,
   children,
@@ -86,6 +90,10 @@ export function WorkspaceLayout({
   breadcrumbs?: BreadcrumbItem[];
   headerActions?: React.ReactNode;
   headerFooter?: React.ReactNode;
+  showEnvironmentSwitcher?: boolean;
+  workspaceOnly?: boolean;
+  onBack?: () => void;
+  backLabel?: string;
   maxWidth?: 'narrow' | 'workspace' | 'wide';
   className?: string;
   children: React.ReactNode;
@@ -98,17 +106,21 @@ export function WorkspaceLayout({
   }[maxWidth];
 
   return (
-    <main className={classNames('r8-motion-page flex-1 bg-[var(--color-bg)] text-[var(--color-text)] pb-24', className)}>
+    <main
+      data-workspace-shell={workspaceOnly ? 'scoped' : 'standard'}
+      className={classNames('r8-motion-page flex-1 bg-[var(--color-bg)] text-[var(--color-text)] pb-24', className)}
+    >
       <div className={classNames('mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5 sm:space-y-6', widthClass)}>
         {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
 
-        <Surface as="header" padding="lg" elevation="xs" className="space-y-4 bg-white/90 backdrop-blur-xl">
+        <Surface as="header" padding="lg" elevation="xs" className="space-y-4 bg-white">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
                 <span className={classNames('inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1', meta.badgeClass)}>
                   {meta.icon}
-                  <span>{meta.host}</span>
+                  <span>{workspaceOnly ? 'Relok8 OS' : meta.host}</span>
+                  {workspaceOnly && <span className="sr-only">{meta.host}</span>}
                 </span>
                 <span aria-hidden="true" className="text-[var(--color-text-subtle)]">/</span>
                 <span className="text-[var(--color-text-muted)]">{sectionLabel}</span>
@@ -123,7 +135,15 @@ export function WorkspaceLayout({
               )}
             </div>
 
-            <EnvironmentSwitcher activeDomain={domain} locale={locale} extraActions={headerActions} />
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {!showEnvironmentSwitcher && onBack && (
+                <Button variant="secondary" size="md" onClick={onBack}>
+                  {backLabel || 'My Place'}
+                </Button>
+              )}
+              {showEnvironmentSwitcher && <EnvironmentSwitcher activeDomain={domain} locale={locale} />}
+              {headerActions}
+            </div>
           </div>
 
           {headerFooter}
