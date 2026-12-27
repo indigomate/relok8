@@ -130,7 +130,6 @@ async function actor(id, width) {
   await page.addInitScript(
     (user) => {
       window.fixtureUser = user;
-      localStorage.setItem('r8_cookie_consent', 'essential_only');
     },
     { id, fullName, primaryEmailAddress: { emailAddress: email } },
   );
@@ -181,6 +180,7 @@ async function actor(id, width) {
 try {
   const owner = await actor('owner', 390);
   await owner.goto(host + '/list');
+  await click(owner, 'Essential only');
   const field = (name) => owner.locator('#listing-' + name);
   const fill = async (values) => {
     for (const [k, v] of Object.entries(values)) await field(k).fill(v);
@@ -193,7 +193,8 @@ try {
   await click(owner, 'Continue');
   await fill({ monthlyRentPLN: '1600', czynszAdminPLN: '100', depositPLN: '1800' });
   await field('billsMode').selectOption('included');
-  await field('occupancyStatus').selectOption('occupied');
+  // Reproduce a tenant who accidentally published their current home as vacant.
+  await field('occupancyStatus').selectOption('vacant');
   await fill({ availableDate: '2031-09-01', leaseEndDate: '2032-05-01' });
   await click(owner, 'Continue');
   const image = await owner.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
@@ -216,10 +217,25 @@ try {
   const late = process.argv.includes('--late-landlord');
   const accept = async () => {
     await landlord.goto(await mail('landlord_invitation', 'landlord'));
+    await click(landlord, 'Essential only');
     await click(landlord, 'Accept invitation');
   };
   if (!late) {
     await accept();
+    await owner.goto(host + '/place');
+    await text(owner, 'This home is marked as vacant. Confirm if you still live here.');
+    await click(owner, 'Essential only');
+    await click(owner, 'I still live here');
+    await button(owner, 'Manage my place').waitFor();
+    await text(owner, 'Proposed takeover date');
+    const corrected = await t.run(ctx => ctx.db.get(lease._id));
+    assert.equal(corrected.occupancyStatus, 'occupied');
+    assert.equal(corrected.moveInDate, lease.moveInDate);
+    assert.equal(corrected.leaseEndDate, lease.leaseEndDate);
+    await click(owner, 'Manage my place');
+    await owner.getByRole('heading', { name: lease.title, exact: true }).first().waitFor();
+    assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Workspace overflow');
+    console.log('PASS current occupant correction and workspace access before takeover date');
     await click(landlord, 'Confirm permission to advertise');
     await text(landlord, 'Advertising permission confirmed');
     assert.equal(new URL(landlord.url()).searchParams.get('listing'), lease._id);
@@ -231,6 +247,7 @@ try {
   }
   const applicant = await actor('applicant', 375);
   await applicant.goto(host);
+  await click(applicant, 'Essential only');
   await applicant
     .getByLabel('Open listing: ' + lease.title, { exact: true })
     .first()
@@ -289,6 +306,8 @@ try {
   console.log('PASS handover');
   await applicant.goto(host + '/place');
   await text(applicant, 'Current home');
+  // The tenancy workspace has its own consent scope, separate from discovery.
+  await click(applicant, 'Essential only');
   await owner.goto(host + '/place');
   await text(owner, /List the place you rent/);
   await landlord.goto(host + '/landlord');
@@ -304,11 +323,11 @@ try {
   for (const p of [landlord, applicant])
     assert.equal(await p.getByText('Before handover', { exact: true }).count(), 0);
   await applicant.goto(host + '/place');
-  await click(applicant, 'Open Relok8 OS');
+  await click(applicant, 'Manage my place');
   await applicant.getByRole('heading', { name: lease.title, exact: true }).first().waitFor();
   assert.equal(new URL(applicant.url()).searchParams.get('listing'), lease._id);
   await landlord.goto(host + '/landlord');
-  await click(landlord, 'Open Relok8 OS');
+  await click(landlord, 'Manage my place');
   await landlord.getByRole('heading', { name: lease.title, exact: true }).first().waitFor();
   for (const p of [applicant, landlord]) {
     assert(

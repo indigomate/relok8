@@ -47,7 +47,7 @@ describe('My Place', () => {
     const home = { ...listing('one', 'My flat'), landlordConnected: true, workspaceAvailable: true };
     const html = render('ready', [listing('other', 'Applied home', false), home]);
     expect(html).toContain('My flat');
-    expect(html).toContain('Open Relok8 OS');
+    expect(html).toMatch(/<button[^>]*><span>Manage my place/);
     expect(html).toContain('Open home chat');
     expect(html).not.toMatch(/Applied home|[Aa]pplication|Add my home|<details[^>]*\sopen[\s=>]/);
     expect(html).toContain('Delete listing');
@@ -58,7 +58,7 @@ describe('My Place', () => {
   it('keeps landlord onboarding and home creation distinct', () => {
     const html = render('ready', [listing('one', 'My flat')]);
     expect(html).toContain('Add landlord email');
-    expect(html).not.toContain('Open Relok8 OS');
+    expect(html).not.toMatch(/<button[^>]*><span>Manage my place/);
     const applicant = render('ready', [listing('one', 'Applied home', false)]);
     expect(applicant).toContain('Add my home');
     expect(applicant).not.toMatch(/Applied home|Delete listing|Edit property details/);
@@ -73,7 +73,7 @@ describe('My Place', () => {
         status: 'TRANSFERRED',
       },
     ]);
-    expect(html).toContain('Open Relok8 OS');
+    expect(html).toMatch(/<button[^>]*><span>Manage my place/);
     expect(html).toContain('Open home chat');
     expect(html).not.toMatch(/Delete listing|Edit property details|Add my home/);
   });
@@ -82,6 +82,21 @@ describe('My Place', () => {
     expect(render('loading')).toContain('Loading your home');
     expect(render('fetching')).not.toContain('Add my home');
     expect(render('ready')).toContain('Add my home');
+  });
+  it('explains vacant occupancy and offers a correction instead of denying current tenancy', () => {
+    const home = { ...listing('one', 'My flat'), landlordConnected: true,
+      occupancyStatus: 'vacant', workspaceAvailable: false, workspaceCanPrepare: true };
+    const html = render('ready', [home]);
+    expect(html).toContain('This home is marked as vacant');
+    expect(html).toContain('I still live here');
+    expect(html).not.toContain('An active tenancy is required');
+    expect(html).not.toMatch(/<button[^>]*><span>Manage my place/);
+    const occupied = render('ready', [{ ...home, occupancyStatus: 'occupied' }]);
+    expect(occupied).toMatch(/<button[^>]*><span>Manage my place/);
+    expect(occupied).not.toContain('I still live here');
+    const restricted = render('ready', [{ ...home, workspaceCanPrepare: false }]);
+    expect(restricted).not.toContain('I still live here');
+    expect(restricted).toContain('Contact support');
   });
   it('keeps linked landlord properties separate', () => {
     state.mode = 'ready';

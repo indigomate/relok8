@@ -32,6 +32,7 @@ export function HomeDetails({
     isAuthenticated && landlordOnly && !token ? { workspace: 'properties' } : 'skip',
   );
   const write = useMutation(api.domain.write);
+  const prepareWorkspace = useMutation(api.leases.prepareMyWorkspace);
   const publish = useMutation(api.workflow.publication),
     permission = useMutation(api.workflow.permission),
     deleteLease = useMutation(api.leases.deleteLease);
@@ -89,7 +90,7 @@ export function HomeDetails({
   };
 
   const primary =
-    'inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700';
+    'inline-flex min-h-11 items-center justify-center rounded-xl bg-indigo-600 px-5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-wait';
   if (isLoading || (isAuthenticated && !token && (landlordOnly ? !places : home === undefined)))
     return <p role="status">{say('Loading your home…', 'Ładowanie lokalu…')}</p>;
   if (!isAuthenticated)
@@ -110,7 +111,10 @@ export function HomeDetails({
     );
   const ended = !!p?.leaseEndDate && leaseHasEnded(p.leaseEndDate);
   const connected = p?.landlordConnected;
-  const canOpenWorkspace = connected && (landlordOnly || (!ended && home?.workspaceAvailable));
+  const markedVacant = !landlordOnly && home?.owner && home.occupancyStatus === 'vacant';
+  const canConfirmOccupancy = markedVacant && !ended && home?.workspaceCanPrepare;
+  const canOpenWorkspace = connected && (landlordOnly ||
+    (!ended && !markedVacant && (home?.workspaceAvailable || home?.workspaceCanPrepare)));
   return (
     <section className="space-y-5 text-sm">
       {error && (
@@ -254,24 +258,36 @@ export function HomeDetails({
                 {canOpenWorkspace
                   ? say('Documents, repairs and rent records', 'Dokumenty, naprawy i ewidencja czynszu')
                   : ended
-                    ? say('This tenancy has ended. Your records remain available for reference.', 'Ten najem się zakończył. Twoje dane pozostają dostępne do wglądu.')
+                    ? say('The recorded lease end date has passed. Update your lease details if you still live here.', 'Zapisana data końca najmu minęła. Zaktualizuj dane umowy, jeśli nadal tu mieszkasz.')
+                    : canConfirmOccupancy
+                      ? say('This home is marked as vacant. Confirm if you still live here.', 'Ten lokal jest oznaczony jako wolny. Potwierdź, jeśli nadal tu mieszkasz.')
                     : connected
-                      ? say('An active tenancy is required to open this workspace.', 'Wymagany jest aktywny najem.')
+                      ? say('Your tenancy access needs review. Contact support for help.', 'Dostęp do najmu wymaga sprawdzenia. Skontaktuj się z pomocą.')
                       : say(
                         'Connect your landlord to open your shared workspace.',
                         'Połącz konto właściciela, aby otworzyć wspólną przestrzeń.',
                       )}
               </p>
             </div>
+            {canConfirmOccupancy && (
+              <button
+                disabled={busy}
+                className={primary}
+                onClick={() => run(() => prepareWorkspace({ confirmOccupied: true }))}
+              >
+                {busy ? say('Saving…', 'Zapisywanie…') : say('I still live here', 'Nadal tu mieszkam')}
+              </button>
+            )}
             {canOpenWorkspace && (
               <button
                 className={primary}
-                onClick={() =>
-                  navigateTo(prefix + '/os', { role: landlordOnly ? 'landlord' : 'tenant', listing: p.id, from: 'place' })
-                }
+                disabled={busy}
+                onClick={() => run(async () => {
+                  if (!landlordOnly && !home?.workspaceAvailable) await prepareWorkspace({});
+                  navigateTo(prefix + '/os', { role: landlordOnly ? 'landlord' : 'tenant', listing: p.id, from: 'place' });
+                })}
               >
-                <span>{say('Manage my place', 'Zarządzaj miejscem')}</span>
-                <span className="sr-only">Open Relok8 OS</span>
+                <span>{busy ? say('Opening…', 'Otwieranie…') : say('Manage my place', 'Zarządzaj miejscem')}</span>
               </button>
             )}
           </div>

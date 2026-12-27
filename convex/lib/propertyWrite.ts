@@ -1,4 +1,5 @@
 import { addressFingerprint, legacyLeaseSourceHash, legacyListingStatus, legacyTenancyStatus, minorUnits, PROPERTY_MIGRATION_VERSION } from './propertyIdentity';
+import { restoreInitialOwnerTenancy } from './ownerTenancy';
 
 const tenantPermissions = [
   'view_property',
@@ -464,6 +465,7 @@ export async function completePropertyDNATransfer(ctx: any, lease: any, incoming
  */
 export async function syncPropertyDNAFromLease(ctx: any, lease: any) {
   await createPropertyDNAForLease(ctx, lease);
+  await restoreInitialOwnerTenancy(ctx, lease);
   const mapping = await ctx.db
     .query('legacyEntityMappings')
     .withIndex('by_legacy', (q: any) => q.eq('legacyKind', 'lease').eq('legacyId', String(lease._id)))

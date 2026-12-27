@@ -10,6 +10,7 @@ import { appOrigin } from './lib/appUrl';
 import { normalizeSchoolDistance } from '../src/utils/schoolDistance';
 import { createLandlordInvitation, normalizeLandlordEmail } from './lib/landlordInvitations';
 import { syncLegacyLeaseToPropertyV2 } from './lib/propertySync';
+import { inspectOwnerWorkspace } from './lib/ownerTenancy';
 
 async function getLeaseByStringId(ctx: any, rawId: string) {
   const id = ctx.db.normalizeId("leases", rawId);
@@ -130,16 +131,46 @@ export const myHome = query({
     const home = await tenantHome(ctx, identity.subject);
     if (!home) return null;
     const { lease, owner } = home;
+    const workspaceCanPrepare = owner && (await inspectOwnerWorkspace(ctx, lease)).kind !== 'blocked';
     return {
       id: lease._id, title: lease.title, city: lease.city, district: lease.district,
       photo: lease.images?.[0], rentPLN: lease.monthlyRent, occupancyStatus: lease.occupancyStatus,
       moveInDate: lease.moveInDate, leaseEndDate: lease.leaseEndDate, status: lease.status,
       owner, landlordConnected: !!lease.landlordUserId,
-      workspaceAvailable: !!lease.landlordUserId && await hasTenantWorkspace(ctx, lease._id, identity.subject),
+      workspaceAvailable: !!lease.landlordUserId && !leaseHasEnded(lease.leaseEndDate) &&
+        (!owner || lease.occupancyStatus !== 'vacant') && await hasTenantWorkspace(ctx, lease._id, identity.subject),
+      workspaceCanPrepare,
       permission: lease.placeState?.advertisingPermission === true,
       landlordEmail: owner ? lease.landlordContactEmail : undefined,
       landlordPhone: owner ? lease.landlordContactPhone : undefined,
     };
+  },
+});
+
+export const prepareMyWorkspace = mutation({
+  args: { confirmOccupied: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
+    const identity = await requireIdentity(ctx);
+    // Resolve the home from the caller, never a caller-supplied property/user ID.
+    const home = await tenantHome(ctx, identity.subject);
+    if (!home?.owner) throw new Error('Only the current listing tenant can update occupancy.');
+    const { lease } = home;
+    const state = await inspectOwnerWorkspace(ctx, lease);
+    if (state.kind === 'blocked') throw new Error('Your tenancy access needs review. Contact support.');
+    if (lease.occupancyStatus === 'vacant' && args.confirmOccupied !== true) {
+      throw new Error('Confirm that you still live here before opening your workspace.');
+    }
+    const correctingOccupancy = args.confirmOccupied === true && lease.occupancyStatus !== 'occupied';
+    if (correctingOccupancy) await ctx.db.patch(lease._id, { occupancyStatus: 'occupied' });
+    if (state.kind !== 'ready' || correctingOccupancy) {
+      await syncLegacyLeaseToPropertyV2(ctx, lease._id, {
+        actorId: identity.subject, action: 'home_workspace_prepared', source: 'my_place',
+      });
+    }
+    if (!(await hasTenantWorkspace(ctx, lease._id, identity.subject))) {
+      throw new Error('Your tenancy access needs review. Contact support.');
+    }
+    return { id: lease._id };
   },
 });
 
