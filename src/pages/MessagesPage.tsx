@@ -77,8 +77,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const [devUser, setDevUser] = useState<Relok8User | null>(null);
   const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
   const context = new URLSearchParams(window.location.search).get('workspace');
-  const landlordWorkspace = context === 'landlord' || (!context && !new URLSearchParams(window.location.search).has('thread') && access?.landlord === true && !access.tenant);
-  const activity = useQuery(api.workflow.activity, isAuthenticated ? { workspace: landlordWorkspace ? 'landlord' : 'tenant' } : 'skip');
+  const landlordWorkspace = access?.landlord === true && (context === 'landlord' || (!context && !new URLSearchParams(window.location.search).has('thread') && !access.tenant));
+  const activity = useQuery(api.workflow.activity, isAuthenticated && access !== undefined ? { workspace: landlordWorkspace ? 'landlord' : 'tenant' } : 'skip');
   const byPlace = useMemo(() => new Map(activity?.map(p => [String(p.id), p])), [activity]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [places, setPlaces] = useState<Place[]>([]);
@@ -220,7 +220,15 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     : '';
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    setPlaces([]);
+    setThreads([]);
+    setMessages([]);
+    setActiveThreadId(initialThreadId || null);
+    setRoomPlaceId(initialPlaceId || null);
+  }, [landlordWorkspace, isAuthenticated, initialThreadId, initialPlaceId]);
+
+  useEffect(() => {
+    if (!isAuthenticated || access === undefined) return;
     let current = true;
     const refresh = async () => {
       try {
@@ -254,7 +262,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     void refresh();
     const cancel = startPolling(refresh, 3000);
     return () => { current = false; cancel(); };
-  }, [landlordWorkspace, isAuthenticated, activeThreadId, activeTab, activePlace?.id, roomTenant, locale]);
+  }, [landlordWorkspace, isAuthenticated, access === undefined, activeThreadId, activeTab, activePlace?.id, roomTenant, locale]);
 
   // Scoped scrolling: Only scroll when user changes thread/tab, or when new message arrives and user is at bottom
   useEffect(() => {

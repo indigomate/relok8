@@ -1,13 +1,21 @@
+import { useState } from 'react';
 import { useClerk } from '@clerk/react';
-import { useConvexAuth, useQuery } from 'convex/react';
-import { ArrowUpRight, LayoutDashboard, LogOut } from 'lucide-react';
+import { useConvexAuth, useMutation, useQuery } from 'convex/react';
+import { ArrowRight, Bell, Building2, House, LogOut, Plus, Wrench } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { Relok8Logo } from '../components/BrandLogo';
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
 import { HomeDetails } from '../components/HomeDetails';
-import { Badge, Button, Surface } from '../components/ui';
+import { Button, LoadingState, StatusMessage } from '../components/ui';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
+import '../styles/workspace-refresh.css';
+
+type PortfolioItem = {
+  property: { _id: string; legacyLeaseId?: string; title?: string; addressLine1: string; city: string; verificationStatus: string };
+  tenancies?: { status: string }[];
+  maintenance?: { status: string }[];
+};
 
 export function LandlordWorkspacePage({
   locale = 'en',
@@ -18,98 +26,93 @@ export function LandlordWorkspacePage({
 }) {
   const pl = locale === 'pl';
   const prefix = pl ? '/pl' : '';
-  const say = (en: string, po: string) => (pl ? po : en);
+  const say = (en: string, po: string) => pl ? po : en;
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { signOut } = useClerk();
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState('');
+  const startWorkspace = useMutation(api.profiles.startLandlordWorkspace);
   const search = typeof window !== 'undefined' ? window.location.search : '';
   const invite = new URLSearchParams(search).has('invite');
   const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
-  const connectedListings = useQuery(api.workflow.activity, isAuthenticated && !invite ? { workspace: 'properties' } : 'skip');
-  const portfolio = useQuery((api as any).propertiesV2.getWorkspaceOverview, isAuthenticated && !invite ? { role: 'landlord' } : 'skip') as { property: { _id: string; legacyLeaseId?: string; title?: string; city: string; verificationStatus: string } }[] | undefined;
+  const ready = access?.landlord === true;
+  const connectedListings = useQuery(api.workflow.activity, isAuthenticated && ready && !invite ? { workspace: 'properties' } : 'skip');
+  const portfolio = useQuery((api as any).propertiesV2.getWorkspaceOverview, isAuthenticated && ready && !invite ? { role: 'landlord' } : 'skip') as PortfolioItem[] | undefined;
   const nativeProperties = portfolio?.filter(item => item && !item.property.legacyLeaseId) || [];
+  const propertyCount = nativeProperties.length + (connectedListings?.length || 0);
+  const tenancyCount = (portfolio || []).reduce((sum, item) => sum + (item.tenancies || []).filter(t => t.status === 'current').length, 0);
+  const repairCount = (portfolio || []).reduce((sum, item) => sum + (item.maintenance || []).filter(m => !['resolved', 'closed'].includes(m.status)).length, 0);
   const authRoute = prefix + '/landlord/sign-in' + (invite ? search : '');
+  const openPortfolio = (property?: string) => navigateTo(prefix + '/os', { role: 'landlord', from: 'place', ...(property ? { property } : {}) });
+  const beginLandlordWorkspace = async () => {
+    if (starting) return;
+    setStarting(true);
+    setStartError('');
+    try { await startWorkspace({}); }
+    catch (error) { setStartError(error instanceof Error ? error.message : say('Could not set up your workspace.', 'Nie udało się przygotować przestrzeni.')); }
+    finally { setStarting(false); }
+  };
 
-  return (
-    <main className="r8-motion-page min-h-dvh bg-[var(--color-bg)] px-4 sm:px-6 pb-16 text-[var(--color-text)]">
-      <div className="mx-auto max-w-3xl space-y-5 sm:space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] py-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <a
-              href={prefix + '/landlord'}
-              onClick={(e) => {
-                if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-                  e.preventDefault();
-                  navigateTo(prefix + '/landlord');
-                }
-              }}
-              aria-label="Relok8 Home"
-              className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-            >
-              <Relok8Logo height={28} theme="light" />
-            </a>
-            <Badge tone="primary">{say('Landlord workspace', 'Przestrzeń właściciela')}</Badge>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isAuthenticated && <Button
-              variant="secondary"
-              size="md"
-              leadingIcon={<LayoutDashboard className="h-4 w-4" />}
-              onClick={() => navigateTo(prefix + '/os', { role: 'landlord', from: 'place' })}
-            >
-              {say('Manage portfolio', 'Zarządzaj portfelem')}
-              <ArrowUpRight className="ml-1 h-4 w-4" aria-hidden="true" />
-            </Button>}
-            {isAuthenticated && (
-              <Button
-                variant="ghost"
-                size="md"
-                leadingIcon={<LogOut className="h-4 w-4" />}
-                onClick={() => void signOut({ redirectUrl: prefix + (invite ? '/landlord' + search : '/landlord') })}
-              >
-                {say('Sign out', 'Wyloguj')}
-              </Button>
-            )}
-          </div>
-        </header>
-
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold tracking-tight">{isAuthenticated ? say('Properties', 'Lokale') : say('Landlord sign in', 'Logowanie właściciela')}</h1>
-          {access?.canSwitch && <Button variant="secondary" onClick={() => navigateTo(prefix + '/place')}>{say('Switch to tenant view', 'Przejdź do widoku najemcy')}</Button>}
+  return <main className="r8-motion-page r8-gateway min-h-dvh">
+    <div className="r8-gateway__shell">
+      <header className="r8-gateway__topbar">
+        <a href={prefix + '/landlord'} onClick={e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); navigateTo(prefix + '/landlord'); } }} aria-label="Relok8 home">
+          <Relok8Logo height={29} theme="light" />
+        </a>
+        <div className="r8-gateway__top-actions">
+          <span className="r8-gateway__context">{say('Landlord workspace', 'Przestrzeń właściciela')}</span>
+          {access?.canSwitch && <Button variant="ghost" onClick={() => navigateTo(prefix + '/place')}>{say('My Place', 'Moje miejsce')}</Button>}
+          {isAuthenticated && <Button variant="ghost" leadingIcon={<LogOut className="h-4 w-4" />} onClick={() => void signOut({ redirectUrl: prefix + '/landlord' })}>{say('Sign out', 'Wyloguj')}</Button>}
         </div>
+      </header>
 
-        {!isAuthenticated && !isLoading && !invite && <Surface padding="lg" className="space-y-5">
-          <p className="text-[var(--color-text-muted)]">{say('Manage your properties, tenant requests and documents in one private workspace.', 'Zarządzaj lokalami, zgłoszeniami najemców i dokumentami w prywatnej przestrzeni.')}</p>
-          <div className="flex flex-wrap gap-3">
-            <Button onClick={() => /sign-in/.test(window.location.pathname) ? onRequireLogin() : navigateTo(authRoute)}>{say('Sign in as a landlord', 'Zaloguj się jako właściciel')}</Button>
-            <Button variant="secondary" onClick={() => navigateTo(prefix + '/landlord/sign-up')}>{say('Create a landlord account', 'Utwórz konto właściciela')}</Button>
-          </div>
-          <p className="text-sm text-[var(--color-text-muted)]">{say('Already have a Relok8 account? Use the same email. An invitation connects only the property named in it.', 'Masz już konto Relok8? Użyj tego samego adresu e-mail. Zaproszenie łączy tylko wskazany lokal.')}</p>
-          <a className="text-sm underline" href={prefix + '/sign-in?return_to=' + encodeURIComponent(prefix + '/place')}>{say('Tenant sign in', 'Logowanie najemcy')}</a>
-        </Surface>}
-        {(invite || (isAuthenticated && (connectedListings?.length !== 0 || nativeProperties.length === 0))) && <PlaceErrorBoundary pl={pl}>
-          <HomeDetails workspace="landlord" locale={locale} onRequireLogin={onRequireLogin} />
-        </PlaceErrorBoundary>}
+      <section className="r8-gateway__intro">
+        <div>
+          <p className="r8-gateway__eyebrow">{say('Your portfolio', 'Twój portfel')}</p>
+          <h1>{say('Properties, in one place.', 'Lokale w jednym miejscu.')}</h1>
+          <p>{say('Keep each property, tenancy and request connected.', 'Lokale, najmy i zgłoszenia w jednym miejscu.')}</p>
+        </div>
+        {ready && !invite && <Button variant="primary" leadingIcon={<Plus className="h-4 w-4" />} trailingIcon={<ArrowRight className="h-4 w-4" />} onClick={() => openPortfolio()}>{say('Manage portfolio', 'Zarządzaj portfelem')}</Button>}
+      </section>
 
-        {nativeProperties.length > 0 && <Surface padding="lg" className="space-y-3">
-          <h2 className="font-semibold">{say('Registered properties', 'Zarejestrowane lokale')}</h2>
-          {nativeProperties.map(item => <div key={item!.property._id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
-            <div><p className="font-medium">{item!.property.title}</p><p className="text-sm text-[var(--color-text-muted)]">{item!.property.city} · {item!.property.verificationStatus === 'verified' ? say('Ownership reviewed', 'Własność sprawdzona') : item!.property.verificationStatus === 'pending' ? say('Review pending', 'Oczekuje na sprawdzenie') : say('Ownership unverified', 'Własność niezweryfikowana')}</p></div>
-            <Button variant="secondary" onClick={() => navigateTo(prefix + '/os', { role: 'landlord', from: 'place', property: item!.property._id })}>{say('Manage property', 'Zarządzaj lokalem')}</Button>
-          </div>)}
-        </Surface>}
+      {!isAuthenticated && !isLoading && !invite && <section className="r8-gateway__entry" aria-label={say('Landlord sign in', 'Logowanie właściciela')}>
+        <Building2 className="h-7 w-7" aria-hidden="true" />
+        <h2>{say('Start with your properties', 'Zacznij od swoich lokali')}</h2>
+        <p>{say('Sign in to manage your rental workspace.', 'Zaloguj się, aby zarządzać najmem.')}</p>
+        <div className="r8-gateway__entry-actions">
+          <Button onClick={() => /sign-in/.test(window.location.pathname) ? onRequireLogin() : navigateTo(authRoute)}>{say('Sign in', 'Zaloguj się')}</Button>
+          <Button variant="secondary" onClick={() => navigateTo(prefix + '/landlord/sign-up')}>{say('Create account', 'Utwórz konto')}</Button>
+        </div>
+      </section>}
 
-        <footer className="flex flex-wrap gap-5 pt-2 text-xs text-[var(--color-text-muted)]">
-          <a href={prefix + '/legal/privacy'} className="inline-flex min-h-11 items-center hover:text-[var(--color-text)] underline-offset-2 hover:underline">
-            {say('Privacy', 'Prywatność')}
-          </a>
-          <a href={prefix + '/legal/terms'} className="inline-flex min-h-11 items-center hover:text-[var(--color-text)] underline-offset-2 hover:underline">
-            {say('Terms', 'Regulamin')}
-          </a>
-          <a href="mailto:info@relok8.online" className="inline-flex min-h-11 items-center hover:text-[var(--color-text)] underline-offset-2 hover:underline">
-            {say('Support', 'Wsparcie')}
-          </a>
-        </footer>
-      </div>
-    </main>
-  );
+      {isAuthenticated && access === undefined && <LoadingState label={say('Checking access…', 'Sprawdzanie dostępu…')} />}
+      {isAuthenticated && access && !ready && !invite && <section className="r8-gateway__entry" aria-label={say('Landlord setup', 'Konfiguracja właściciela')}>
+        <Building2 className="h-7 w-7" aria-hidden="true" />
+        <h2>{say('Set up your landlord workspace', 'Przygotuj przestrzeń właściciela')}</h2>
+        <p>{say('Register properties you own or manage. Your tenant home stays separate.', 'Dodaj lokale, których jesteś właścicielem lub zarządcą. Widok najemcy pozostaje osobny.')}</p>
+        {startError && <StatusMessage tone="error">{startError}</StatusMessage>}
+        <Button disabled={starting} onClick={() => void beginLandlordWorkspace()}>{starting ? say('Setting up…', 'Przygotowywanie…') : say('Continue as landlord', 'Kontynuuj jako właściciel')}</Button>
+      </section>}
+
+      {isAuthenticated && ready && !invite && <>
+        <div className="r8-gateway__metrics" aria-label={say('Portfolio summary', 'Podsumowanie portfela')}>
+          <div><Building2 aria-hidden="true" /><strong>{propertyCount}</strong><span>{say('Properties', 'Lokale')}</span></div>
+          <div><House aria-hidden="true" /><strong>{tenancyCount}</strong><span>{say('Current tenancies', 'Aktualne najmy')}</span></div>
+          <div><Wrench aria-hidden="true" /><strong>{repairCount}</strong><span>{say('Open repairs', 'Otwarte zgłoszenia')}</span></div>
+        </div>
+        <div className="r8-gateway__section-title"><h2>{say('Your properties', 'Twoje lokale')}</h2><Button variant="secondary" leadingIcon={<Bell className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/notifications', { workspace: 'landlord' })}>{say('Activity', 'Aktywność')}</Button></div>
+        {portfolio === undefined || connectedListings === undefined ? <LoadingState label={say('Loading properties…', 'Ładowanie lokali…')} /> : propertyCount === 0 ? <section className="r8-gateway__empty"><Building2 aria-hidden="true" /><h3>{say('No properties yet', 'Brak lokali')}</h3><p>{say('Add a property to start managing your portfolio.', 'Dodaj lokal, aby rozpocząć zarządzanie.')}</p><Button onClick={() => openPortfolio()}>{say('Add property', 'Dodaj lokal')}</Button></section> : null}
+        {nativeProperties.length > 0 && <div className="r8-gateway__properties">
+          {nativeProperties.map(item => <article key={item.property._id} className="r8-gateway__property">
+            <div className="r8-gateway__property-icon"><Building2 aria-hidden="true" /></div>
+            <div><span className="r8-gateway__status">{item.property.verificationStatus === 'verified' ? say('Verified', 'Zweryfikowany') : item.property.verificationStatus === 'pending' ? say('Review pending', 'W trakcie weryfikacji') : say('Unverified', 'Niezweryfikowany')}</span><h3>{item.property.title || item.property.addressLine1}</h3><p>{item.property.addressLine1} · {item.property.city}</p></div>
+            <Button variant="secondary" trailingIcon={<ArrowRight className="h-4 w-4" />} onClick={() => openPortfolio(item.property._id)}>{say('Manage', 'Zarządzaj')}</Button>
+          </article>)}
+        </div>}
+      </>}
+
+      {(invite || (ready && (connectedListings?.length || 0) > 0)) && <div className="r8-gateway__legacy"><PlaceErrorBoundary pl={pl}><HomeDetails workspace="landlord" locale={locale} onRequireLogin={onRequireLogin} /></PlaceErrorBoundary></div>}
+      <footer className="r8-gateway__footer"><a href={prefix + '/legal/privacy'}>{say('Privacy', 'Prywatność')}</a><a href={prefix + '/legal/terms'}>{say('Terms', 'Regulamin')}</a><a href="mailto:info@relok8.online">{say('Support', 'Wsparcie')}</a></footer>
+    </div>
+  </main>;
 }

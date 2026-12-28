@@ -182,9 +182,9 @@ try {
   const guest = await actor('guest', 390);
   await guest.goto(host + '/landlord');
   await click(guest, 'Essential only');
-  await guest.getByRole('heading', { name: 'Landlord sign in', exact: true }).waitFor();
+  await guest.getByRole('heading', { name: 'Start with your properties', exact: true }).waitFor();
   assert.equal(await button(guest, 'Manage portfolio').count(), 0);
-  await click(guest, 'Sign in as a landlord');
+  await click(guest, 'Sign in');
   await guest.getByTestId('clerk-sign-in').waitFor();
   assert.equal(new URL(guest.url()).pathname, '/landlord/sign-in');
   await guest.goto(host + '/pl/landlord/sign-up');
@@ -271,6 +271,11 @@ try {
     await click(owner, 'My Place');
     await text(owner, 'Manage my place');
     await landlord.goto(host + '/landlord');
+    await landlord.setViewportSize({ width: 390, height: 840 });
+    await button(landlord, 'Manage portfolio').waitFor();
+    await text(landlord, 'Private room in Centrum');
+    await landlord.waitForTimeout(550);
+    await landlord.screenshot({ path: '/workspace/landlord-gateway-mobile.png', fullPage: true });
     await click(landlord, 'Manage portfolio');
     await landlord.getByRole('heading', { name: 'Manage your properties' }).waitFor();
     assert.equal(await landlord.getByRole('navigation').filter({ hasText: 'Explore' }).count(), 0);
@@ -398,7 +403,9 @@ try {
   }
   const nativeLandlord = await actor('nativeLandlord', 390);
   const nativeTenant = await actor('nativeTenant', 390);
-  const nativeId = await t.withIdentity({ subject: 'nativeLandlord', issuer: 'https://clerk.example.test', email: 'nativeLandlord@example.test', emailVerified: true }).mutation(makeFunctionReference('propertiesV2:createProperty'), { kind: 'apartment', title: 'Market Street flat', city: 'Lublin', addressLine1: 'Market Street 6/2' });
+  const nativeLandlordClient = t.withIdentity({ subject: 'nativeLandlord', issuer: 'https://clerk.example.test', email: 'nativeLandlord@example.test', emailVerified: true });
+  await nativeLandlordClient.mutation(makeFunctionReference('profiles:startLandlordWorkspace'), {});
+  const nativeId = await nativeLandlordClient.mutation(makeFunctionReference('propertiesV2:createProperty'), { kind: 'apartment', title: 'Market Street flat', city: 'Lublin', addressLine1: 'Market Street 6/2' });
   await nativeLandlord.goto(host + '/os?role=landlord&from=place&property=' + nativeId);
   await click(nativeLandlord, 'Essential only');
   await nativeLandlord.getByRole('heading', { name: 'Market Street flat' }).waitFor();
@@ -416,6 +423,9 @@ try {
   await nativeTenant.getByRole('checkbox', { name: /I have reviewed these terms/ }).check();
   await click(nativeTenant, 'Accept invitation');
   await text(nativeTenant, 'Current home');
+  await nativeTenant.getByRole('heading', { name: 'Market Street flat' }).waitFor();
+  await nativeTenant.waitForTimeout(550);
+  await nativeTenant.screenshot({ path: '/workspace/native-tenant-place-mobile.png', fullPage: true });
   await click(nativeTenant, 'Manage my place');
   await nativeTenant.getByRole('heading', { name: 'Market Street flat' }).waitFor();
   assert(await nativeTenant.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Native tenant mobile overflow');

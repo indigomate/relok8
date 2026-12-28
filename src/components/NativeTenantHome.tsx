@@ -5,6 +5,8 @@ import { Badge, Button, Surface, StatusMessage } from './ui';
 import { formatPLN } from '../utils/formatters';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
+import { ArrowRight, House } from 'lucide-react';
+import '../styles/workspace-refresh.css';
 
 export function NativeTenantHome({ locale, fallback }: { locale: SupportedLocale; fallback: React.ReactNode }) {
   const pl = locale === 'pl';
@@ -20,15 +22,18 @@ export function NativeTenantHome({ locale, fallback }: { locale: SupportedLocale
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!isAuthenticated || legacy || (home === undefined && isAuthenticated)) return <>{fallback}</>;
-  if (home) return <Surface padding="lg" className="space-y-5">
-    <div><Badge tone="primary">{say('Current home', 'Obecny dom')}</Badge><h2 className="mt-2 text-xl font-semibold">{home.property.title || home.property.addressLine1}</h2><p className="text-sm text-[var(--color-text-muted)]">{home.property.addressLine1}, {home.property.city}</p></div>
-    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-[var(--color-border)] py-4 text-sm">
-      <div><dt className="text-[var(--color-text-muted)]">{say('Move-in', 'Początek')}</dt><dd className="font-medium">{home.tenancy.startDate}</dd></div>
-      <div><dt className="text-[var(--color-text-muted)]">{say('Lease ends', 'Koniec umowy')}</dt><dd className="font-medium">{home.tenancy.endDate}</dd></div>
-      <div><dt className="text-[var(--color-text-muted)]">{say('Monthly rent', 'Czynsz')}</dt><dd className="font-medium">{formatPLN(home.tenancy.rentMinor / 100, locale)}</dd></div>
-      <div><dt className="text-[var(--color-text-muted)]">{say('Deposit', 'Kaucja')}</dt><dd className="font-medium">{formatPLN(home.tenancy.depositMinor / 100, locale)}</dd></div>
+  if (home) return <Surface padding="none" className="r8-place__home">
+    <div className="r8-place__home-top">
+      <div className="r8-place__home-mark"><House aria-hidden="true" /></div>
+      <div className="min-w-0"><Badge tone="primary">{say('Current home', 'Obecny dom')}</Badge><h2>{home.property.title || home.property.addressLine1}</h2><p>{home.property.addressLine1}, {home.property.city}</p></div>
+      <Button trailingIcon={<ArrowRight className="h-4 w-4" />} onClick={() => navigateTo((pl ? '/pl' : '') + '/os', { role: 'tenant', from: 'place', property: home.property.id })}>{say('Manage my place', 'Zarządzaj miejscem')}</Button>
+    </div>
+    <dl className="r8-place__home-facts">
+      <div><dt>{say('Move-in', 'Początek')}</dt><dd>{home.tenancy.startDate}</dd></div>
+      <div><dt>{say('Lease ends', 'Koniec umowy')}</dt><dd>{home.tenancy.endDate}</dd></div>
+      <div><dt>{say('Monthly rent', 'Czynsz')}</dt><dd>{formatPLN(home.tenancy.rentMinor / 100, locale)}</dd></div>
+      <div><dt>{say('Deposit', 'Kaucja')}</dt><dd>{formatPLN(home.tenancy.depositMinor / 100, locale)}</dd></div>
     </dl>
-    <Button onClick={() => navigateTo((pl ? '/pl' : '') + '/os', { role: 'tenant', from: 'place', property: home.property.id })}>{say('Manage my place', 'Zarządzaj miejscem')}</Button>
   </Surface>;
   if (!invites?.length) return <>{fallback}</>;
   const invite = invites[0];

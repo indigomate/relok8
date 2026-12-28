@@ -256,7 +256,7 @@ function Relok8App() {
   const workspaceAccess = useQuery(api.workflow.workspaceAccess, isBackendAuthenticated ? {} : 'skip');
   const landlordInvitation = currentRoute.searchParams.has('invite') && ['place','approvals'].includes(currentRoute.type);
   const landlordShell = landlordInvitation || /^\/(?:pl\/)?(?:landlord|landlord-dashboard)(?:\/|$)/.test(currentRoute.path);
-  const landlordContext = currentRoute.searchParams.get('workspace') === 'landlord' || (!currentRoute.searchParams.has('workspace') && !currentRoute.searchParams.has('thread') && workspaceAccess?.landlord && !workspaceAccess?.tenant);
+  const landlordContext = workspaceAccess?.landlord === true && (currentRoute.searchParams.get('workspace') === 'landlord' || (!currentRoute.searchParams.has('workspace') && !currentRoute.searchParams.has('thread') && !workspaceAccess?.tenant));
   const scopedWorkspaceShell = landlordShell || currentRoute.type === 'os' || (['messages', 'notifications'].includes(currentRoute.type) && landlordContext);
   const workspaceBackPath = (locale === 'pl' ? '/pl' : '') + (landlordContext ? '/landlord' : '/place');
   const companyRoute = isCompanyRouteType(currentRoute.type);
@@ -1150,7 +1150,6 @@ function Relok8App() {
       ) : currentRoute.type === 'place' ? (
         <PlacePage
           locale={locale}
-          landlordAccess={workspaceAccess?.landlord}
           onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby kontynuować.' : 'Sign in to continue.')}
           onDeleteListing={handleDeleteListing}
         />

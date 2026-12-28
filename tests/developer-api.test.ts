@@ -16,6 +16,7 @@ describe('Relok8 Tech API & Webhooks (relok8.tech)', () => {
   test('serves health, OpenAPI 3.1 spec, redacted public listings, and scoped Bearer /api/v1/properties', async () => {
     const t = convexTest(schema, modules);
     const landlord = t.withIdentity(ident('landlord-dev'));
+    await landlord.mutation(api.profiles.startLandlordWorkspace, {});
 
     await landlord.mutation((api as any).propertiesV2.createProperty, {
       kind: 'apartment',

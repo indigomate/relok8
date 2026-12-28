@@ -58,9 +58,52 @@ describe('Tenant and landlord workflow boundaries', () => {
   test('native landlord properties are discoverable without a legacy tenant listing', async () => {
     const t = convexTest(schema, modules);
     const client = t.withIdentity(identity('landlord'));
+    await client.mutation(api.profiles.startLandlordWorkspace, {});
     await client.mutation(v2.createProperty, { kind: 'apartment', title: 'Flat', city: 'Lublin', addressLine1: 'Test 3' });
     expect(await client.query(api.workflow.workspaceAccess, {})).toMatchObject({ landlord: true, tenant: false, testAccount: false });
     expect(await overview(client, 'tenant')).toEqual([]);
+  });
+  test('tenant overview shows only their own listing, never the landlord listing', async () => {
+    const { t, tenant, landlord, propertyId } = await setup();
+    const listing = (publisherUserId: string, title: string) => ({
+      propertyId, publisherUserId, status: 'published' as const, title,
+      availableFrom: '2031-02-01', rentMinor: 80000, depositMinor: 80000,
+      currency: 'PLN', photos: [], createdAt: Date.now(), updatedAt: Date.now(),
+    });
+    await t.run(async ctx => {
+      await ctx.db.insert('propertyListings', listing('tenant', 'My listing'));
+      await ctx.db.insert('propertyListings', listing('landlord', 'Landlord listing'));
+    });
+    expect((await overview(tenant, 'tenant'))[0].listings.map((item: any) => item.title)).toEqual(['Private room', 'My listing']);
+    expect((await overview(landlord, 'landlord'))[0].listings).toHaveLength(3);
+    expect(await overview(tenant, 'landlord')).toEqual([]);
+    expect(await overview(landlord, 'tenant')).toEqual([]);
+  });
+  test('landlord setup is explicit and does not expose another property', async () => {
+    const { t, propertyId } = await setup();
+    const newcomer = t.withIdentity(identity('newcomer'));
+    await expect(newcomer.mutation(v2.createProperty, { kind: 'apartment', title: 'New', city: 'Lublin', addressLine1: 'Another Street 9' })).rejects.toThrow('Set up your landlord workspace');
+    expect(await newcomer.query(api.workflow.workspaceAccess, {})).toMatchObject({ landlord: false });
+    await newcomer.mutation(api.profiles.startLandlordWorkspace, {});
+    expect(await newcomer.query(api.workflow.workspaceAccess, {})).toMatchObject({ landlord: true, tenant: false });
+    await expect(newcomer.query(v2.getPrivate, { propertyId })).rejects.toThrow('Forbidden');
+  });
+  test('legacy alerts stay in their tenant or landlord feed', async () => {
+    const { t, tenant, landlord, leaseId } = await setup();
+    await t.run(async ctx => {
+      await ctx.db.insert('domainRecords', { kind: 'notification', key: 'tenant-alert', ownerId: 'tenant', placeId: leaseId, data: { id: 'tenant-alert', userId: 'tenant', body: 'Tenant update', type: 'system', createdAt: Date.now() } });
+      await ctx.db.insert('domainRecords', { kind: 'notification', key: 'landlord-alert', ownerId: 'landlord', placeId: leaseId, data: { id: 'landlord-alert', userId: 'landlord', body: 'Landlord update', type: 'system', createdAt: Date.now() } });
+    });
+    expect((await alerts(tenant, 'tenant')).map((item: any) => item.id)).toEqual(['tenant-alert']);
+    expect(await alerts(tenant, 'landlord')).toEqual([]);
+    expect((await alerts(landlord, 'landlord')).map((item: any) => item.id)).toEqual(['landlord-alert']);
+    expect(await alerts(landlord, 'tenant')).toEqual([]);
+  });
+  test('ambiguous legacy alert is hidden from both funnels of a dual account', async () => {
+    const { t, tenant, leaseId } = await setup(true);
+    await t.run(ctx => ctx.db.insert('domainRecords', { kind: 'notification', key: 'dual-alert', ownerId: 'tenant', placeId: leaseId, data: { id: 'dual-alert', userId: 'tenant', body: 'Private update', type: 'system', createdAt: Date.now() } }));
+    expect(await alerts(tenant, 'tenant')).toEqual([]);
+    expect(await alerts(tenant, 'landlord')).toEqual([]);
   });
   test('dual role keeps both tenancy parties and separates private documents in each view', async () => {
     const { t, tenant, landlord, propertyId, tenancyId } = await setup(true);

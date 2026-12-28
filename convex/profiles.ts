@@ -1,5 +1,5 @@
 import { normalizeVerifiedEmail } from "./lib/clerkIdentity";
-import { requireSelf } from "./lib/auth";
+import { requireIdentity, requireSelf } from "./lib/auth";
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 
@@ -39,6 +39,30 @@ export const getProfile = query({
       .query("profiles")
       .withIndex("by_userId", (q) => q.eq("userId", args.userId))
       .first();
+  },
+});
+
+/** Enables the landlord funnel without granting access to any existing property. */
+export const startLandlordWorkspace = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    const existing = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).first();
+    if (existing?.accountStatus === 'deleted') throw new Error('Account is unavailable');
+    if (existing?.landlordOnboardedAt) return existing._id;
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, { landlordOnboardedAt: now });
+      return existing._id;
+    }
+    return ctx.db.insert('profiles', {
+      userId: identity.subject,
+      isVerified: false,
+      role: 'member',
+      accountStatus: 'active',
+      landlordOnboardedAt: now,
+      createdAt: now,
+    });
   },
 });
 

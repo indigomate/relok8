@@ -114,11 +114,13 @@ export const workspaceAccess = query({
     const testAccount = profile?.accountStatus !== 'deleted' && (verifiedEmail
       ? verifiedEmail === 'judymissi@gmail.com'
       : identity.emailVerified !== false && (!identity.email || identity.email.toLowerCase() === profile?.email) && profile?.dualWorkspaceTestAccount === true);
-    const landlord = !!connected || relationships.some(r => ['landlord', 'manager', 'representative'].includes(r.relationshipType));
+    const landlord = !!connected || relationships.some(r => ['landlord', 'manager', 'representative'].includes(r.relationshipType) &&
+      r.permissions.some((permission: string) => ['view_tenancy', 'manage_listing'].includes(permission)));
     const ownedHome = await ctx.db.query('leases').withIndex('by_owner', q => q.eq('ownerId', identity.subject)).first();
     const tenant = !!ownedHome || relationships.some(r => r.relationshipType === 'tenant');
     // Entry-point discovery only. Every property query/mutation still checks its own relationship.
-    return { landlord: landlord || testAccount, tenant: tenant || testAccount, canSwitch: testAccount || (landlord && tenant), testAccount };
+    const landlordEnabled = landlord || !!profile?.landlordOnboardedAt || testAccount;
+    return { landlord: landlordEnabled, tenant: tenant || testAccount, canSwitch: testAccount || (landlordEnabled && tenant), testAccount };
 
   },
 });

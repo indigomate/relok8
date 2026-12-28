@@ -35,6 +35,12 @@ describe('enterprise organization and tenancy controls', () => {
 
     expect(await member.query((api as any).propertiesV2.getPrivate, { propertyId })).toMatchObject({ title: 'North Star House' });
     expect((await member.query((api as any).propertiesV2.getWorkspaceOverview, { role: 'landlord' })).length).toBe(1);
+    const viewer = t.withIdentity(identity('user_viewer'));
+    await owner.mutation((api as any).organizations.addMember, { organizationId, userId: 'user_viewer', role: 'viewer' });
+    expect(await viewer.query(api.workflow.workspaceAccess, {})).toMatchObject({ landlord: false });
+    await expect(viewer.mutation((api as any).propertiesV2.createProperty, {
+      kind: 'apartment', city: 'Lublin', title: 'Unrelated', addressLine1: 'Another Street 4',
+    })).rejects.toThrow('Set up your landlord workspace');
 
     await owner.mutation((api as any).organizations.removeMember, { organizationId, userId: 'user_member' });
     await expect(member.query((api as any).propertiesV2.getPrivate, { propertyId })).rejects.toThrow('Forbidden');

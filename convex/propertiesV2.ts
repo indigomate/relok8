@@ -1,5 +1,6 @@
 import { activeTenantParty, isWorkspaceManager, visibleDocument } from './lib/workspacePrivacy';
 import { hasCurrentRelationship } from './lib/tenantHome';
+import { normalizeVerifiedEmail } from './lib/clerkIdentity';
 import { internalMutation, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
 import { requireAdmin, requireIdentity, validateMoney } from './lib/auth';
@@ -199,7 +200,7 @@ export const getPublicListingsCatalog = query({
 
 export const getWorkspaceOverview = query({
   args: {
-    role: v.optional(v.union(v.literal('tenant'), v.literal('landlord'), v.literal('all'))),
+    role: v.union(v.literal('tenant'), v.literal('landlord')),
   },
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
@@ -210,10 +211,9 @@ export const getWorkspaceOverview = query({
         !rel.revokedAt &&
         rel.validFrom <= now &&
         (!rel.validTo || rel.validTo > now) &&
-        (!args.role || args.role === 'all' ||
-          (args.role === 'landlord'
-            ? ['landlord', 'manager', 'representative'].includes(rel.relationshipType)
-            : rel.relationshipType === 'tenant')),
+        (args.role === 'landlord'
+          ? ['landlord', 'manager', 'representative'].includes(rel.relationshipType)
+          : rel.relationshipType === 'tenant'),
       );
 
     const uniquePropertyIds = [...new Set(relationships.map((rel) => String(rel.propertyId)))];
@@ -286,7 +286,7 @@ export const getWorkspaceOverview = query({
       return {
         property,
         relationship: rel,
-        listings,
+        listings: isManager ? listings : listings.filter((listing) => listing.publisherUserId === identity.subject),
         tenancies: tenancyDetails.sort((a, b) => b.createdAt - a.createdAt),
         maintenance: canViewTenancy ? maintenance : [],
         documents: canViewTenancy ? documents : [],
@@ -316,6 +316,14 @@ export const createProperty = mutation({
     const identity = await requireIdentity(ctx);
     const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).first();
     if (profile?.accountStatus === 'deleted') throw new Error('Forbidden');
+    const hasLandlordRelationship = (await activeWorkspaceRelationships(ctx, identity.subject))
+      .some((relationship) => ['landlord', 'manager', 'representative'].includes(relationship.relationshipType) &&
+        relationship.permissions.some((permission: string) => ['edit_property', 'manage_relationships'].includes(permission)));
+    const testWorkspace = normalizeVerifiedEmail(identity.email, identity.emailVerified) === 'judymissi@gmail.com' ||
+      (identity.emailVerified !== false && (!identity.email || identity.email.toLowerCase() === profile?.email) && profile?.dualWorkspaceTestAccount === true);
+    if (!profile?.landlordOnboardedAt && !hasLandlordRelationship && !testWorkspace && !args.organizationId && !args.parentPropertyId) {
+      throw new Error('Set up your landlord workspace before registering a property');
+    }
     if (!args.city.trim() || !args.addressLine1.trim() || !args.title.trim()) {
       throw new Error('City, title, and address are required');
     }

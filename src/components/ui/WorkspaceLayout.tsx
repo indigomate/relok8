@@ -122,8 +122,8 @@ export function WorkspaceLayout({
                   <span>{workspaceOnly ? 'Relok8 OS' : meta.host}</span>
                   {workspaceOnly && <span className="sr-only">{meta.host}</span>}
                 </span>
-                <span aria-hidden="true" className="text-[var(--color-text-subtle)]">/</span>
-                <span className="text-[var(--color-text-muted)]">{sectionLabel}</span>
+                <span aria-hidden="true" className={workspaceOnly ? 'text-slate-400' : 'text-[var(--color-text-subtle)]'}>/</span>
+                <span className={workspaceOnly ? 'text-slate-300' : 'text-[var(--color-text-muted)]'}>{sectionLabel}</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text)] leading-tight">
                 {title}

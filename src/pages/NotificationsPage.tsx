@@ -34,6 +34,7 @@ import { ENABLED_CITIES } from '../data/cities';
 import { getNotifications, hideNotification, markNotificationRead, restoreNotification } from '../lib/api';
 import { Notification } from '../types/relok8';
 import { SupportedLocale } from '../utils/formatters';
+import '../styles/workspace-refresh.css';
 
 interface NotificationsPageProps {
   onBack: () => void;
@@ -57,13 +58,19 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   const [activeFilter, setActiveFilter] = useState<NotificationCategory>('all');
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const clearUndo = useCallback(() => setUndoAction(null), []);
+  useEffect(() => {
+    setActiveFilter('all');
+    setPreferencesOpen(false);
+  }, [workspaceRole]);
 
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const whatsappPreferences = useQuery(api.whatsapp.getPreferences, isAuthenticated ? {} : 'skip');
-  const recentWhatsappDeliveries = useQuery(api.whatsapp.getRecentDeliveries, isAuthenticated ? {} : 'skip');
+  const workspaceAccess = useQuery(api.workflow.workspaceAccess, isAuthenticated && workspaceRole === 'landlord' ? {} : 'skip');
+  const roleAllowed = workspaceRole === 'tenant' || workspaceAccess?.landlord === true;
+  const whatsappPreferences = useQuery(api.whatsapp.getPreferences, isAuthenticated && workspaceRole === 'tenant' ? {} : 'skip');
+  const recentWhatsappDeliveries = useQuery(api.whatsapp.getRecentDeliveries, isAuthenticated && workspaceRole === 'tenant' ? {} : 'skip');
   const configureWhatsapp = useMutation(api.whatsapp.configurePreferences);
   const pauseWhatsapp = useMutation(api.whatsapp.pausePreferences);
-  const emailPreferences = useQuery((api as any).emailPreferences.getMine, isAuthenticated ? {} : 'skip') as any;
+  const emailPreferences = useQuery((api as any).emailPreferences.getMine, isAuthenticated && workspaceRole === 'tenant' ? {} : 'skip') as any;
   const updateEmailPreferences = useMutation((api as any).emailPreferences.updateMine);
   const [whatsappPhone, setWhatsappPhone] = useState('');
   const [whatsappCity, setWhatsappCity] = useState('All Poland');
@@ -190,7 +197,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   };
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    setNotifications([]);
+    if (!isAuthenticated || !roleAllowed) return;
     let active = true;
     const refresh = async () => {
       try {
@@ -210,7 +218,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       window.clearInterval(timer);
       window.removeEventListener('relok8:notifications', handleNotificationEvent);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, workspaceRole, roleAllowed]);
 
   const handleMarkAsRead = async (id: string) => {
     try {
@@ -285,6 +293,10 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     );
   }
 
+  if (isAuthenticated && workspaceRole === 'landlord' && workspaceAccess !== undefined && !roleAllowed) {
+    return <main className="r8-notifications min-h-screen px-4 py-16"><Surface padding="lg" className="mx-auto max-w-lg space-y-4"><h1 className="text-xl font-bold">{locale === 'pl' ? 'Przestrzeń właściciela' : 'Landlord workspace'}</h1><p className="text-sm text-[var(--color-text-muted)]">{locale === 'pl' ? 'Najpierw skonfiguruj przestrzeń właściciela.' : 'Set up your landlord workspace first.'}</p><Button onClick={() => navigateTo((locale === 'pl' ? '/pl' : '') + '/landlord')}>{locale === 'pl' ? 'Przejdź do lokali' : 'Go to properties'}</Button></Surface></main>;
+  }
+
   return (
     <main className="r8-notifications flex-1 w-full bg-[var(--color-bg)] text-[var(--color-text)] text-left pb-24">
       <div className="max-w-[var(--container-workspace)] mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
@@ -292,16 +304,16 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
           {locale === 'pl' ? 'Wróć' : 'Back'}
         </Button>
 
-        <div className="flex items-start justify-between gap-3">
+        <div className="r8-notifications__header flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--color-text)]">
               {locale === 'pl' ? 'Powiadomienia' : 'Notifications'}
             </h1>
             <p className="mt-1.5 text-sm text-[var(--color-text-muted)]">
-              {locale === 'pl' ? 'Bądź na bieżąco z aktywnością najmu.' : 'Stay up to date with your rental activity.'}
+              {workspaceRole === 'landlord' ? (locale === 'pl' ? 'Aktualizacje Twoich lokali.' : 'Updates from your properties.') : (locale === 'pl' ? 'Aktualizacje Twojego miejsca.' : 'Updates from your place.')}
             </p>
           </div>
-          <IconButton
+          {workspaceRole === 'tenant' && <IconButton
             variant="outline"
             size="md"
             label={locale === 'pl' ? 'Ustawienia powiadomień' : 'Notification settings'}
@@ -309,14 +321,14 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
             className="shrink-0"
           >
             <Settings2 size={20} />
-          </IconButton>
+          </IconButton>}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <div className={`grid gap-2 sm:gap-4 ${workspaceRole === 'landlord' ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {[
             { label: locale === 'pl' ? 'Nieprzeczytane' : 'Unread', count: unreadCount, Icon: Bell },
             { label: locale === 'pl' ? 'Wiadomości' : 'Messages', count: notifications.filter((n) => n.type === 'message').length, Icon: MessageSquare },
-            { label: locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms', count: notifications.filter((n) => n.type === 'saved_available').length, Icon: Heart },
+            ...(workspaceRole === 'tenant' ? [{ label: locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms', count: notifications.filter((n) => n.type === 'saved_available').length, Icon: Heart }] : []),
           ].map(({ label, count, Icon }) => (
             <Surface key={label} padding="sm" elevation="xs" className="min-w-0 sm:p-5">
               <Icon size={20} className="text-[var(--color-primary)]" aria-hidden="true" />
@@ -325,23 +337,6 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
             </Surface>
           ))}
         </div>
-
-        <Surface padding="sm" elevation="xs" className="flex items-center gap-3 sm:p-4">
-          <div className="shrink-0 rounded-xl bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success-border)] p-3">
-            <Share2 size={20} aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold text-[var(--color-text)]">
-              {locale === 'pl' ? 'Nie przegap aktualizacji' : 'Never miss an update'}
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--color-text-muted)]">
-              {locale === 'pl' ? 'Zarządzaj alertami WhatsApp i e-mail.' : 'Manage your WhatsApp and email alerts.'}
-            </p>
-          </div>
-          <Button variant="secondary" onClick={() => setPreferencesOpen(true)} className="shrink-0 text-[var(--color-primary-text)]">
-            {locale === 'pl' ? 'Ustawienia' : 'Manage'}
-          </Button>
-        </Surface>
 
         <section aria-label={locale === 'pl' ? 'Aktywność' : 'Activity'} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -365,7 +360,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
               {(
                 [
                   { id: 'all', label: locale === 'pl' ? 'Wszystkie' : 'All', count: notifications.length },
-                  { id: 'saved', label: locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms' },
+                  ...(workspaceRole === 'tenant' ? [{ id: 'saved' as const, label: locale === 'pl' ? 'Zapisane pokoje' : 'Saved rooms' }] : []),
                   { id: 'inquiries', label: locale === 'pl' ? 'Zapytania' : 'Inquiries' },
                   { id: 'approvals', label: locale === 'pl' ? 'Zgody i umowy' : 'Approvals' },
                 ] as const
@@ -504,7 +499,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
         </section>
 
         <Dialog
-          open={preferencesOpen}
+          open={workspaceRole === 'tenant' && preferencesOpen}
           onClose={() => setPreferencesOpen(false)}
           title={locale === 'pl' ? 'Ustawienia powiadomień' : 'Notification settings'}
           closeLabel={locale === 'pl' ? 'Zamknij' : 'Close'}

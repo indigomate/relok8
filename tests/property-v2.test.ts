@@ -283,6 +283,7 @@ describe('Property DNA live dual-write & Relok8 OS isolation', () => {
     const v2Landlord = t.withIdentity(identity('v2-landlord'));
     const stranger = t.withIdentity(identity('stranger'));
 
+    await v2Landlord.mutation(api.profiles.startLandlordWorkspace, {});
     await v2Landlord.mutation((api as any).propertiesV2.createProperty, {
       kind: 'apartment',
       city: 'Lublin',

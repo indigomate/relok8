@@ -16,6 +16,7 @@ async function setup() {
   const landlord = t.withIdentity(identity('landlord'));
   const tenant = t.withIdentity(identity('tenant'));
   const outsider = t.withIdentity(identity('outsider'));
+  await landlord.mutation(api.profiles.startLandlordWorkspace, {});
   const propertyId = await landlord.mutation(v2.createProperty, { kind: 'apartment', title: 'Flat 5', city: 'Lublin', addressLine1: 'Test Street 5' });
   return { t, landlord, tenant, outsider, propertyId };
 }
@@ -38,6 +39,8 @@ describe('native tenancy and private documents', () => {
     expect(home).toMatchObject({ property: { id: propertyId }, tenancy: { rentMinor: 85025 } });
     expect((await tenant.query(v2.getWorkspaceOverview, { role: 'tenant' }))).toHaveLength(1);
     expect((await landlord.query(v2.getWorkspaceOverview, { role: 'tenant' }))).toHaveLength(0);
+    await expect(tenant.mutation(v2.createProperty, { kind: 'apartment', title: 'Other', city: 'Lublin', addressLine1: 'Other Street 2' })).rejects.toThrow('Set up your landlord workspace');
+    await tenant.mutation(api.profiles.startLandlordWorkspace, {});
     await expect(tenant.mutation(v2.createProperty, { kind: 'apartment', title: 'Other', city: 'Lublin', addressLine1: 'Other Street 2' })).resolves.toBeTruthy();
     const secondProperty = await landlord.mutation(v2.createProperty, { kind: 'apartment', title: 'Other', city: 'Lublin', addressLine1: 'Other Street 3' });
     await landlord.mutation(native.invite, { propertyId: secondProperty, tenantEmail: 'tenant@example.test', startDate: '2031-03-01', endDate: '2032-03-01', rentPLN: 700, depositPLN: 700 });

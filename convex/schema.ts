@@ -222,6 +222,7 @@ export default defineSchema({
     accountStatus: v.optional(v.union(v.literal('active'), v.literal('deleted'))),
     identityUpdatedAt: v.optional(v.number()),
     dualWorkspaceTestAccount: v.optional(v.boolean()), // Set only from verified Clerk contact; navigation, never property permission.
+    landlordOnboardedAt: v.optional(v.number()), // Explicit landlord workspace entry. Does not grant property permissions.
     deletedAt: v.optional(v.number()),
     emailUnreadMessages: v.optional(v.boolean()),
     emailListingReminders: v.optional(v.boolean()),

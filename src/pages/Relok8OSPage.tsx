@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useUser } from '@clerk/react';
-import { useConvexAuth, useMutation } from 'convex/react';
+import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import {
   Building2,
   FileText,
@@ -18,6 +18,7 @@ import { leaseHasEnded } from '../utils/leaseTiming';
 import { navigateTo } from '../utils/router';
 import { convexHttpApiOrigin } from '../utils/domains';
 import { NativeTenancyInvite } from '../components/NativeTenancyInvite';
+import '../styles/workspace-refresh.css';
 import { PropertyVerification } from '../components/PropertyVerification';
 import { TenancyMobileList } from '../components/TenancyMobileList';
 import {
@@ -51,11 +52,13 @@ export function Relok8OSPage({
   const lang: 'en' | 'pl' = pl ? 'pl' : 'en';
   const say = (en: string, po: string) => (pl ? po : en);
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const workspaceAccess = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
   const { user } = useUser();
 
   const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   const role = params.get('role');
   const workspaceRole: WorkspaceRole = role === 'landlord' ? 'landlord' : 'tenant';
+  const roleAllowed = workspaceRole === 'landlord' ? workspaceAccess?.landlord === true : workspaceAccess?.tenant === true;
   const enteredFromPlace = params.get('from') === 'place';
   const tab = params.get('tab');
   const [activeTab, setActiveTab] = useState<OSTab>(tab === 'maintenance' || tab === 'documents' || tab === 'ledger' ? tab : 'overview');
@@ -104,12 +107,12 @@ export function Relok8OSPage({
   const propertiesV2 = (api as any).propertiesV2;
   const overviewQuery = useOptionalConvexQuery<any[]>(
     propertiesV2?.getWorkspaceOverview,
-    isAuthenticated && propertiesV2?.getWorkspaceOverview ? { role: workspaceRole } : 'skip',
+    isAuthenticated && roleAllowed && propertiesV2?.getWorkspaceOverview ? { role: workspaceRole } : 'skip',
   );
   const overview = overviewQuery.data;
   const notificationsQuery = useOptionalConvexQuery<any[]>(
     api.domain?.read,
-    isAuthenticated && api.domain?.read ? { operation: 'notifications', input: { workspaceRole } } : 'skip',
+    isAuthenticated && roleAllowed && api.domain?.read ? { operation: 'notifications', input: { workspaceRole } } : 'skip',
   );
   const unreadNotifications = (notificationsQuery.data || []).filter((item) => !item.readAt).length;
 
@@ -322,6 +325,7 @@ export function Relok8OSPage({
 
   return (
     <WorkspaceLayout
+      className={`r8-os r8-os--${workspaceRole}`}
       domain="io"
       locale={lang}
       workspaceOnly
@@ -340,7 +344,7 @@ export function Relok8OSPage({
       )}
       headerActions={
         <>
-          {isAuthenticated && (
+          {isAuthenticated && roleAllowed && (
             <Button
               variant="secondary"
               size="md"
@@ -350,7 +354,7 @@ export function Relok8OSPage({
               {say('Notifications', 'Powiadomienia')}{unreadNotifications > 0 ? ` · ${unreadNotifications}` : ''}
             </Button>
           )}
-          {isAuthenticated && enteredFromPlace && workspaceRole === 'landlord' ? (
+          {isAuthenticated && roleAllowed && enteredFromPlace && workspaceRole === 'landlord' ? (
             <Button
               variant="primary"
               size="md"
@@ -371,7 +375,7 @@ export function Relok8OSPage({
             </StatusMessage>
           )}
 
-          {showCreateProperty && isAuthenticated && workspaceRole === 'landlord' && (
+          {showCreateProperty && isAuthenticated && roleAllowed && workspaceRole === 'landlord' && (
             <Surface as="section" tone="primary" padding="md" className="space-y-4">
               <form onSubmit={handleCreateProperty} className="space-y-4"><fieldset disabled={busy} className="contents">
                 <div className="flex items-center justify-between gap-2">
@@ -512,6 +516,19 @@ export function Relok8OSPage({
             }
           />
         </Surface>
+      ) : isAuthenticated && workspaceAccess === undefined ? (
+        <Surface padding="lg"><LoadingState label={say('Checking workspace access…', 'Sprawdzanie dostępu…')} /></Surface>
+      ) : isAuthenticated && !roleAllowed ? (
+        <Surface padding="lg">
+          <EmptyState
+            icon={<Lock className="h-8 w-8 text-[var(--color-primary)]" />}
+            title={workspaceRole === 'landlord' ? say('Open your landlord workspace first', 'Najpierw otwórz przestrzeń właściciela') : say('Your home is not connected yet', 'Twoje mieszkanie nie jest jeszcze połączone')}
+            description={workspaceRole === 'landlord'
+              ? say('Set up a landlord workspace or accept a verified invitation before managing properties.', 'Skonfiguruj przestrzeń właściciela lub przyjmij zweryfikowane zaproszenie.')
+              : say('My Place shows the home connected to your tenancy.', 'Moje miejsce pokazuje lokal połączony z Twoim najmem.')}
+            action={<Button onClick={goToGateway}>{gatewayLabel}</Button>}
+          />
+        </Surface>
       ) : overviewQuery.isMissingFunction ? (
         <div className="space-y-5">
           <StatusMessage tone="warning">{say('Property records are temporarily unavailable.', 'Dane lokalu są chwilowo niedostępne.')}</StatusMessage>
@@ -525,13 +542,10 @@ export function Relok8OSPage({
         </Surface>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
-            <p className="text-sm font-medium text-[var(--color-text-muted)]">{workspaceRole === 'landlord' ? say('Your properties', 'Twoje lokale') : say('Your home', 'Twój dom')}</p>
-            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[var(--color-text-muted)]" aria-label={say('Workspace summary', 'Podsumowanie przestrzeni')}>
-              {workspaceRole === 'landlord' && <span><strong className="text-[var(--color-text)] tnum">{stats.properties}</strong> {say('properties', 'lokale')}</span>}
-              <span><strong className="text-[var(--color-text)] tnum">{stats.tenancies}</strong> {workspaceRole === 'landlord' ? say('tenancies', 'umowy najmu') : say('tenancy', 'umowa najmu')}</span>
-              <span><strong className="text-[var(--color-text)] tnum">{stats.openMaintenance}</strong> {say('open repairs', 'otwarte zgłoszenia')}</span>
-            </div>
+          <div className="r8-os__metrics" aria-label={say('Workspace summary', 'Podsumowanie przestrzeni')}>
+            <div><Building2 aria-hidden="true" /><strong className="tnum">{workspaceRole === 'landlord' ? stats.properties : items.length}</strong><span>{workspaceRole === 'landlord' ? say('Properties', 'Lokale') : say('My home', 'Mój dom')}</span></div>
+            <div><FileText aria-hidden="true" /><strong className="tnum">{stats.tenancies}</strong><span>{workspaceRole === 'landlord' ? say('Current tenancies', 'Aktualne najmy') : say('Current tenancy', 'Aktualny najem')}</span></div>
+            <div><Wrench aria-hidden="true" /><strong className="tnum">{stats.openMaintenance}</strong><span>{say('Open repairs', 'Otwarte zgłoszenia')}</span></div>
           </div>
 
           {(requestedListing || selectedPropertyId) && !selectedItem && <StatusMessage tone="warning">{say('This property is not available for your account.', 'Ten lokal jest niedostępny dla tego konta.')}</StatusMessage>}

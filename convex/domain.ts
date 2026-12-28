@@ -299,7 +299,21 @@ export const read = query({
         const emailed = identity.emailVerified === true && identity.email ? await ctx.db.query('domainRecords').withIndex('by_owner', q => q.eq('kind', 'notification').eq('ownerId', `email:${identity.email!.toLowerCase()}`)).collect() : [];
         const candidates = [...mine, ...emailed].filter(r => !hiddenFor(r.data, identity.subject));
         const allowed = await Promise.all(candidates.map(r => visibleWorkspaceNotification(ctx, r.data, identity.subject)));
-        return candidates.filter((r, i) => allowed[i] && (!input.workspaceRole || !r.data.workspaceRole || r.data.workspaceRole === input.workspaceRole)).map(r => withoutVisibility(r.data));
+        const roleMatches = await Promise.all(candidates.map(async (r) => {
+          if (!input.workspaceRole) return true;
+          if (r.data.workspaceRole) return r.data.workspaceRole === input.workspaceRole;
+          // Old alerts have no role tag. Infer only when the legacy lease has one
+          // unambiguous owner/landlord relationship for this account.
+          if (r.data.type === 'saved_available' || !r.placeId) return input.workspaceRole === 'tenant';
+          const leaseId = ctx.db.normalizeId('leases', r.placeId);
+          const lease = leaseId ? await ctx.db.get(leaseId) : null;
+          if (!lease) return input.workspaceRole === 'tenant';
+          const tenant = lease.ownerId === identity.subject;
+          const landlord = lease.landlordUserId === identity.subject;
+          if (tenant && landlord) return false;
+          return input.workspaceRole === (landlord ? 'landlord' : 'tenant');
+        }));
+        return candidates.filter((r, i) => allowed[i] && roleMatches[i]).map(r => withoutVisibility(r.data));
       }
       case 'saved': return (await ctx.db.query('favorites').withIndex('by_userId', q => q.eq('userId', identity.subject)).collect()).map(f => ({ userId: identity.subject, placeId: f.listingId, notifyWhenAvailable: true, savedAt: f.createdAt }));
       case 'rewards': {
