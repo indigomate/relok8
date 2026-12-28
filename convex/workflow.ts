@@ -2,7 +2,7 @@ import { activeWorkspaceRelationships } from './propertiesV2';
 import { normalizeVerifiedEmail } from './lib/clerkIdentity';
 import { conversationPath } from './lib/conversations';
 import { tenantHome, homeTenantId } from './lib/tenantHome';
-import { validLeaseDates, leaseHasEnded } from '../src/utils/leaseTiming';
+import { validLeaseDates, leaseHasEnded, publicLeaseAvailability } from '../src/utils/leaseTiming';
 import { query, mutation, action, internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from './_generated/api';
@@ -227,7 +227,7 @@ export const request = mutation({
     if (!validLeaseDates(l.moveInDate, l.leaseEndDate) || leaseHasEnded(l.leaseEndDate)) throw new Error("Current lease has ended or its dates need updating");
     if (l.ownerId === u.subject || isLandlord(l, u))
       throw new Error("You cannot apply to your own listing");
-    if (!["AVAILABLE", "PENDING_HOLD", "RESERVED_PENDING"].includes(l.status))
+    if (!publicLeaseAvailability(l).requestable)
       throw new Error("Listing is not accepting applications");
     if (!a.message.trim() || a.message.length > 3000)
       throw new Error(

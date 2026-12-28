@@ -166,6 +166,10 @@ describe('Property V2 permissions and public projection', () => {
     expect(publicListing).toMatchObject({ title: listing.title, city: listing.city, rentMinor: 80000, currency: 'PLN' });
     expect(publicListing).not.toHaveProperty('addressLine1');
     expect(publicListing).not.toHaveProperty('publisherUserId');
+    expect(await stranger.query((api as any).propertiesV2.getPublicListingsCatalog, {})).toHaveLength(1);
+    await t.run(ctx => ctx.db.patch(migrated.propertyId, { status: 'conflict' }));
+    expect(await stranger.query((api as any).propertiesV2.getPublicListingsCatalog, {})).toHaveLength(0);
+    await expect(stranger.query((api as any).propertiesV2.getPublicListing, { listingId: migrated.listingId })).rejects.toThrow('Listing unavailable');
   });
 });
 

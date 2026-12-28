@@ -267,7 +267,7 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
           </div>
         </div>
 
-        {/* Status badges: Example listing, Meldunek OK, Permission to advertise confirmed (Screenshot 8) */}
+        {/* Keep author-reported registration separate from landlord-confirmed advertising permission. */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {isDemo && (
             <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300">
@@ -275,8 +275,8 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
             </span>
           )}
           {listing.meldunekAllowed && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-100">
-              Meldunek OK
+            <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200">
+              {locale === 'pl' ? 'Meldunek · wg autora' : 'Meldunek · author reported'}
             </span>
           )}
           {listing.landlordApproved && (
@@ -457,22 +457,28 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
             onClick={() => setIsTakeoverFaqOpen(!isTakeoverFaqOpen)}
             className="w-full min-h-11 p-4 flex items-center justify-between text-left text-xs sm:text-sm font-semibold text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-inset"
           >
-            <span>How the takeover works</span>
+            <span>{locale === 'pl' ? 'Jak działa przejęcie najmu' : 'How the takeover works'}</span>
             <ChevronDown className={`w-4 h-4 text-slate-600 transition-transform ${isTakeoverFaqOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {isTakeoverFaqOpen && (
             <div className="p-4 pt-1 text-xs text-slate-600 leading-relaxed border-t border-slate-100 space-y-2 bg-slate-50/50">
               <p>
-                1. <strong>Direct Landlord Approval</strong>: The current tenant has pre-cleared this room for handover with their landlord.
+                1. <strong>{locale === 'pl' ? 'Decyzja właściciela' : 'Landlord review'}</strong>: {listing.landlordApproved
+                  ? locale === 'pl' ? 'Właściciel potwierdził zgodę na ogłoszenie. Każdego kandydata ocenia osobno.' : 'The landlord has confirmed permission to advertise. They still review each applicant separately.'
+                  : locale === 'pl' ? 'Właściciel nie potwierdził jeszcze zgody na ogłoszenie. Poproś o potwierdzenie.' : 'Permission to advertise has not been confirmed by the landlord. Ask for confirmation before relying on the listing.'}
               </p>
               <p>
-                2. <strong>Zero Agency Fees</strong>: You take over the room directly without paying 1-month broker commissions.
+                2. <strong>{locale === 'pl' ? 'Bez prowizji pośrednika' : 'No broker commission'}</strong>: {locale === 'pl' ? 'Warunki przejęcia ustalasz bezpośrednio z najemcą i właścicielem.' : 'Arrange the takeover terms directly with the tenant and landlord.'}
               </p>
               <p>
-                3. <strong>Address Registration (Meldunek)</strong>: You receive a signed agreement directly from the landlord for your residence and PESEL.
+                3. <strong>{locale === 'pl' ? 'Meldunek' : 'Address registration (meldunek)'}</strong>: {listing.meldunekAllowed
+                  ? locale === 'pl' ? 'Autor ogłoszenia podaje, że meldunek jest możliwy. Potwierdź wymagania i umowę z właścicielem.' : 'The listing author says registration is possible. Confirm the requirements and agreement with the landlord.'
+                  : locale === 'pl' ? 'Zapytaj właściciela, czy meldunek jest możliwy i jakie dokumenty może udostępnić.' : 'Ask the landlord whether registration is possible and what documents they can provide.'}
               </p>
               <p className="pt-1 text-[11px] text-slate-500 italic">
-                Relok8 connects incoming renters, outgoing tenants and landlords. The platform is open to local and international users. Tenancy contracts and deposits are settled directly between participants.
+                {locale === 'pl'
+                  ? 'Relok8 łączy przyszłych najemców, obecnych najemców i właścicieli. Umowy i kaucje strony ustalają bezpośrednio między sobą.'
+                  : 'Relok8 connects incoming renters, outgoing tenants and landlords. Tenancy contracts and deposits are settled directly between participants.'}
               </p>
             </div>
           )}

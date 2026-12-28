@@ -17,6 +17,28 @@ export function leaseHasEnded(end: string, today = todayInPoland()) {
 export function matchesMoveInDate(start: string, end: string, target: string) {
   return validLeaseDates(start, end) && isDateOnly(target) && start <= target && target < end;
 }
+
+/** The public catalog and copied detail URL must describe the same lease state.
+ * An expired hold is only projected as released here; the scheduled reaper
+ * persists that transition and clears the private holder fields. */
+export function publicLeaseAvailability(
+  lease: { status?: string; isLocked?: boolean; lockedUntil?: number; moveInDate: string; leaseEndDate: string },
+  now = Date.now(),
+) {
+  const holdStatus = ['PENDING_HOLD', 'RESERVED_PENDING'].includes(lease.status || '');
+  const expiredHold = holdStatus &&
+    (lease.isLocked !== true || typeof lease.lockedUntil !== 'number' || lease.lockedUntil <= now);
+  const status = expiredHold ? 'AVAILABLE' : lease.status;
+  const visible = ['AVAILABLE', 'PENDING_HOLD', 'RESERVED_PENDING'].includes(status || '') &&
+    !leaseHasEnded(lease.leaseEndDate, todayInPoland(now));
+  return {
+    status,
+    isLocked: expiredHold ? false : !!lease.isLocked,
+    lockedUntil: expiredHold ? undefined : lease.lockedUntil,
+    visible,
+    requestable: visible && validLeaseDates(lease.moveInDate, lease.leaseEndDate),
+  };
+}
 export function timingLabels(occupancy: OccupancyStatus | undefined, locale = 'en') {
   const pl = locale === 'pl';
   return {
@@ -35,8 +57,8 @@ export function availabilityState(listing: {occupancyStatus?: OccupancyStatus; a
   if (['APPROVED', 'TRANSFERRED', 'LEASED'].includes(listing.publicationStatus || '')) return {kind: 'taken', title: pl ? 'Następca wybrany' : 'Replacement found', description: pl ? 'Ogłoszenie nie jest otwarte' : 'This listing is no longer open'};
   if (['PENDING_HOLD', 'RESERVED_PENDING'].includes(listing.publicationStatus || '')) return {kind: 'held', title: pl ? 'Tymczasowo zarezerwowane' : 'Temporarily held', description: pl ? 'Sprawdź aktualny status z najemcą' : 'Check the current status with the tenant'};
   if (listing.occupancyStatus === 'vacant') return listing.availableDate <= today
-    ? {kind: 'now', title: pl ? 'Dostępne teraz' : 'Available now', description: pl ? 'Wolne · uzgodnij przekazanie' : 'Vacant · agree your handover'}
-    : {kind: 'upcoming', title: pl ? 'Dostępne od' : 'Available from', description: pl ? 'Wolne · przyszła data wprowadzenia' : 'Vacant · future move-in date'};
+    ? {kind: 'now', title: pl ? 'Wolne według autora' : 'Reported vacant', description: pl ? 'Potwierdź dostępność i termin przekazania' : 'Confirm availability and handover timing'}
+    : {kind: 'upcoming', title: pl ? 'Wolne według autora od' : 'Reported vacant from', description: pl ? 'Potwierdź przyszły termin wprowadzenia' : 'Confirm the proposed move-in date'};
   if (listing.occupancyStatus === 'occupied' && listing.availableDate > today) return {kind: 'upcoming', title: pl ? 'Nadchodzące przejęcie najmu' : 'Upcoming takeover', description: pl ? 'Najemca szuka następcy · termin proponowany' : 'Tenant seeking a replacement · proposed timing'};
   return {kind: 'confirm', title: pl ? 'Potwierdź termin przejęcia' : 'Confirm takeover timing', description: pl ? 'Zapytaj najemcę o aktualne zamieszkanie i termin' : 'Ask the tenant about occupancy and timing'};
 }

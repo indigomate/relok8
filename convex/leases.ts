@@ -1,4 +1,4 @@
-import { leaseHasEnded, validLeaseDates } from '../src/utils/leaseTiming';
+import { leaseHasEnded, publicLeaseAvailability, validLeaseDates } from '../src/utils/leaseTiming';
 import { tenantHome, requireEmptyHome, hasTenantWorkspace } from "./lib/tenantHome";
 import { consume, removeLease } from "./domain";
 import { requireIdentity, requireSelf, isLandlord, requireOwner, requireLandlord, requireAdmin, publicListing, validateListing, requireTrustedDisplayName, trustedDisplayName } from "./lib/auth";
@@ -17,6 +17,17 @@ async function getLeaseByStringId(ctx: any, rawId: string) {
   return id ? await ctx.db.get(id) : null;
 }
 
+function publicMarketplaceListing(lease: any, now: number) {
+  const availability = publicLeaseAvailability(lease, now);
+  if (!availability.visible) return null;
+  return publicListing({
+    ...lease,
+    status: availability.status,
+    isLocked: availability.isLocked,
+    lockedUntil: availability.lockedUntil,
+  });
+}
+
 /**
  * Fetch all lease takeover listings, with optional city & roomType filtering.
  */
@@ -28,15 +39,7 @@ export const get = query({
   handler: async (ctx, args) => {
     let leases = await ctx.db.query("leases").collect();
 
-    // Auto-release expired locks reactively
     const now = Date.now();
-    for (const lease of leases) {
-      if (["PENDING_HOLD", "RESERVED_PENDING", "AVAILABLE"].includes(lease.status) && lease.isLocked && lease.lockedUntil && lease.lockedUntil < now) {
-        lease.isLocked = false;
-        lease.lockedUntil = undefined;
-        lease.status = "AVAILABLE";
-      }
-    }
 
     if (args.city && args.city !== "All Poland" && args.city !== "Anywhere in Poland") {
       leases = leases.filter(
@@ -50,7 +53,7 @@ export const get = query({
       );
     }
 
-    return leases.filter(l => !leaseHasEnded(l.leaseEndDate) && !["PAUSED","TRANSFERRED","APPROVED","LEASED"].includes(l.status)).map(publicListing);
+    return leases.map(l => publicMarketplaceListing(l, now)).filter((l): l is NonNullable<typeof l> => l !== null);
   },
 });
 
@@ -77,8 +80,7 @@ export const getPublishedById = query({
   handler: async (ctx, args) => {
     const id = ctx.db.normalizeId('leases', args.id);
     const lease = id ? await ctx.db.get(id) : null;
-    if (!lease || leaseHasEnded(lease.leaseEndDate) || ['PAUSED', 'APPROVED', 'TRANSFERRED', 'LEASED'].includes(lease.status)) return null;
-    return publicListing(lease);
+    return lease ? publicMarketplaceListing(lease, Date.now()) : null;
   },
 });
 
@@ -98,7 +100,7 @@ export const releaseExpiredHolds = internalMutation({
     ];
     let released = 0;
     for (const lease of candidates) {
-      if (!lease.isLocked || !lease.lockedUntil || lease.lockedUntil > now) continue;
+      if (lease.isLocked && lease.lockedUntil && lease.lockedUntil > now) continue;
       await ctx.db.patch(lease._id, {
         isLocked: false,
         lockedUntil: undefined,

@@ -270,8 +270,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
               </span>
             )}
             {listing.meldunekAllowed && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-                Meldunek OK
+              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200">
+                {locale === 'pl' ? 'Meldunek · wg autora' : 'Meldunek · author reported'}
               </span>
             )}
             {listing.billsIncluded && (

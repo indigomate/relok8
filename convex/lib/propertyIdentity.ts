@@ -37,7 +37,7 @@ export function minorUnits(value: unknown): number {
 }
 
 export function legacyListingStatus(status: unknown): 'published' | 'paused' | 'closed' {
-  if (status === 'AVAILABLE') return 'published';
+  if (status === 'AVAILABLE' || status === 'PENDING_HOLD' || status === 'RESERVED_PENDING') return 'published';
   if (status === 'TRANSFERRED') return 'closed';
   return 'paused';
 }

@@ -160,7 +160,7 @@ export const getPublicListingsCatalog = query({
     const results = [];
     for (const listing of published) {
       const property = await ctx.db.get(listing.propertyId);
-      if (!property || property.status === 'archived') continue;
+      if (!property || property.status !== 'active') continue;
       if (listing.leaseEndDate && leaseHasEnded(listing.leaseEndDate)) continue;
       if (
         args.city &&

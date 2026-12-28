@@ -122,7 +122,7 @@ export const FiltersBar: React.FC<FiltersBarProps> = ({
           onClick={() => onFilterChange({ meldunekOnly: !filters.meldunekOnly })}
           className={pillClass(filters.meldunekOnly)}
         >
-          Meldunek OK
+          {locale === 'pl' ? 'Meldunek wg autora' : 'Meldunek reported'}
         </button>
 
         <button

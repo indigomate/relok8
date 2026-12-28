@@ -16,6 +16,15 @@ async function setup() {
 }
 const update = (client: any, id: string, updates: any) => client.mutation(api.domain.write, {operation: 'updatePlace', input: {placeId: id, updates}});
 describe('My Place updates and public listing consistency', () => {
+  test('internal reconciliation reports only aggregate legacy/Property DNA drift', async () => {
+    const {t,id}=await setup();
+    const healthy=await t.query((internal as any).marketplaceAudit.comparePage,{});
+    expect(healthy).toMatchObject({counts:{examined:1,missingPropertyListing:0,statusMismatch:0,datesMismatch:0,priceMismatch:0,permissionMismatch:0},isDone:true});
+    expect(JSON.stringify(healthy)).not.toContain('Test Street');
+    await t.run(async ctx=>{await ctx.db.patch(id,{monthlyRent:2100.10,moveInDate:'2027-02-01'});});
+    const drift=await t.query((internal as any).marketplaceAudit.comparePage,{});
+    expect(drift).toMatchObject({counts:{examined:1,priceMismatch:1,datesMismatch:1}});
+  });
   test('stores one clean school travel time and repairs legacy translated text on read', async () => {
     const t = convexTest(schema, modules);
     const owner = t.withIdentity(identity('distance-owner'));

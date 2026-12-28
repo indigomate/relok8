@@ -2,22 +2,23 @@ import { describe, test, expect } from 'vitest';
 import { convexTest } from 'convex-test';
 import schema from '../convex/schema';
 import { api, internal } from '../convex/_generated/api';
-import { availabilityState, validLeaseDates, matchesMoveInDate, todayInPoland, canRequestTakeover } from '../src/utils/leaseTiming';
+import { availabilityState, publicLeaseAvailability, validLeaseDates, matchesMoveInDate, todayInPoland, canRequestTakeover } from '../src/utils/leaseTiming';
 import { mapConvexListingToAppListing } from '../src/lib/convex/client';
+import { legacyListingStatus } from '../convex/lib/propertyIdentity';
 const modules=import.meta.glob('../convex/**/*.{ts,js}');
 const identity=(subject:string)=>({subject,email:subject+'@example.test',emailVerified:true,issuer:'https://clerk.example.test'});
 const listing={title:'Occupied room',address:'Test Street',city:'Warsaw',monthlyRent:2000,deposit:2000,roomType:'Studio',areaM2:25,moveInDate:'2027-01-01',leaseEndDate:'2027-06-30',occupancyStatus:'occupied' as const,amenities:[],images:[],landlordContactEmail:'landlord@example.test',landlordContactPhone:'+48123456789'};
 describe('occupancy and date language',()=>{
  test('only vacant homes with an arrived date can say available now',()=>{
   const dates={availableDate:'2026-11-01',leaseEndDate:'2027-06-30'};
-  expect(availabilityState({...dates,occupancyStatus:'vacant'},'en','2026-11-17').title).toBe('Available now');
+  expect(availabilityState({...dates,occupancyStatus:'vacant'},'en','2026-11-17').title).toBe('Reported vacant');
   expect(availabilityState({...dates,occupancyStatus:'occupied'},'en','2026-11-17').kind).toBe('confirm');
   expect(availabilityState(dates,'en','2026-11-17').kind).toBe('confirm');
  });
  test('future occupancy distinguishes replacement search from a vacant future start',()=>{
   const dates={availableDate:'2027-01-01',leaseEndDate:'2027-06-30'};
   expect(availabilityState({...dates,occupancyStatus:'occupied'},'en','2026-11-17').title).toBe('Upcoming takeover');
-  expect(availabilityState({...dates,occupancyStatus:'vacant'},'en','2026-11-17').title).toBe('Available from');
+  expect(availabilityState({...dates,occupancyStatus:'vacant'},'en','2026-11-17').title).toBe('Reported vacant from');
   expect(availabilityState({...dates,occupancyStatus:'occupied'},'pl','2026-11-17').title).toBe('Nadchodzące przejęcie najmu');
  });
  test('ended, paused and transferred listings cannot advertise immediate availability',()=>{
@@ -33,6 +34,15 @@ describe('occupancy and date language',()=>{
   expect(matchesMoveInDate('2027-01-01','2027-06-30','2027-07-01')).toBe(false);
   expect(matchesMoveInDate('2027-01-01','2027-06-30','2027-02-01')).toBe(true);
   expect(todayInPoland(Date.parse('2026-11-17T23:30:00Z'))).toBe('2026-11-18');
+ });
+ test('public state keeps an active hold visible and releases an expired hold consistently',()=>{
+  const lease = {status:'PENDING_HOLD',isLocked:true,lockedUntil:Date.parse('2026-11-17T12:15:00Z'),moveInDate:'2027-01-01',leaseEndDate:'2027-06-30'};
+  expect(publicLeaseAvailability(lease,Date.parse('2026-11-17T12:10:00Z'))).toMatchObject({status:'PENDING_HOLD',visible:true,requestable:true,isLocked:true});
+  expect(publicLeaseAvailability(lease,Date.parse('2026-11-17T12:15:00Z'))).toMatchObject({status:'AVAILABLE',visible:true,requestable:true,isLocked:false,lockedUntil:undefined});
+  expect(publicLeaseAvailability({...lease,isLocked:false,lockedUntil:undefined},Date.parse('2026-11-17T12:10:00Z'))).toMatchObject({status:'AVAILABLE',visible:true,isLocked:false});
+  expect(publicLeaseAvailability({...lease,status:'PAUSED'},Date.parse('2026-11-17T12:15:00Z'))).toMatchObject({visible:false,requestable:false});
+  expect(legacyListingStatus('PENDING_HOLD')).toBe('published');
+  expect(legacyListingStatus('RESERVED_PENDING')).toBe('published');
  });
 });
 describe('canonical lease timing persistence',()=>{
@@ -57,6 +67,26 @@ describe('canonical lease timing persistence',()=>{
   await expect(t.withIdentity(identity('applicant')).mutation(api.workflow.request,{listingId:id,message:'Viewing?'})).rejects.toThrow('ended');
   await owner.mutation(api.workflow.publication,{listingId:id,published:false});
   await expect(owner.mutation(api.workflow.publication,{listingId:id,published:true})).rejects.toThrow('dates');
+ });
+ test('catalog and direct public detail agree on held, expired-hold, and paused states',async()=>{
+  const t=convexTest(schema,modules);const owner=t.withIdentity(identity('owner'));const id=await owner.mutation(api.leases.create,listing);
+  await t.run(async ctx=>{await ctx.db.patch(id,{status:'PENDING_HOLD',isLocked:true,lockedUntil:Date.now()+60_000,lockedByUserId:'applicant'});});
+  let catalog=(await t.query(api.leases.get,{}))[0];
+  let detail=await t.query(api.leases.getPublishedById,{id});
+  expect(detail).toEqual(catalog);
+  expect(detail).toMatchObject({status:'PENDING_HOLD',isLocked:true});
+  await t.run(async ctx=>{await ctx.db.patch(id,{lockedUntil:Date.now()-1});});
+  catalog=(await t.query(api.leases.get,{}))[0];
+  detail=await t.query(api.leases.getPublishedById,{id});
+  expect(detail).toEqual(catalog);
+  expect(detail).toMatchObject({status:'AVAILABLE',isLocked:false});
+  expect(detail).not.toHaveProperty('lockedUntil');
+  expect((await t.run(ctx=>ctx.db.get(id)))?.status).toBe('PENDING_HOLD');
+  expect(await t.mutation(internal.leases.releaseExpiredHolds,{})).toEqual({released:1});
+  expect((await t.run(ctx=>ctx.db.get(id)))?.status).toBe('AVAILABLE');
+  await t.run(async ctx=>{await ctx.db.patch(id,{status:'PAUSED'});});
+  expect(await t.query(api.leases.get,{})).toEqual([]);
+  expect(await t.query(api.leases.getPublishedById,{id})).toBeNull();
  });
 });
 
