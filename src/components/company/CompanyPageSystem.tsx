@@ -50,10 +50,11 @@ export function CorporateHero({ route, locale, kicker, title, highlight, descrip
       </nav>
       <div className="r8-subhero-grid">
         <CompanyReveal className="r8-subhero-copy">
-          <div className="r8-subhero-meta"><p className="r8-corp-eyebrow">{kicker}</p>{status && <CorporateReadiness status={status} locale={locale} />}</div>
+          <div className="r8-subhero-meta"><p className="r8-corp-eyebrow">{kicker}</p></div>
           <h1 id="r8-page-title">{title}{highlight && <> <span>{highlight}</span></>}</h1>
           {description && <p className="r8-subhero-description">{description}</p>}
           {actions && <div className="r8-corp-actions">{actions}</div>}
+          {status && <div className="r8-subhero-readiness"><CorporateReadiness status={status} locale={locale} /></div>}
         </CompanyReveal>
         {visual && <div className="r8-subhero-visual"><CompanyHeroScene route={route}>{visual}</CompanyHeroScene></div>}
         {children}

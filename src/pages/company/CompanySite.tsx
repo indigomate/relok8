@@ -13,6 +13,7 @@ import { CompanyAboutPage } from './CompanyAboutPage';
 import { CompanyContactPage } from './CompanyContactPage';
 import { LegalTermsPrivacyPage } from '../LegalTermsPrivacyPage';
 import { companyPath } from '../../utils/domains';
+import '../../components/company/company-editorial.css';
 
 interface CompanySiteProps {
   route: RouteType;

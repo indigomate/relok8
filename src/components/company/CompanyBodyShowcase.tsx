@@ -91,16 +91,16 @@ export function CompanyBodyShowcase({ locale }: { locale: 'en' | 'pl' }) {
         </div>
       </section>
 
-      <section className="company-product-story company-product-story-night" aria-labelledby="company-memory-title">
+      <section className="company-product-story company-product-story-memory" aria-labelledby="company-memory-title">
         <div className="company-body-container company-memory-layout">
           <div className="company-product-copy">
-            <p className="company-eyebrow">{pl ? 'Ciągłość nieruchomości' : 'Property continuity'}</p>
-            <div className="company-story-status"><ReadinessBadge status="partial" locale={locale} /><span>Property DNA</span></div>
-            <h2 id="company-memory-title">{pl ? 'Historia domu zostaje. Prywatność najemcy nie znika.' : 'The home’s history carries forward. Tenant privacy stays protected.'}</h2>
+            <p className="company-eyebrow">Property DNA</p>
+            <h2 id="company-memory-title">{pl ? 'Dom ma swoją historię. Najemcy zachowują swoją.' : 'The home has a history. Tenants keep theirs.'}</h2>
             <p>{pl
               ? 'Trwałe informacje o lokalu są oddzielone od dokumentów, wiadomości i rozliczeń konkretnego najmu.'
               : 'Persistent home details stay separate from the documents, conversations, and records of each tenancy.'}</p>
-            <a href={link('/platform/property-dna')} onClick={go(link('/platform/property-dna'))} className="company-story-link company-story-link-light">
+            <div className="company-story-status"><ReadinessBadge status="partial" locale={locale} /></div>
+            <a href={link('/platform/property-dna')} onClick={go(link('/platform/property-dna'))} className="company-story-link">
               {pl ? 'Zobacz Property DNA' : 'Explore Property DNA'}<ArrowRight aria-hidden="true" />
             </a>
           </div>
