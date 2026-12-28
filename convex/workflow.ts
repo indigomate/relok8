@@ -26,7 +26,7 @@ import {
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { appOrigin } from './lib/appUrl';
 import { syncLegacyLeaseToPropertyV2, recordPropertyAudit } from './lib/propertySync';
-import { applicationNextAction } from './lib/applicationTimeline';
+import { applicationNextAction, applicationReminderAt } from './lib/applicationTimeline';
 import { housingTerms, housingTermsVersion, sameHousingTerms } from './lib/listingTerms';
 
 const APP_ORIGIN = appOrigin();
@@ -109,9 +109,11 @@ async function notify(
   placeId: string,
   body: string,
   conversation?: string,
+  dedupeKey?: string,
 ) {
   if (!recipient) return;
-  const id = crypto.randomUUID();
+  if (dedupeKey && await ctx.db.query('domainRecords').withIndex('by_key', (q: any) => q.eq('kind', 'notification').eq('key', dedupeKey)).unique()) return;
+  const id = dedupeKey || crypto.randomUUID();
   await ctx.db.insert("domainRecords", {
     kind: "notification",
     key: id,
@@ -228,25 +230,27 @@ export const activity = query({
       landlordConnected: !!l.landlordUserId,
       landlordEmailPending: owner && !l.landlordUserId && !l.landlordContactEmail,
       landlordInvitationStatus: owner ? latestInvitation?.data?.status : undefined,
-      applications: visibleApps.map((r: any) => ({
+      applications: visibleApps.map((r: any) => {
+        const status = expired(r) ? 'expired' : r.data.status;
+        const termsNeedReview = status === 'requested' && !sameHousingTerms(r.data.termsSnapshot, housingTerms(l));
+        const nextAction = applicationNextAction(
+          { ...r.data, status }, landlord ? 'landlord' : owner ? 'tenant' : 'applicant',
+          !!l.landlordUserId, publicLeaseAvailability(l).requestable, termsNeedReview,
+        );
+        return ({
         id: r._id,
         applicantId: r.ownerId,
         ...r.data,
         name: names.get(r.ownerId) || r.data.name,
-        status: expired(r) ? "expired" : r.data.status,
-        termsNeedReview: r.data.status === 'requested' && !expired(r) &&
-          !sameHousingTerms(r.data.termsSnapshot, housingTerms(l)),
+        status,
+        termsNeedReview,
         termsSnapshot: r.data.termsSnapshot,
-        currentTerms: r.data.status === 'requested' ? housingTerms(l) : undefined,
-        nextAction: applicationNextAction(
-          { ...r.data, status: expired(r) ? 'expired' : r.data.status },
-          landlord ? 'landlord' : owner ? 'tenant' : 'applicant',
-          !!l.landlordUserId,
-          publicLeaseAvailability(l).requestable,
-          !sameHousingTerms(r.data.termsSnapshot, housingTerms(l)),
-        ),
+        currentTerms: status === 'requested' ? housingTerms(l) : undefined,
+        nextAction,
+        nextReminderAt: applicationReminderAt(r.data, nextAction),
         timeline: applicationTimeline(r, applicationHistory),
-      })),
+      });
+      }),
       events: [],
     }));
   },
@@ -276,12 +280,93 @@ export const expireApplications = internalMutation({
     return { expiredCount, isDone: page.isDone };
   },
 });
+export const queueApplicationReminders = internalMutation({
+  args: { cursor: v.optional(v.string()), now: v.optional(v.number()), enabled: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
+    if (args.enabled === false || (args.enabled !== true && process.env.WORKFLOW_REMINDERS_ENABLED !== 'true'))
+      return { queued: 0, isDone: true, disabled: true };
+    const now = args.now ?? Date.now();
+    const page = await ctx.db.query('domainRecords')
+      .withIndex('by_kind', q => q.eq('kind', 'application'))
+      .paginate({ cursor: args.cursor ?? null, numItems: 100 });
+    let queued = 0;
+    for (const application of page.page) {
+      if (!application.placeId || !['requested', 'approved'].includes(application.data.status) ||
+          (application.data.status === 'requested' && application.data.expiresAt <= now)) continue;
+      const leaseId = ctx.db.normalizeId('leases', application.placeId);
+      const listing = leaseId ? await ctx.db.get(leaseId) : null;
+      if (!listing) continue;
+      const termsNeedReview = !sameHousingTerms(application.data.termsSnapshot, housingTerms(listing));
+      const recipients = [
+        { role: 'applicant' as const, userId: application.ownerId },
+        { role: 'tenant' as const, userId: listing.ownerId },
+        { role: 'landlord' as const, userId: listing.landlordUserId },
+      ];
+      for (const recipient of recipients) {
+        if (!recipient.userId) continue;
+        const action = applicationNextAction(application.data, recipient.role, !!listing.landlordUserId,
+          publicLeaseAvailability(listing, now).requestable, termsNeedReview);
+        const reminderAt = applicationReminderAt(application.data, action);
+        if (reminderAt === undefined || reminderAt > now) continue;
+        const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', recipient.userId!)).unique();
+        if (profile?.accountStatus === 'deleted') continue;
+        const bodies: Record<string, [string, string]> = {
+          review_request: ['A takeover request is waiting for your review.', 'Wniosek o przejęcie najmu czeka na Twoją decyzję.'],
+          confirm_terms: ['The housing terms changed. Review them in Messages.', 'Warunki najmu się zmieniły. Sprawdź je w Wiadomościach.'],
+          connect_landlord: ['Connect your landlord to continue the takeover request.', 'Połącz się z wynajmującym, aby kontynuować wniosek.'],
+          update_listing: ['Update your listing so the takeover request can continue.', 'Zaktualizuj ogłoszenie, aby wniosek mógł być kontynuowany.'],
+          confirm_documents: ['A handover step is waiting for your confirmation.', 'Etap przekazania czeka na Twoje potwierdzenie.'],
+          confirm_deposit: ['A handover step is waiting for your confirmation.', 'Etap przekazania czeka na Twoje potwierdzenie.'],
+          confirm_keys: ['A handover step is waiting for your confirmation.', 'Etap przekazania czeka na Twoje potwierdzenie.'],
+        };
+        const body = bodies[action]?.[profile?.locale === 'pl' ? 1 : 0] || '';
+        const dedupeKey = `application-reminder:${String(application._id).replace(/[^A-Za-z0-9_.-]/g, '_')}:${recipient.role}:${action}`;
+        const exists = await ctx.db.query('domainRecords').withIndex('by_key', q => q.eq('kind', 'notification').eq('key', dedupeKey)).unique();
+        if (exists) continue;
+        await notify(ctx, recipient.userId, listing._id, body,
+          conversationPath(listing._id, application.ownerId, recipient.role === 'landlord', application._id), dedupeKey);
+        if (profile?.email && profile.emailListingReminders !== false) {
+          const locale = emailLocale(profile.locale);
+          const labels: Record<string, [string, string]> = {
+            review_request: ['Review the takeover request', 'Sprawdź wniosek o przejęcie najmu'],
+            confirm_terms: ['Review the current housing terms', 'Sprawdź aktualne warunki najmu'],
+            connect_landlord: ['Connect the landlord', 'Połącz się z wynajmującym'],
+            update_listing: ['Update the listing', 'Zaktualizuj ogłoszenie'],
+            confirm_documents: ['Confirm the agreement', 'Potwierdź umowę'],
+            confirm_deposit: ['Confirm the deposit arrangements', 'Potwierdź ustalenia dotyczące kaucji'],
+            confirm_keys: ['Confirm the handover and keys', 'Potwierdź przekazanie i klucze'],
+          };
+          await queueWorkflowEmail(ctx, {
+            idempotencyKey: dedupeKey,
+            userId: recipient.userId,
+            recipient: profile.email,
+            template: 'workflow_reminder',
+            locale,
+            templateData: {
+              recipientName: profile.fullName,
+              listingTitle: listing.title,
+              stepLabel: labels[action]?.[locale === 'pl' ? 1 : 0] || action,
+              actionKey: action,
+              participantRole: recipient.role,
+              ctaUrl: `${APP_ORIGIN}${locale === 'pl' ? '/pl' : ''}${conversationPath(listing._id, application.ownerId, recipient.role === 'landlord', application._id)}`,
+            },
+            relatedId: String(application._id),
+          });
+        }
+        queued += 1;
+      }
+    }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, (internal as any).workflow.queueApplicationReminders,
+      { cursor: page.continueCursor, now, enabled: args.enabled });
+    return { queued, isDone: page.isDone };
+  },
+});
 export const request = mutation({
   args: {
     listingId: v.string(),
     message: v.string(),
-    termsAccepted: v.boolean(),
-    termsVersion: v.string(),
+    termsAccepted: v.optional(v.boolean()),
+    termsVersion: v.optional(v.string()),
     locale: v.optional(v.union(v.literal('en'), v.literal('pl'))),
   },
   handler: async (ctx, a) => {

@@ -13,6 +13,9 @@ import {
 } from '../src/emails/templates';
 import { createEmailPreferenceToken } from './lib/emailPreferenceTokens';
 import { appOrigin, convexSiteOrigin } from './lib/appUrl';
+import { applicationNextAction, applicationReminderAt } from './lib/applicationTimeline';
+import { housingTerms, sameHousingTerms } from './lib/listingTerms';
+import { publicLeaseAvailability } from '../src/utils/leaseTiming';
 
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000] as const;
@@ -34,6 +37,7 @@ const emailTemplate = v.union(
   v.literal('unread_message'),
   v.literal('listing_published'),
   v.literal('listing_expiry'),
+  v.literal('workflow_reminder'),
   v.literal('support_received'),
   v.literal('weekly_digest'),
 );
@@ -55,6 +59,7 @@ const categoryByTemplate: Record<EmailTemplateKind, RenderedEmail['category']> =
   unread_message: 'product',
   listing_published: 'product',
   listing_expiry: 'product',
+  workflow_reminder: 'product',
   support_received: 'transactional',
   weekly_digest: 'marketing',
 };
@@ -164,6 +169,28 @@ export const markSending = internalMutation({
         Array.isArray(thread.data.unreadFor) && thread.data.unreadFor.includes(delivery.userId);
       if (!valid) {
         await ctx.db.patch(delivery._id, { status: 'suppressed', templateData: undefined, errorCode: 'conversation_unavailable', updatedAt: Date.now() });
+        return null;
+      }
+    }
+    if (delivery.template === 'workflow_reminder') {
+      const applicationId = delivery.relatedId ? ctx.db.normalizeId('domainRecords', delivery.relatedId) : null;
+      const application = applicationId ? await ctx.db.get(applicationId) : null;
+      const leaseId = application?.placeId ? ctx.db.normalizeId('leases', application.placeId) : null;
+      const listing = leaseId ? await ctx.db.get(leaseId) : null;
+      const data = delivery.templateData as { actionKey?: string; participantRole?: 'applicant' | 'tenant' | 'landlord' } | undefined;
+      const role = data?.participantRole;
+      const currentRecipient = role === 'applicant' ? application?.ownerId
+        : role === 'tenant' ? listing?.ownerId : role === 'landlord' ? listing?.landlordUserId : undefined;
+      const active = application && listing && ['requested', 'approved'].includes(application.data.status) &&
+        (application.data.status !== 'requested' || application.data.expiresAt > Date.now());
+      const action = active && role ? applicationNextAction(application.data, role, !!listing.landlordUserId,
+        publicLeaseAvailability(listing).requestable,
+        !sameHousingTerms(application.data.termsSnapshot, housingTerms(listing))) : undefined;
+      const reminderAt = action && active ? applicationReminderAt(application.data, action) : undefined;
+      if (!active || !role || currentRecipient !== delivery.userId || action !== data?.actionKey ||
+          reminderAt === undefined || reminderAt > Date.now()) {
+        await ctx.db.patch(delivery._id, { status: 'suppressed', templateData: undefined,
+          errorCode: 'workflow_action_changed', updatedAt: Date.now() });
         return null;
       }
     }
@@ -284,6 +311,10 @@ export const deliver = internalAction({
       });
       if (delivery.template === 'unread_message' && !policy.unreadMessagesAllowed) {
         await ctx.runMutation(internal.emails.markSuppressed, { deliveryId: args.deliveryId, errorCode: 'message_opt_out' });
+        return { sent: false, skipped: true };
+      }
+      if (delivery.template === 'workflow_reminder' && !policy.workflowRemindersAllowed) {
+        await ctx.runMutation(internal.emails.markSuppressed, { deliveryId: args.deliveryId, errorCode: 'workflow_reminder_opt_out' });
         return { sent: false, skipped: true };
       }
       if (policy.suppressed || (delivery.category === 'marketing' && !policy.marketingAllowed)) {

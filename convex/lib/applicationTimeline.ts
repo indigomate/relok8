@@ -32,3 +32,19 @@ export function applicationNextAction(
   }
   return application.status === 'completed' ? 'complete' : 'closed';
 }
+
+/** A product follow-up time, not a contractual deadline. */
+export function applicationReminderAt(
+  application: { status: string; createdAt?: number; updatedAt?: number; expiresAt?: number },
+  action: ApplicationNextAction,
+): number | undefined {
+  if (application.status === 'requested') {
+    if (action === 'confirm_terms' && application.expiresAt)
+      return application.expiresAt - 24 * 60 * 60_000;
+    if (['review_request', 'connect_landlord', 'update_listing'].includes(action) && application.createdAt && application.expiresAt)
+      return Math.min(application.createdAt + 24 * 60 * 60_000, application.expiresAt - 24 * 60 * 60_000);
+  }
+  if (application.status === 'approved' && action.startsWith('confirm_') && application.updatedAt)
+    return application.updatedAt + 48 * 60 * 60_000;
+  return undefined;
+}

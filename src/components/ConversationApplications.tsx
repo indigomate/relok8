@@ -30,6 +30,7 @@ type Activity = {
     expiresAt: number;
     confirmations?: Record<string, Record<string, { confirmed?: boolean }>>;
     nextAction?: string;
+    nextReminderAt?: number;
     termsNeedReview?: boolean;
     termsSnapshot?: HousingTerms;
     currentTerms?: HousingTerms;
@@ -219,9 +220,13 @@ export function ConversationApplications({
           <p className="font-semibold text-indigo-700">
             {a.name} · {status(a.status)}
           </p>
-          {a.status !== 'approved' && a.nextAction && (
+          {a.nextAction && (
             <p className="rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 font-medium text-indigo-900" role="status">
-              {say('Next: ', 'Dalej: ')}{nextActionLabel(a.nextAction)}
+              <span className="block">{say('Next: ', 'Dalej: ')}{nextActionLabel(a.nextAction)}</span>
+              {a.nextReminderAt && <span className="mt-1 block text-xs font-normal text-indigo-700">
+                {say('Suggested follow-up: ', 'Sugerowane przypomnienie: ')}
+                {new Date(a.nextReminderAt).toLocaleString(pl ? 'pl-PL' : 'en-GB')}
+              </span>}
             </p>
           )}
           <p className="whitespace-pre-wrap">{a.message}</p>

@@ -24,6 +24,12 @@ The application dialog now shows the advertised rent, administration, utilities 
 
 TypeScript, 406 Vitest tests, and the production build passed, including tests for stale UI submissions, changed terms, old applications, and role permissions. The Chromium handover journey was rerun for this slice. No live production accounts or external delivery have been exercised, and no production deployment has occurred.
 
+## Follow-through foundation
+
+Messages now shows the role-specific next action and a suggested follow-up time, explicitly framed as a product reminder rather than a contractual deadline. An hourly, paginated Convex job can create one in-app reminder per participant and action, linked to the correct private conversation. It is off by default and requires `WORKFLOW_REMINDERS_ENABLED=true` for a staged rollout. It queues a localized email only when the recipient has not disabled listing reminders. Email delivery rechecks the application state, role, current action, timing, recipient address, and preference; changed or closed requests are suppressed before sending. Onlo's account summary and in-conversation context use the same scoped next-action projection, without copying private address or unit details into the summary. Existing manual Messages and handover controls remain available if Onlo fails.
+
+The new reminder job and email delivery are covered by disabled-flag, idempotency, cancellation, role isolation, opt-out, and stale-action tests. TypeScript, 409 Vitest tests, the production build, and the Chromium handover journey passed. WhatsApp workflow reminders are not enabled: the existing WhatsApp consent covers apartment digests and new messages, and a separate explicit opt-in plus approved Meta template are required before that channel can carry application follow-ups. Quiet-hour scheduling for workflow email is also pending. Live cron execution, provider delivery, authenticated production sessions, and a staged production rollout remain unverified. No production deployment has occurred.
+
 ## What works today
 
 1. A signed-in tenant can create one home listing, connect a landlord, and publish or pause it. Public listing queries hide expired and inactive listings (`convex/leases.ts`, `src/App.tsx`).

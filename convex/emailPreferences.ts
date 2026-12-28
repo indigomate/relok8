@@ -223,6 +223,7 @@ export const getDeliveryPolicy = internalQuery({
       suppressed: Boolean(suppression),
       preferenceLinkAllowed: emailMatchesUser,
       unreadMessagesAllowed: Boolean(emailMatchesUser && profile?.emailUnreadMessages !== false),
+      workflowRemindersAllowed: Boolean(emailMatchesUser && profile?.emailListingReminders !== false),
       marketingAllowed: Boolean(emailMatchesUser && profile?.marketingConsent === true),
     };
   },

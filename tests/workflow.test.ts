@@ -105,8 +105,60 @@ describe("new housing journeys", () => {
     await a.mutation(api.workflow.confirmTerms, { applicationId, termsVersion: housingTermsVersion(pending.currentTerms) });
     await landlord.mutation(api.workflow.decide, { applicationId, decision: 'approved', reason: '' });
   });
+  test('follow-up reminders reach only the person with an action and do not duplicate', async () => {
+    const { t, owner, a, b, landlord, id } = await setup();
+    const applicationId = await apply(a, id);
+    const now = Date.now() + 25 * 60 * 60_000;
+    expect(await t.mutation((internal as any).workflow.queueApplicationReminders, { now, enabled: false }))
+      .toMatchObject({ queued: 0, disabled: true });
+    expect(await t.mutation((internal as any).workflow.queueApplicationReminders, { now, enabled: true }))
+      .toMatchObject({ queued: 1, isDone: true });
+    expect(await t.mutation((internal as any).workflow.queueApplicationReminders, { now, enabled: true }))
+      .toMatchObject({ queued: 0, isDone: true });
+    const landlordNotices = await landlord.query(api.domain.read, { operation: 'notifications', input: {} });
+    expect(landlordNotices.filter((notice: any) => notice.body.includes('waiting for your review'))).toHaveLength(1);
+    expect((await a.query(api.domain.read, { operation: 'notifications', input: {} })).filter((notice: any) => notice.body.includes('waiting for your review'))).toHaveLength(0);
+    expect((await b.query(api.domain.read, { operation: 'notifications', input: {} })).filter((notice: any) => notice.body.includes('waiting for your review'))).toHaveLength(0);
+    const queuedEmail = (await t.run(ctx => ctx.db.query('emailDeliveries').collect()))
+      .find(delivery => delivery.template === 'workflow_reminder' && delivery.userId === 'landlord');
+    expect(queuedEmail?.templateData).toMatchObject({ actionKey: 'review_request', participantRole: 'landlord' });
+    expect((queuedEmail?.templateData as any)?.ctaUrl).toContain('workspace=landlord');
+    expect(JSON.stringify(queuedEmail?.templateData)).not.toContain('Test Street');
+    await landlord.mutation(api.workflow.decide, { applicationId, decision: 'approved', reason: '' });
+    await t.mutation(internal.emails.markSending, { deliveryId: queuedEmail!._id });
+    expect((await t.run(ctx => ctx.db.get(queuedEmail!._id)))?.status).toBe('suppressed');
+    expect(await t.mutation((internal as any).workflow.queueApplicationReminders, { now: Date.now() + 49 * 60 * 60_000, enabled: true }))
+      .toMatchObject({ queued: 3, isDone: true });
+    const ownerNotices = await owner.query(api.domain.read, { operation: 'notifications', input: {} });
+    expect(ownerNotices.some((notice: any) => notice.body.includes('handover step'))).toBe(true);
+  });
+  test('a withdrawn request has no pending follow-up reminder', async () => {
+    const { t, a, id } = await setup();
+    const applicationId = await apply(a, id);
+    await a.mutation(api.workflow.decide, { applicationId, decision: 'withdrawn', reason: 'Plans changed' });
+    expect(await t.mutation((internal as any).workflow.queueApplicationReminders, { now: Date.now() + 2 * 86_400_000, enabled: true }))
+      .toMatchObject({ queued: 0, isDone: true });
+  });
+  test('email follow-up obeys the recipient preference even after being queued', async () => {
+    const { t, a, id } = await setup();
+    const applicationId = await apply(a, id);
+    await t.run(async ctx => {
+      const application = await ctx.db.get(applicationId);
+      await ctx.db.patch(applicationId, { data: { ...(application as any).data, createdAt: Date.now() - 26 * 60 * 60_000 } });
+    });
+    await t.mutation((internal as any).workflow.queueApplicationReminders, { enabled: true });
+    const delivery = (await t.run(ctx => ctx.db.query('emailDeliveries').collect()))
+      .find(row => row.template === 'workflow_reminder' && row.userId === 'landlord');
+    expect(delivery).toBeTruthy();
+    await t.run(async ctx => {
+      const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', 'landlord')).unique();
+      await ctx.db.patch(profile!._id, { emailListingReminders: false });
+    });
+    await t.action(internal.emails.deliver, { deliveryId: delivery!._id });
+    expect((await t.run(ctx => ctx.db.get(delivery!._id)))?.status).toBe('suppressed');
+  });
   test('application timelines and next actions stay scoped to each participant', async () => {
-    const { owner, a, b, landlord, id } = await setup();
+    const { t, owner, a, b, landlord, id } = await setup();
     const first = await apply(a, id);
     const second = await apply(b, id);
     const mine = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0];
@@ -114,6 +166,9 @@ describe("new housing journeys", () => {
     expect(mine.applications[0]).toMatchObject({ id: first, nextAction: 'wait_for_landlord', timeline: [{ type: 'requested', role: 'applicant' }] });
     expect((await b.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications.map((application: any) => application.id)).toEqual([second]);
     expect((await owner.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications).toHaveLength(2);
+    const onloSummary = await t.query((internal as any).httpApi.onloUserApplicationSummary, { userId: 'a' });
+    expect(onloSummary.submittedApplications).toMatchObject([{ applicationId: first, nextAction: 'wait_for_landlord' }]);
+    expect(JSON.stringify(onloSummary)).not.toContain('Test Street');
     expect((await landlord.query(api.workflow.activity, { workspace: 'landlord' }))[0].applications.find((application: any) => application.id === first).nextAction).toBe('review_request');
     await landlord.mutation(api.workflow.decide, { applicationId: first, decision: 'approved', reason: '' });
     const approved = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];

@@ -15,6 +15,7 @@ export const EMAIL_TEMPLATE_KINDS = [
   'unread_message',
   'listing_published',
   'listing_expiry',
+  'workflow_reminder',
   'support_received',
   'weekly_digest',
 ] as const;
@@ -46,6 +47,8 @@ export interface EmailTemplateData {
   subject?: string;
   decisionNote?: string;
   stepLabel?: string;
+  actionKey?: string;
+  participantRole?: string;
   ctaUrl?: string;
   preferencesUrl?: string;
   unsubscribeUrl?: string;
@@ -415,6 +418,19 @@ function contentFor(kind: EmailTemplateKind, locale: EmailLocale, data: EmailTem
         ctaUrl,
         notice: pick(locale, 'Relok8 automatically removes expired lease takeovers from public discovery.', 'Relok8 automatycznie usuwa wygasłe oferty cesji z publicznego wyszukiwania.'),
         noticeTone: 'warning',
+      };
+    case 'workflow_reminder':
+      return {
+        category: 'product',
+        eyebrow: pick(locale, 'Takeover follow-up', 'Przypomnienie o przejęciu najmu'),
+        subject: pick(locale, `Next step for ${d.listingTitle}`, `Kolejny krok: ${d.listingTitle}`),
+        preheader: pick(locale, 'A step in your private conversation needs attention.', 'Etap w prywatnej rozmowie wymaga uwagi.'),
+        title: pick(locale, 'Your next step is ready', 'Czeka na Ciebie kolejny krok'),
+        intro: `${hello} ${pick(locale, `There is a step to review for ${d.listingTitle}.`, `Sprawdź kolejny krok dotyczący ${d.listingTitle}.`)}`,
+        details: [[pick(locale, 'Next step', 'Kolejny krok'), d.stepLabel]],
+        ctaLabel: pick(locale, 'Open conversation', 'Otwórz rozmowę'),
+        ctaUrl,
+        notice: pick(locale, 'This is a Relok8 follow-up, not a contractual deadline. Confirm housing terms and handover details with the other participants.', 'To przypomnienie Relok8, a nie termin umowny. Potwierdź warunki najmu i szczegóły przekazania z pozostałymi uczestnikami.'),
       };
     case 'support_received':
       return {

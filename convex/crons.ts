@@ -17,6 +17,13 @@ crons.hourly(
   {},
 );
 
+crons.hourly(
+  'remind participants about takeover actions',
+  { minuteUTC: 50 },
+  (internal as any).workflow.queueApplicationReminders,
+  {},
+);
+
 // Run hourly because Europe/Warsaw changes between CET and CEST. The dispatcher
 // checks each subscriber's local hour and an idempotent per-day delivery key.
 crons.hourly(

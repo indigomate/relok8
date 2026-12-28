@@ -825,6 +825,7 @@ export default defineSchema({
       v.literal("unread_message"),
       v.literal("listing_published"),
       v.literal("listing_expiry"),
+      v.literal("workflow_reminder"),
       v.literal("support_received"),
       v.literal("weekly_digest")
     ),

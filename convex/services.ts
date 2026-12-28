@@ -625,6 +625,9 @@ export const threadAssistant = action({
       name: message.authorName,
       body: message.body,
     }));
+    const activity = await ctx.runQuery(api.workflow.activity, { workspace: 'messages' });
+    const request = activity.find((place: any) => place.id === thread.placeId)?.applications
+      .find((application: any) => application.threadId === threadId);
     const contextualQuestion = `${question}\n\nCreate a short draft reply for the signed-in participant to review and edit. Do not speak as Onlo, promise availability, agree to terms, or claim a human has confirmed anything.`;
     const assistant = await runOnloAgent(ctx, {
       userId: identity.subject,
@@ -634,7 +637,12 @@ export const threadAssistant = action({
       scopeId: threadId,
       listing,
       conversation,
-      applicationStatus: { threadStatus: thread.status, handledBy: thread.handledBy },
+      applicationStatus: request ? {
+        status: request.status,
+        nextAction: request.nextAction,
+        suggestedFollowUpAt: request.nextReminderAt,
+        termsNeedReview: request.termsNeedReview,
+      } : { status: 'No active request in this conversation' },
     });
     const draftId = await ctx.runMutation((internal as any).onloSessions.saveDraft, {
       userId: identity.subject, threadId, content: assistant.answer,

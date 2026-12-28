@@ -1,5 +1,8 @@
 import { internalQuery } from './_generated/server';
 import { v } from 'convex/values';
+import { applicationNextAction, applicationReminderAt } from './lib/applicationTimeline';
+import { housingTerms, sameHousingTerms } from './lib/listingTerms';
+import { publicLeaseAvailability } from '../src/utils/leaseTiming';
 
 export const publicListingsForApi = internalQuery({
   args: {
@@ -74,11 +77,18 @@ export const onloUserApplicationSummary = internalQuery({
       myApps.slice(-10).map(async (app) => {
         const key = app.placeId ? ctx.db.normalizeId('leases', app.placeId) : null;
         const lease = key ? await ctx.db.get(key) : null;
+        const status = app.data?.status === 'requested' && app.data?.expiresAt < Date.now() ? 'expired' : app.data?.status;
+        const termsNeedReview = status === 'requested' && !!lease && !sameHousingTerms(app.data?.termsSnapshot, housingTerms(lease));
+        const nextAction = lease ? applicationNextAction({ ...app.data, status }, 'applicant',
+          !!lease.landlordUserId, publicLeaseAvailability(lease).requestable, termsNeedReview) : 'closed';
         return {
           applicationId: String(app._id),
           listingTitle: lease?.title || 'Listing',
           city: lease?.city,
-          status: app.data?.status,
+          status,
+          termsNeedReview,
+          nextAction,
+          suggestedFollowUpAt: applicationReminderAt(app.data, nextAction),
           confirmations: app.data?.confirmations,
           updatedAt: app.data?.updatedAt,
         };

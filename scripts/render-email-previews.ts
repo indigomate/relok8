@@ -21,6 +21,7 @@ const titles: Record<EmailTemplateKind, string> = {
   unread_message: 'Unread message summary',
   listing_published: 'Listing published',
   listing_expiry: 'Listing expiry reminder',
+  workflow_reminder: 'Takeover follow-up',
   support_received: 'Support receipt',
   weekly_digest: 'Weekly apartment digest',
 };
