@@ -21,8 +21,8 @@ describe('Onlo bounded agent architecture', () => {
   });
 
   test('redacts listing-authored contact and description fields', () => {
-    const facts = verifiedListingFacts({ _id: '1', title: 'Room', monthlyRent: 800, landlordContactPhone: 'secret', description: 'untrusted' });
-    expect(facts).toEqual({ _id: '1', title: 'Room', monthlyRent: 800 });
+    const facts = verifiedListingFacts({ _id: '1', title: 'Room', monthlyRent: 800, visible: false, requestable: false, landlordContactPhone: 'secret', description: 'untrusted' });
+    expect(facts).toEqual({ _id: '1', title: 'Room', monthlyRent: 800, visible: false, requestable: false });
   });
 
   test('calculates only known costs and detects incomplete listing data', () => {

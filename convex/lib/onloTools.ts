@@ -4,7 +4,7 @@ const listingFields = [
   '_id', 'title', 'city', 'district', 'monthlyRent', 'deposit', 'czynszAdmin', 'billsIncluded',
   'billsMode', 'fixedBillsPLN', 'roomType', 'areaM2', 'floor', 'moveInDate', 'leaseEndDate',
   'isFurnished', 'flatmatesCount', 'distanceToCampus', 'meldunekAllowed', 'universitiesNearby',
-  'transitNearby', 'status', 'occupancyStatus', 'isLocked',
+  'transitNearby', 'status', 'occupancyStatus', 'isLocked', 'visible', 'requestable',
 ] as const;
 
 export function verifiedListingFacts(listing: Record<string, unknown> | null | undefined): Record<string, unknown> | null {

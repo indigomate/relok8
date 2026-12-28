@@ -27,6 +27,7 @@ import {
   type OnloScope,
 } from './lib/onloAgent';
 import { handoverChecklist, knownMonthlyCost, listingContradictions, verifiedListingFacts } from './lib/onloTools';
+import { publicLeaseAvailability } from '../src/utils/leaseTiming';
 
 type TranslationLocale = 'en' | 'pl';
 
@@ -616,6 +617,7 @@ export const threadAssistant = action({
     const messages: any[] = await ctx.runQuery(api.domain.read, { operation: 'messages', input: { threadId } });
     const listing = await ctx.runQuery(api.leases.getById, { id: thread.placeId });
     if (!listing) throw new Error('Listing not found');
+    const listingState = publicLeaseAvailability(listing);
     const recent = messages.slice(-12);
     const latestParticipantMessage = [...recent].reverse().find((message) => message.authorType !== 'onlo');
     if (!latestParticipantMessage?.body) throw new Error('Send a question before asking Onlo to reply');
@@ -635,7 +637,7 @@ export const threadAssistant = action({
       locale,
       scope: 'thread',
       scopeId: threadId,
-      listing,
+      listing: { ...listing, ...listingState },
       conversation,
       applicationStatus: request ? {
         status: request.status,
@@ -701,7 +703,7 @@ export const listingAssistant = action({
   handler: async (ctx, args): Promise<{ sender: string; content: string; timestamp: number; sources: OnloSource[]; assistant: OnloAgentResponse }> => {
     const identity = await requireIdentity(ctx);
     await ctx.runMutation(internal.domain.quota, { operation: 'ai', limit: 10 });
-    const listing = await ctx.runQuery(api.leases.getById, { id: args.listingId });
+    const listing = await ctx.runQuery(api.leases.getPublishedById, { id: args.listingId });
     if (!listing) throw new Error('Listing not found');
     const locale: OnloLocale = args.locale === 'pl' ? 'pl' : 'en';
     const question = bounded(args.userPrompt, 3000);
