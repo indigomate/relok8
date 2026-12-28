@@ -2,7 +2,7 @@
 // formal request in their own property conversation, never the enquiry history.
 export function conversationPath(place: string, applicant: string, landlord: boolean, requestId: string) {
   return landlord
-    ? '/messages?place=' + encodeURIComponent(place) + '&request=' + encodeURIComponent(requestId)
+    ? '/messages?place=' + encodeURIComponent(place) + '&request=' + encodeURIComponent(requestId) + '&workspace=landlord'
     : '/messages?thread=' + encodeURIComponent(place + ':' + applicant);
 }
 

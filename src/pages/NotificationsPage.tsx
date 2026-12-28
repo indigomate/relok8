@@ -51,6 +51,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   onOpenListing,
   onRequireLogin,
 }) => {
+  const workspaceRole = new URLSearchParams(window.location.search).get('workspace') === 'landlord' ? 'landlord' : 'tenant';
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [activeFilter, setActiveFilter] = useState<NotificationCategory>('all');
@@ -193,7 +194,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     let active = true;
     const refresh = async () => {
       try {
-        const notifs = await getNotifications();
+        const notifs = await getNotifications(workspaceRole);
         if (active) setNotifications([...notifs].sort((a, b) => b.createdAt - a.createdAt));
       } catch (e) {
         // Keep the last known stream visible during a transient network failure.
@@ -479,10 +480,12 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                             {locale === 'pl' ? 'Oznacz' : 'Read'}
                           </Button>
                         )}
-                        {n.conversation?.startsWith('/messages?') ? (
+                        {n.actionUrl?.startsWith('/os?') ? (
+                          <Button variant="tertiary" size="md" onClick={() => navigateTo((locale === 'pl' ? '/pl' : '') + n.actionUrl)}>{locale === 'pl' ? 'Otwórz przestrzeń' : 'Open workspace'}</Button>
+                        ) : n.conversation?.startsWith('/messages?') ? (
                           <Button variant="tertiary" size="md" onClick={() => {
                             void handleMarkAsRead(n.id);
-                            navigateTo((locale === 'pl' ? '/pl' : '') + n.conversation);
+                            navigateTo((locale === 'pl' ? '/pl' : '') + n.conversation + (n.conversation?.includes('workspace=') ? '' : '&workspace=' + workspaceRole));
                           }}>
                             {locale === 'pl' ? 'Otwórz rozmowę' : 'Open conversation'}
                           </Button>

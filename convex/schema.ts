@@ -221,6 +221,7 @@ export default defineSchema({
     university: v.optional(v.string()),
     accountStatus: v.optional(v.union(v.literal('active'), v.literal('deleted'))),
     identityUpdatedAt: v.optional(v.number()),
+    dualWorkspaceTestAccount: v.optional(v.boolean()), // Set only from verified Clerk contact; navigation, never property permission.
     deletedAt: v.optional(v.number()),
     emailUnreadMessages: v.optional(v.boolean()),
     emailListingReminders: v.optional(v.boolean()),

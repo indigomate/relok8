@@ -1,3 +1,4 @@
+import { activeTenantParty, isWorkspaceManager, visibleDocument } from './lib/workspacePrivacy';
 import { hasCurrentRelationship } from './lib/tenantHome';
 import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
@@ -9,8 +10,10 @@ import { recordPropertyAudit, V2_LANDLORD_PERMISSIONS } from './lib/propertySync
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { leaseHasEnded } from '../src/utils/leaseTiming';
 
-async function activeWorkspaceRelationships(ctx: any, userId: string) {
+export async function activeWorkspaceRelationships(ctx: any, userId: string) {
   const now = Date.now();
+  const profile = await ctx.db.query('profiles').withIndex('by_userId', (q: any) => q.eq('userId', userId)).first();
+  if (profile?.accountStatus === 'deleted') return [];
   const direct = await ctx.db
     .query('propertyRelationships')
     .withIndex('by_user', (builder: any) => builder.eq('userId', userId))
@@ -23,20 +26,19 @@ async function activeWorkspaceRelationships(ctx: any, userId: string) {
   );
   const current = await Promise.all(candidates.map((rel: any) => hasCurrentRelationship(ctx, rel)));
   const activeDirect = candidates.filter((_: any, index: number) => current[index]);
-  const existing = new Set(activeDirect.map((item: any) => String(item.propertyId)));
   const memberships: any[] = await ctx.db
     .query('organizationMembers')
     .withIndex('by_user', (builder: any) => builder.eq('userId', userId))
     .collect();
   const organizationRelationships: any[] = [];
   for (const membership of memberships.filter((item: any) => item.status === 'active')) {
+    const organization = await ctx.db.get(membership.organizationId);
+    if (organization?.status !== 'active') continue;
     const properties: any[] = await ctx.db
       .query('properties')
       .withIndex('by_organization', (builder: any) => builder.eq('organizationId', membership.organizationId))
       .collect();
     for (const property of properties) {
-      if (existing.has(String(property._id))) continue;
-      existing.add(String(property._id));
       const permissions = membership.role === 'viewer'
         ? ['view_property']
         : membership.role === 'agent'
@@ -45,7 +47,7 @@ async function activeWorkspaceRelationships(ctx: any, userId: string) {
       organizationRelationships.push({
         propertyId: property._id,
         userId,
-        relationshipType: membership.role === 'viewer' || membership.role === 'agent' ? 'tenant' : 'manager',
+        relationshipType: 'manager',
         status: 'active',
         permissions,
         authorizationSource: 'admin',
@@ -58,46 +60,38 @@ async function activeWorkspaceRelationships(ctx: any, userId: string) {
   return [...activeDirect, ...organizationRelationships] as any[];
 }
 
-/** Keep operational changes visible in the same notification stream as messages and approvals. */
-async function notifyWorkspaceParticipants(
-  ctx: any,
-  propertyId: any,
-  actorId: string,
-  body: string,
-  type = 'workspace',
-) {
-  const relationships = await ctx.db
-    .query('propertyRelationships')
-    .withIndex('by_property', (query: any) => query.eq('propertyId', propertyId))
-    .collect();
+/** Notifications obey the same property, role and tenancy boundaries as the record. */
+async function notifyWorkspaceParticipants(ctx: any, propertyId: any, actorId: string, body: string, type: string, resourceId: any) {
+  const resource = await ctx.db.get(resourceId);
+  const relationships = await ctx.db.query('propertyRelationships')
+    .withIndex('by_property', (q: any) => q.eq('propertyId', propertyId)).collect();
+  const property = await ctx.db.get(propertyId);
+  const members = property?.organizationId ? await ctx.db.query('organizationMembers')
+    .withIndex('by_organization', (q: any) => q.eq('organizationId', property.organizationId)).collect() : [];
+  const candidates = new Set<string>([...relationships.map((r: any) => r.userId), ...members.filter((m: any) => m.status === 'active').map((m: any) => m.userId)]);
   const now = Date.now();
-  const recipients = [...new Set(
-    relationships
-      .filter((relationship: any) =>
-        relationship.status === 'active' &&
-        relationship.userId !== actorId &&
-        relationship.validFrom <= now &&
-        (!relationship.validTo || relationship.validTo > now),
-      )
-      .map((relationship: any) => relationship.userId),
-  )];
-  for (const recipient of recipients) {
-    const id = crypto.randomUUID();
-    await ctx.db.insert('domainRecords', {
-      kind: 'notification',
-      key: id,
-      ownerId: recipient,
-      placeId: String(propertyId),
-      data: {
-        id,
-        userId: recipient,
-        placeId: String(propertyId),
-        type,
-        body,
-        createdAt: now,
-        source: 'relok8_io_workspace',
-      },
-    });
+  for (const recipient of candidates) {
+    if (recipient === actorId) continue;
+    const active = (await activeWorkspaceRelationships(ctx, recipient)).filter(r => String(r.propertyId) === String(propertyId) && r.permissions.includes('view_tenancy'));
+    const parties = await ctx.db.query('tenancyParties').withIndex('by_user', (q: any) => q.eq('userId', recipient)).collect();
+    const tenancyIds = new Set<string>(parties.filter((p: any) => activeTenantParty(p, now)).map((p: any) => String(p.tenancyId)));
+    const roles = new Set<string>();
+    for (const rel of active) {
+      const manager = isWorkspaceManager(rel);
+      const visible = type === 'document' ? visibleDocument(resource, recipient, manager, tenancyIds)
+        : type === 'payment' && resource.kind === 'landlord_subscription' ? manager
+        : manager || (resource.tenancyId ? tenancyIds.has(String(resource.tenancyId)) : resource.reportedByUserId === recipient);
+      if (visible) roles.add(manager ? 'landlord' : 'tenant');
+    }
+    for (const workspaceRole of roles) {
+      const id = crypto.randomUUID();
+      await ctx.db.insert('domainRecords', { kind: 'notification', key: id, ownerId: recipient, placeId: String(propertyId),
+        data: { id, userId: recipient, placeId: String(propertyId), type, body, createdAt: now,
+          source: 'relok8_io_workspace', resourceId, workspaceRole,
+          actionUrl: `/os?role=${workspaceRole}&from=place&property=${propertyId}&tab=${type === 'document' ? 'documents' : type === 'payment' ? 'ledger' : 'maintenance'}`,
+        },
+      });
+    }
   }
 }
 
@@ -219,11 +213,12 @@ export const getWorkspaceOverview = query({
 
     const uniquePropertyIds = [...new Set(relationships.map((rel) => String(rel.propertyId)))];
     const items = await Promise.all(uniquePropertyIds.map(async (propIdStr) => {
-      const rel = relationships.find((r) => String(r.propertyId) === propIdStr)!;
+      const rel = relationships.slice().sort((a, b) => b.permissions.length - a.permissions.length).find((r) => String(r.propertyId) === propIdStr)!;
       const property: any = await ctx.db.get(rel.propertyId);
       if (!property || property.status === 'archived') return null;
 
-      const isManager = ['landlord', 'manager', 'representative'].includes(rel.relationshipType);
+      const isManager = isWorkspaceManager(rel);
+      const canViewTenancy = rel.permissions.includes('view_tenancy');
       const tenancies = await ctx.db
         .query('tenancies')
         .withIndex('by_property', (query) => query.eq('propertyId', property._id))
@@ -233,12 +228,21 @@ export const getWorkspaceOverview = query({
         .query('tenancyParties')
         .withIndex('by_user', (query) => query.eq('userId', identity.subject))
         .collect();
-      const memberTenancyIds = new Set(memberParties.map((p) => String(p.tenancyId)));
+      const memberTenancyIds = new Set(memberParties.filter(p => p.role === 'tenant' && p.validFrom <= now).map((p) => String(p.tenancyId)));
 
       // Historical tenant isolation: tenants only see tenancies they were explicitly party to.
       const visibleTenancies = tenancies.filter(
         (t) => isManager || memberTenancyIds.has(String(t._id)),
       );
+
+      const tenancyDetails = canViewTenancy ? await Promise.all(visibleTenancies.map(async t => {
+        const parties = await ctx.db.query('tenancyParties').withIndex('by_tenancy', q => q.eq('tenancyId', t._id)).collect();
+        const tenantNames = isManager ? await Promise.all(parties.filter(p => p.role === 'tenant').map(async p => {
+          const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', p.userId)).first();
+          return profile?.accountStatus !== 'deleted' ? profile?.fullName : undefined;
+        })) : [];
+        return { ...t, startDateIsTakeoverEstimate: !!t.legacyLeaseId && t._id === tenancies[0]?._id, tenantNames: tenantNames.filter(Boolean) };
+      })) : [];
 
       const maintenance = (await ctx.db
         .query('maintenanceRequests')
@@ -256,13 +260,7 @@ export const getWorkspaceOverview = query({
         .withIndex('by_property', (query) => query.eq('propertyId', property._id))
         .collect())
         .filter((doc) => {
-          if (doc.uploadedByUserId === identity.subject) return true;
-          if (doc.visibility === 'landlord_only') return isManager;
-          if (doc.visibility === 'tenant_only') {
-            return !isManager && (!doc.tenancyId || memberTenancyIds.has(String(doc.tenancyId)));
-          }
-          // tenancy_parties
-          return isManager || (!!doc.tenancyId && memberTenancyIds.has(String(doc.tenancyId)));
+          return visibleDocument(doc, identity.subject, isManager, memberTenancyIds);
         })
         .sort((a, b) => b.createdAt - a.createdAt);
 
@@ -271,10 +269,7 @@ export const getWorkspaceOverview = query({
         .withIndex('by_property', (query) => query.eq('propertyId', property._id))
         .collect())
         .filter((entry) =>
-          isManager ||
-          entry.payerUserId === identity.subject ||
-          entry.recipientUserId === identity.subject ||
-          (!!entry.tenancyId && memberTenancyIds.has(String(entry.tenancyId))),
+          isManager || (entry.kind !== 'landlord_subscription' && !!entry.tenancyId && memberTenancyIds.has(String(entry.tenancyId))),
         )
         .sort((a, b) => b.createdAt - a.createdAt);
 
@@ -287,10 +282,10 @@ export const getWorkspaceOverview = query({
         property,
         relationship: rel,
         listings,
-        tenancies: visibleTenancies.sort((a, b) => b.createdAt - a.createdAt),
-        maintenance,
-        documents,
-        ledgerEntries,
+        tenancies: tenancyDetails.sort((a, b) => b.createdAt - a.createdAt),
+        maintenance: canViewTenancy ? maintenance : [],
+        documents: canViewTenancy ? documents : [],
+        ledgerEntries: canViewTenancy ? ledgerEntries : [],
       };
     }));
 
@@ -314,6 +309,8 @@ export const createProperty = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
+    const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).first();
+    if (profile?.accountStatus === 'deleted') throw new Error('Forbidden');
     if (!args.city.trim() || !args.addressLine1.trim() || !args.title.trim()) {
       throw new Error('City, title, and address are required');
     }
@@ -372,6 +369,7 @@ export const createProperty = mutation({
 export const createMaintenanceRequest = mutation({
   args: {
     propertyId: v.id('properties'),
+    workspaceRole: v.optional(v.union(v.literal('tenant'), v.literal('landlord'))),
     tenancyId: v.optional(v.id('tenancies')),
     title: v.string(),
     description: v.string(),
@@ -386,9 +384,10 @@ export const createMaintenanceRequest = mutation({
     priority: v.union(v.literal('low'), v.literal('medium'), v.literal('high'), v.literal('urgent')),
   },
   handler: async (ctx, args) => {
-    const { identity } = args.tenancyId
-      ? await requireTenancyAccess(ctx, args.propertyId, args.tenancyId)
-      : await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy');
+    const { identity, relationship } = args.tenancyId
+      ? await requireTenancyAccess(ctx, args.propertyId, args.tenancyId, { role: args.workspaceRole })
+      : await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy', args.workspaceRole);
+    if (!args.tenancyId && !isWorkspaceManager(relationship)) throw new Error('An active tenancy is required');
     if (!args.title.trim() || args.title.length > 160 || !args.description.trim() || args.description.length > 4000) {
       throw new Error('Provide a concise title and issue description');
     }
@@ -419,6 +418,7 @@ export const createMaintenanceRequest = mutation({
       identity.subject,
       `Maintenance request: ${args.title.trim()}`,
       'maintenance',
+      id,
     );
     return id;
   },
@@ -433,7 +433,7 @@ export const updateMaintenanceStatus = mutation({
   handler: async (ctx, args) => {
     const ticket = await ctx.db.get(args.requestId);
     if (!ticket) throw new Error('Maintenance ticket not found');
-    const { identity, relationship } = await requirePropertyPermission(ctx, ticket.propertyId, 'manage_handover');
+    const { identity, relationship } = await requirePropertyPermission(ctx, ticket.propertyId, 'manage_handover', 'landlord');
     if (!['landlord', 'manager', 'representative'].includes(relationship.relationshipType)) {
       throw new Error('Forbidden');
     }
@@ -441,7 +441,7 @@ export const updateMaintenanceStatus = mutation({
     await ctx.db.patch(ticket._id, {
       status: args.status,
       ...(args.resolutionNotes !== undefined ? { resolutionNotes: args.resolutionNotes.trim().slice(0, 2000) } : {}),
-      ...(args.status === 'resolved' || args.status === 'closed' ? { resolvedAt: now } : {}),
+      resolvedAt: args.status === 'resolved' || args.status === 'closed' ? now : undefined,
       updatedAt: now,
     });
     await recordPropertyAudit(ctx, {
@@ -458,6 +458,7 @@ export const updateMaintenanceStatus = mutation({
       identity.subject,
       `Maintenance update: ${args.status.replace('_', ' ')}`,
       'maintenance',
+      ticket._id,
     );
     return { success: true };
   },
@@ -466,6 +467,7 @@ export const updateMaintenanceStatus = mutation({
 export const addPropertyDocument = mutation({
   args: {
     propertyId: v.id('properties'),
+    workspaceRole: v.optional(v.union(v.literal('tenant'), v.literal('landlord'))),
     tenancyId: v.optional(v.id('tenancies')),
     kind: v.union(
       v.literal('lease_agreement'),
@@ -482,8 +484,9 @@ export const addPropertyDocument = mutation({
   },
   handler: async (ctx, args) => {
     const { identity, relationship } = args.tenancyId
-      ? await requireTenancyAccess(ctx, args.propertyId, args.tenancyId, { allowHistorical: true })
-      : await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy');
+      ? await requireTenancyAccess(ctx, args.propertyId, args.tenancyId, { allowHistorical: true, role: args.workspaceRole })
+      : await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy', args.workspaceRole);
+    if (!args.tenancyId && !isWorkspaceManager(relationship)) throw new Error('An active tenancy is required');
     if (!args.title.trim() || args.title.length > 200) throw new Error('Invalid document title');
     if (args.visibility === 'landlord_only' && !['landlord', 'manager', 'representative'].includes(relationship.relationshipType)) {
       throw new Error('Forbidden');
@@ -517,6 +520,7 @@ export const addPropertyDocument = mutation({
       identity.subject,
       `New document: ${args.title.trim()}`,
       'document',
+      id,
     );
     return id;
   },
@@ -534,11 +538,12 @@ export const recordRentScheduleEntry = mutation({
     idempotencyKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { identity, relationship } = await requirePropertyPermission(ctx, args.propertyId, 'manage_handover');
+    const { identity, relationship } = await requirePropertyPermission(ctx, args.propertyId, 'manage_handover', 'landlord');
     if (!['landlord', 'manager', 'representative'].includes(relationship.relationshipType)) {
       throw new Error('Forbidden');
     }
     validateMoney(args.amountPLN, true, 100000);
+    if (args.dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(args.dueDate) || !Number.isFinite(Date.parse(args.dueDate)) || new Date(args.dueDate).toISOString().slice(0, 10) !== args.dueDate)) throw new Error('Invalid due date');
     if (args.tenancyId) await requireTenancyBelongsToProperty(ctx, args.propertyId, args.tenancyId);
     if (!args.description.trim() || args.description.length > 300) throw new Error('Invalid ledger description');
     const idempotencyKey = args.idempotencyKey?.trim() || `ledger:${args.propertyId}:${args.kind}:${Date.now()}:${crypto.randomUUID()}`;
@@ -546,12 +551,18 @@ export const recordRentScheduleEntry = mutation({
       .query('paymentLedgerEntries')
       .withIndex('by_idempotency', (query) => query.eq('idempotencyKey', idempotencyKey))
       .unique();
-    if (existing) return existing._id;
+    if (existing) {
+      if (existing.propertyId !== args.propertyId || existing.tenancyId !== args.tenancyId || existing.kind !== args.kind || existing.amountMinor !== minorUnits(args.amountPLN) || existing.dueDate !== args.dueDate || existing.description !== args.description.trim()) throw new Error('This request key has already been used for a different entry');
+      return existing._id;
+    }
     const now = Date.now();
+    const parties = args.tenancyId ? await ctx.db.query('tenancyParties').withIndex('by_tenancy', q => q.eq('tenancyId', args.tenancyId!)).collect() : [];
+    const payer = args.kind === 'landlord_subscription' ? identity.subject : parties.find(p => activeTenantParty(p))?.userId;
     const id = await ctx.db.insert('paymentLedgerEntries', {
       propertyId: args.propertyId,
       ...(args.tenancyId ? { tenancyId: args.tenancyId } : {}),
-      payerUserId: identity.subject,
+      ...(payer ? { payerUserId: payer } : {}),
+      ...(args.kind === 'rent' || args.kind === 'deposit' ? { recipientUserId: identity.subject } : {}),
       kind: args.kind,
       direction: 'debit',
       amountMinor: minorUnits(args.amountPLN),
@@ -577,6 +588,7 @@ export const recordRentScheduleEntry = mutation({
       identity.subject,
       `Ledger update: ${args.description.trim()}`,
       'payment',
+      id,
     );
     return id;
   },

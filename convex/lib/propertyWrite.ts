@@ -272,6 +272,7 @@ export async function bindVerifiedLandlordToProperty(ctx: any, lease: any, landl
       .query('tenancyParties')
       .withIndex('by_tenancy_user', (q: any) =>
         q.eq('tenancyId', currentTenancy._id).eq('userId', landlordUserId))
+      .filter((q: any) => q.eq(q.field('role'), 'landlord'))
       .unique();
     if (party) {
       await ctx.db.patch(party._id, { role: 'landlord', status: 'active', validTo: undefined });

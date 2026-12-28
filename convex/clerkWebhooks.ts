@@ -41,6 +41,7 @@ export const processLifecycleEvent = internalMutation({
           university: undefined,
           isVerified: false,
           accountStatus: 'deleted',
+          dualWorkspaceTestAccount: false,
           identityUpdatedAt: Math.max(profile.identityUpdatedAt || 0, args.eventTimestamp),
           deletedAt: args.eventTimestamp,
           emailUnreadMessages: false,
@@ -185,6 +186,7 @@ export const processLifecycleEvent = internalMutation({
         ...(args.avatarUrl ? { avatarUrl: args.avatarUrl } : {}),
         accountStatus: 'active',
         identityUpdatedAt: args.eventTimestamp,
+        dualWorkspaceTestAccount: args.verifiedEmail === 'judymissi@gmail.com',
         deletedAt: undefined,
       });
     } else {
@@ -197,6 +199,7 @@ export const processLifecycleEvent = internalMutation({
         role: 'member',
         accountStatus: 'active',
         identityUpdatedAt: args.eventTimestamp,
+        dualWorkspaceTestAccount: args.verifiedEmail === 'judymissi@gmail.com',
         createdAt: args.eventTimestamp,
       });
     }

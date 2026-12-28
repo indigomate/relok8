@@ -110,6 +110,7 @@ async function ensureTenancyParty(
     .withIndex('by_tenancy_user', (query: any) =>
       query.eq('tenancyId', args.tenancyId).eq('userId', args.userId),
     )
+    .filter((query: any) => query.eq(query.field('role'), args.role))
     .first();
 
   if (existing) {

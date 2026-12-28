@@ -109,7 +109,7 @@ export const LoginModal: React.FC<LoginModalProps> = React.memo(({
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
       if (p.includes('sign-up') || p.includes('sign-in') || p.includes('login') || p.includes('register') || p.includes('factor-')) {
-        const homePath = window.location.pathname.startsWith('/pl') ? '/pl' : '/';
+        const homePath = /^\/(?:pl\/)?landlord\//.test(p) ? (p.startsWith('/pl') ? '/pl' : '') + '/landlord' : (p.startsWith('/pl') ? '/pl' : '/');
         history.replaceState(null, '', homePath + window.location.search);
       }
     }

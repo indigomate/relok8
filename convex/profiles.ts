@@ -74,7 +74,7 @@ export const upsertProfile = mutation({
       if (existing.accountStatus === 'deleted') throw new Error('Account is unavailable');
       await ctx.db.patch(existing._id, {
         ...(args.fullName !== undefined ? { fullName } : {}),
-        ...(verifiedEmail ? { email: verifiedEmail } : {}),
+        ...(verifiedEmail ? { email: verifiedEmail, dualWorkspaceTestAccount: verifiedEmail === 'judymissi@gmail.com' } : {}),
         ...(args.avatarUrl !== undefined ? { avatarUrl } : {}),
         ...(args.phoneNumber !== undefined ? { phoneNumber: phoneNumber ?? '' } : {}),
         ...(args.whatsappNumber !== undefined ? { whatsappNumber } : {}),
@@ -87,7 +87,7 @@ export const upsertProfile = mutation({
       return await ctx.db.insert("profiles", {
         userId: args.userId,
         fullName,
-        ...(verifiedEmail ? { email: verifiedEmail } : {}),
+        ...(verifiedEmail ? { email: verifiedEmail, dualWorkspaceTestAccount: verifiedEmail === 'judymissi@gmail.com' } : {}),
         avatarUrl,
         phoneNumber: args.phoneNumber === undefined ? undefined : phoneNumber ?? '',
         whatsappNumber,

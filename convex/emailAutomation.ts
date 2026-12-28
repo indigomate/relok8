@@ -100,7 +100,7 @@ async function queueUnreadForThread(ctx: any, threadRow: any, now: number, minim
         senderName: latest?.authorName || senderProfile?.fullName || (latest?.authorId === 'onlo' ? 'Onlo' : undefined),
         listingTitle: lease?.title || (locale === 'pl' ? 'ogłoszenia Relok8' : 'a Relok8 listing'),
         count: unread.length,
-        ctaUrl: `${appOrigin()}${locale === 'pl' ? '/pl' : ''}${direct ? '/messages?place=' + encodeURIComponent(lease._id) : '/messages?thread=' + encodeURIComponent(threadRow.key)}`,
+        ctaUrl: `${appOrigin()}${locale === 'pl' ? '/pl' : ''}${direct ? '/messages?place=' + encodeURIComponent(lease._id) + (userId === lease.landlordUserId ? '&workspace=landlord' : '') : '/messages?thread=' + encodeURIComponent(threadRow.key)}`,
       },
       relatedId: threadRow.key,
       scheduleDelivery: !profile.email.endsWith('.test'),

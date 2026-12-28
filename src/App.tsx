@@ -256,6 +256,9 @@ function Relok8App() {
   const workspaceAccess = useQuery(api.workflow.workspaceAccess, isBackendAuthenticated ? {} : 'skip');
   const landlordInvitation = currentRoute.searchParams.has('invite') && ['place','approvals'].includes(currentRoute.type);
   const landlordShell = landlordInvitation || /^\/(?:pl\/)?(?:landlord|landlord-dashboard)(?:\/|$)/.test(currentRoute.path);
+  const landlordContext = currentRoute.searchParams.get('workspace') === 'landlord' || (!currentRoute.searchParams.has('workspace') && !currentRoute.searchParams.has('thread') && workspaceAccess?.landlord && !workspaceAccess?.tenant);
+  const scopedWorkspaceShell = landlordShell || currentRoute.type === 'os' || (['messages', 'notifications'].includes(currentRoute.type) && landlordContext);
+  const workspaceBackPath = (locale === 'pl' ? '/pl' : '') + (landlordContext ? '/landlord' : '/place');
   const companyRoute = isCompanyRouteType(currentRoute.type);
   const siteScope = resolveSiteScope(window.location.hostname, currentRoute.path);
   const messagingRoute = ['messages', 'approvals'].includes(currentRoute.type);
@@ -983,7 +986,7 @@ function Relok8App() {
       )}
 
       {/* Header (§4.1) */}
-      {!landlordShell && !companyRoute && <Navbar
+      {!scopedWorkspaceShell && !companyRoute && <Navbar
         onOpenListPlace={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
         savedCount={savedIds.length}
         locale={locale}
@@ -1023,7 +1026,7 @@ function Relok8App() {
       <React.Suspense fallback={<main className="flex-1 min-h-[40vh] grid place-items-center" role="status">{locale === 'pl' ? 'Ładowanie…' : 'Loading…'}</main>}>
       {landlordShell ? (
         <PlaceErrorBoundary pl={locale === 'pl'}>
-          <LandlordWorkspacePage key={currentRoute.searchParams.get('invite') || currentRoute.searchParams.get('listing') || 'landlord'} locale={locale} onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.')}/>
+          <LandlordWorkspacePage key={currentRoute.searchParams.get('invite') || currentRoute.searchParams.get('listing') || 'landlord'} locale={locale} onRequireLogin={() => handleOpenLogin('signin', landlordInvitation ? (locale === 'pl' ? 'Zaloguj się adresem odbiorcy zaproszenia.' : 'Sign in with the invited email.') : (locale === 'pl' ? 'Zaloguj się do przestrzeni właściciela.' : 'Sign in to your landlord workspace.'))}/>
         </PlaceErrorBoundary>
       ) : currentRoute.type === 'listing-detail' && currentRoute.listingId ? (
         (() => {
@@ -1140,7 +1143,7 @@ function Relok8App() {
       ) : messagingRoute ? (
         <MessagesPage key={(currentUser?.id || "guest") + ':' + currentRoute.searchParams.toString()}
           initialRequestId={currentRoute.searchParams.get("request") || undefined} initialThreadId={currentRoute.searchParams.get("thread") || undefined} initialPlaceId={currentRoute.searchParams.get("place") || undefined}
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          onBack={() => navigateTo(workspaceBackPath)}
           locale={locale}
           currentUser={currentUser}
         />
@@ -1153,7 +1156,7 @@ function Relok8App() {
         />
       ) : currentRoute.type === 'notifications' ? (
         <NotificationsPage
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          onBack={() => navigateTo(workspaceBackPath)}
           locale={locale}
           currentUser={currentUser}
           onRequireLogin={() => handleOpenLogin(
@@ -1502,7 +1505,7 @@ function Relok8App() {
       )}
 
       {/* Public website footer; messaging uses a bounded workspace. */}
-      {!landlordShell && siteScope === 'marketplace' && !companyRoute && !messagingRoute && <Footer
+      {!scopedWorkspaceShell && siteScope === 'marketplace' && !companyRoute && !messagingRoute && <Footer
         onOpenReportListing={() => {
           showToast(locale === 'pl' ? 'Zgłoszenie oferty: info@relok8.online' : 'Open a listing and choose Report a problem, or email info@relok8.online.');
         }}
@@ -1513,7 +1516,7 @@ function Relok8App() {
       />}
 
       {/* Mobile Bottom Navigation (active on browse/saved/account/list, hidden on listing-detail & messages to prevent covering sticky CTA and chat composer) */}
-      {!landlordShell && !companyRoute && currentRoute.type !== 'listing-detail' && !messagingRoute && currentRoute.type !== 'cesja-template' && (
+      {!scopedWorkspaceShell && !companyRoute && currentRoute.type !== 'listing-detail' && !messagingRoute && currentRoute.type !== 'cesja-template' && (
         <MobileBottomNav currentPath={currentRoute.type} locale={locale} />
       )}
 

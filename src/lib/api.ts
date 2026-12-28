@@ -25,7 +25,7 @@ export const getPlaceRoomMessages = async (placeId: string, expectedTenantId: st
 };
 export const sendPlaceRoomMessage = (placeId: string, body: string, expectedTenantId: string): Promise<Message> => write('roomMessage', { placeId, body, expectedTenantId });
 export const onloTranslate = (text: string, targetLang: 'en' | 'pl'): Promise<string> => backend().action(api.services.helper, { action: 'translate', text, targetLang });
-export const getNotifications = (): Promise<Notification[]> => read('notifications');
+export const getNotifications = (workspaceRole?: 'tenant' | 'landlord'): Promise<Notification[]> => read('notifications', { workspaceRole });
 export const markNotificationRead = (id: string): Promise<void> => write('markRead', { id });
 export const hideNotification = (id: string): Promise<Notification> => write('hideNotification', { id });
 export const restoreNotification = (id: string): Promise<Notification> => write('restoreNotification', { id });

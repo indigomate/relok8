@@ -1,3 +1,4 @@
+import { visibleWorkspaceNotification } from './lib/workspacePrivacy';
 import { conversationPath } from './lib/conversations';
 import { homeTenantId, tenantHome } from './lib/tenantHome';
 import { publicListingAddress } from '../src/utils/listingAgent';
@@ -296,7 +297,9 @@ export const read = query({
       case 'notifications': {
         const mine = await ctx.db.query('domainRecords').withIndex('by_owner', q => q.eq('kind', 'notification').eq('ownerId', identity.subject)).collect();
         const emailed = identity.emailVerified === true && identity.email ? await ctx.db.query('domainRecords').withIndex('by_owner', q => q.eq('kind', 'notification').eq('ownerId', `email:${identity.email!.toLowerCase()}`)).collect() : [];
-        return [...mine, ...emailed].filter(r => !hiddenFor(r.data, identity.subject)).map(r => withoutVisibility(r.data));
+        const candidates = [...mine, ...emailed].filter(r => !hiddenFor(r.data, identity.subject));
+        const allowed = await Promise.all(candidates.map(r => visibleWorkspaceNotification(ctx, r.data, identity.subject)));
+        return candidates.filter((r, i) => allowed[i] && (!input.workspaceRole || !r.data.workspaceRole || r.data.workspaceRole === input.workspaceRole)).map(r => withoutVisibility(r.data));
       }
       case 'saved': return (await ctx.db.query('favorites').withIndex('by_userId', q => q.eq('userId', identity.subject)).collect()).map(f => ({ userId: identity.subject, placeId: f.listingId, notifyWhenAvailable: true, savedAt: f.createdAt }));
       case 'rewards': {
@@ -400,7 +403,7 @@ export const write = mutation({
         lastMessageAt: now, unreadFor: [recipient],
         readAtByUser: { ...(previous.readAtByUser || {}), [uid]: now },
       }, lease._id);
-      await notify(ctx, recipient, lease._id, 'You have a new private tenant–landlord message.', '/messages?place=' + encodeURIComponent(lease._id), 'message');
+      await notify(ctx, recipient, lease._id, 'You have a new private tenant–landlord message.', '/messages?place=' + encodeURIComponent(lease._id) + (recipient === lease.landlordUserId ? '&workspace=landlord' : ''), 'message');
       await ctx.scheduler.runAfter(2 * 60_000, internal.emailAutomation.queueThreadMessageNotifications, { threadId: key });
       return message;
     }

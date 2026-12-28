@@ -46,7 +46,7 @@ export function HomeDetails({
   const [selectedId, setSelectedId] = useState(() => search.get('listing') || search.get('chat') || '');
   const selected = places?.find((p) => p.id === selectedId) || places?.[0];
   const p = landlordOnly
-    ? selected && { ...selected, photo: undefined, district: selected.address }
+    ? selected && { ...selected, owner: false, photo: undefined, district: selected.address }
     : home && { ...home, landlord: false, tenantDisplayName: undefined };
   const previewInvitation = useAction(api.workflow.invitationPreviewVerified);
   const acceptInvitation = useAction(api.domain.acceptInvitationVerified);
@@ -310,7 +310,7 @@ export function HomeDetails({
                 {p.landlordConnected && (
                   <button
                     className="min-h-11 font-semibold text-indigo-700"
-                    onClick={() => navigateTo(prefix + '/messages', { place: p.id })}
+                    onClick={() => navigateTo(prefix + '/messages', { place: p.id, ...(landlordOnly ? { workspace: 'landlord' } : {}) })}
                   >
                     {say('Open home chat', 'Otwórz rozmowę')}
                   </button>

@@ -7,15 +7,16 @@ import { makeFunctionReference } from 'convex/server';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 const host = 'https://relok8.test';
-const clients = { owner: 'Alex Novak', applicant: 'Sam Baker', landlord: 'Kim Lee' };
+const clients = { owner: 'Alex Novak', applicant: 'Sam Baker', landlord: 'Kim Lee', guest: 'Guest' };
 const fixture = `
-import {useEffect,useMemo,useState} from 'react';
+import {createElement,useEffect,useMemo,useState} from 'react';
 import {getFunctionName} from 'convex/server';
 export const ClerkProvider=({children})=>children,ConvexProviderWithClerk=ClerkProvider;
-export const SignIn=()=>null,SignUp=SignIn,useClerk=()=>({});
+export const SignIn=()=>createElement('div',{'data-testid':'clerk-sign-in'},'Secure sign in'),SignUp=()=>createElement('div',{'data-testid':'clerk-sign-up'},'Create account'),useClerk=()=>({});
 const user=window.fixtureUser;
-export const useUser=()=>({isLoaded:true,isSignedIn:true,user}),useAuth=()=>({isLoaded:true,isSignedIn:true,userId:user.id});
-export const useConvexAuth=()=>({isLoading:false,isAuthenticated:true});
+const signedIn=user.id!=='guest';
+export const useUser=()=>({isLoaded:true,isSignedIn:signedIn,user:signedIn?user:null}),useAuth=()=>({isLoaded:true,isSignedIn:signedIn,userId:signedIn?user.id:null});
+export const useConvexAuth=()=>({isLoading:false,isAuthenticated:signedIn});
 const call=(type,ref,args)=>window.testRPC(type,getFunctionName(ref),JSON.parse(JSON.stringify(args||{})));
 export class ConvexReactClient {
  query=(r,a)=>call('query',r,a);
@@ -120,7 +121,7 @@ async function actor(id, width) {
   });
   const fullName = clients[id],
     email = id + '@example.test';
-  const client = t.withIdentity({
+  const client = id === 'guest' ? t : t.withIdentity({
     subject: id,
     issuer: 'https://clerk.example.test',
     email,
@@ -178,6 +179,21 @@ async function actor(id, width) {
   return page;
 }
 try {
+  const guest = await actor('guest', 390);
+  await guest.goto(host + '/landlord');
+  await click(guest, 'Essential only');
+  await guest.getByRole('heading', { name: 'Landlord sign in', exact: true }).waitFor();
+  assert.equal(await button(guest, 'Manage portfolio').count(), 0);
+  await click(guest, 'Sign in as a landlord');
+  await guest.getByTestId('clerk-sign-in').waitFor();
+  assert.equal(new URL(guest.url()).pathname, '/landlord/sign-in');
+  await guest.goto(host + '/pl/landlord/sign-up');
+  await guest.getByTestId('clerk-sign-up').waitFor();
+  assert(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Landlord auth overflow');
+  await guest.screenshot({ path: '/workspace/landlord-sign-in-mobile.png', fullPage: true });
+  pages.splice(pages.indexOf(guest), 1);
+  await guest.close();
+  console.log('PASS dedicated landlord sign-in and signup routes, including mobile Polish route');
   const owner = await actor('owner', 390);
   await owner.goto(host + '/list');
   await click(owner, 'Essential only');
@@ -236,6 +252,47 @@ try {
     await owner.getByRole('heading', { name: lease.title, exact: true }).first().waitFor();
     assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Workspace overflow');
     console.log('PASS current occupant correction and workspace access before takeover date');
+    // The tenant OS is isolated from marketplace navigation and supports operational writes.
+    assert.equal(await owner.getByRole('navigation').filter({ hasText: 'Explore' }).count(), 0);
+    await owner.getByRole('tab', { name: /Maintenance/ }).click();
+    await owner.locator('#ticket-title').fill('Kitchen tap leak');
+    await owner.locator('#ticket-desc').fill('The tap is dripping overnight.');
+    await click(owner, 'Submit Ticket');
+    await text(owner, 'Maintenance request recorded.');
+    await owner.getByRole('tab', { name: /Documents/ }).click();
+    await owner.locator('#doc-title').fill('Private tenant note');
+    await owner.locator('#doc-visibility').selectOption('tenant_only');
+    await click(owner, 'Save Document Record');
+    await text(owner, 'Privacy-scoped document added.');
+    assert.equal((await t.run(ctx => ctx.db.query('domainRecords').collect())).filter(r => r.kind === 'notification' && r.data.body?.includes('Private tenant note')).length, 0);
+    await click(owner, 'My Place');
+    await text(owner, 'Manage my place');
+    await landlord.goto(host + '/landlord');
+    await click(landlord, 'Manage portfolio');
+    await landlord.getByRole('heading', { name: 'Manage your properties' }).waitFor();
+    assert.equal(await landlord.getByRole('navigation').filter({ hasText: 'Explore' }).count(), 0);
+    await landlord.getByRole('tab', { name: /Maintenance/ }).click();
+    await text(landlord, 'Kitchen tap leak');
+    await landlord.getByLabel('Status for Kitchen tap leak').selectOption('resolved');
+    await text(landlord, 'Ticket updated.');
+    await landlord.getByRole('tab', { name: /Documents/ }).click();
+    assert.equal(await landlord.getByText('Private tenant note', { exact: true }).count(), 0);
+    await landlord.getByRole('tab', { name: /Ledger/ }).click();
+    await landlord.locator('#ledger-amount').fill('800.25');
+    await landlord.locator('#ledger-desc').fill('Test rent schedule');
+    await click(landlord, 'Record Ledger Entry');
+    await text(landlord, 'Entry saved. No payment has been collected.');
+    const entries = await t.run(ctx => ctx.db.query('paymentLedgerEntries').collect());
+    assert.equal(entries.filter(e => e.description === 'Test rent schedule').length, 1);
+    assert.equal(entries.find(e => e.description === 'Test rent schedule').payerUserId, 'owner');
+    await landlord.setViewportSize({ width: 390, height: 840 });
+    assert(await landlord.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Landlord workspace overflow');
+    await landlord.screenshot({ path: '/workspace/landlord-workspace-mobile.png', fullPage: true });
+    await click(landlord, 'Properties');
+    assert.equal(new URL(landlord.url()).pathname, '/landlord');
+    await landlord.setViewportSize({ width: 1280, height: 840 });
+    console.log('PASS scoped OS, maintenance, private documents, ledger, mobile layout and return navigation');
+
     await click(landlord, 'Confirm permission to advertise');
     await text(landlord, 'Advertising permission confirmed');
     assert.equal(new URL(landlord.url()).searchParams.get('listing'), lease._id);

@@ -1,3 +1,5 @@
+import type { Id } from '../_generated/dataModel';
+import { leaseHasEnded } from '../../src/utils/leaseTiming';
 import type { QueryCtx, MutationCtx } from '../_generated/server';
 import { hasCurrentRelationship } from './tenantHome';
 import { requireIdentity } from './auth';
@@ -12,7 +14,10 @@ export type PropertyPermission =
   | 'manage_handover'
   | 'manage_relationships';
 
+export type WorkspaceRole = 'tenant' | 'landlord';
+
 type TenancyAccessOptions = {
+  role?: WorkspaceRole;
   /** Historical tenancy parties may still access their own archived documents. */
   allowHistorical?: boolean;
 };
@@ -21,16 +26,20 @@ export async function requirePropertyPermission(
   ctx: QueryCtx | MutationCtx,
   propertyId: any,
   permission: PropertyPermission,
+  role?: WorkspaceRole,
 ) {
   const identity = await requireIdentity(ctx);
   const now = Date.now();
+  const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).first();
+  if (profile?.accountStatus === 'deleted') throw new Error('Forbidden');
   const property: any = await ctx.db.get(propertyId);
-  if (!property) throw new Error('Forbidden');
+  if (!property || property.status === 'archived') throw new Error('Forbidden');
   const relationships = await ctx.db
     .query('propertyRelationships')
     .withIndex('by_property', (query) => query.eq('propertyId', propertyId))
     .collect();
-  const relationship = relationships.find((candidate) =>
+  const candidates = relationships.filter((candidate) =>
+    (!role || (role === 'tenant' ? candidate.relationshipType === 'tenant' : ['landlord', 'manager', 'representative'].includes(candidate.relationshipType))) &&
     candidate.userId === identity.subject &&
     candidate.status === 'active' &&
     !candidate.revokedAt &&
@@ -38,12 +47,17 @@ export async function requirePropertyPermission(
     (!candidate.validTo || candidate.validTo > now) &&
     candidate.permissions.includes(permission),
   );
-  if (relationship && await hasCurrentRelationship(ctx, relationship)) return { identity, relationship, organizationMembership: null };
+  // Try every valid relationship: dual-role accounts must not depend on insertion order.
+  for (const relationship of candidates) {
+    if (await hasCurrentRelationship(ctx, relationship)) return { identity, relationship, organizationMembership: null };
+  }
 
   // Organization managers may operate the portfolio without a duplicate
   // per-property relationship row. The permission matrix is intentionally
   // conservative for agents/viewers.
-  if (property.organizationId) {
+  if (property.organizationId && role !== 'tenant') {
+    const organization = await ctx.db.get(property.organizationId as Id<'organizations'>);
+    if (organization?.status !== 'active') throw new Error('Forbidden');
     const membership: any = await ctx.db
       .query('organizationMembers')
       .withIndex('by_organization_user', (query) => query.eq('organizationId', property.organizationId).eq('userId', identity.subject))
@@ -63,7 +77,7 @@ export async function requirePropertyPermission(
         relationship: {
           propertyId,
           userId: identity.subject,
-          relationshipType: membership.role === 'viewer' || membership.role === 'agent' ? 'tenant' : 'manager',
+          relationshipType: 'manager',
           status: 'active',
           permissions: rolePermissions[membership.role],
           validFrom: now,
@@ -87,18 +101,21 @@ export async function requireTenancyAccess(
   tenancyId: any,
   options: TenancyAccessOptions = {},
 ) {
-  const { identity, relationship } = await requirePropertyPermission(ctx, propertyId, 'view_tenancy');
+  const { identity, relationship } = await requirePropertyPermission(ctx, propertyId, 'view_tenancy', options.role);
   const tenancy: any = await ctx.db.get(tenancyId);
   if (!tenancy || tenancy.propertyId !== propertyId) throw new Error('Forbidden');
 
   const manager = ['landlord', 'manager', 'representative'].includes(relationship.relationshipType);
   if (manager) return { identity, relationship, tenancy, party: null };
 
-  const party = await ctx.db
+  const parties = await ctx.db
     .query('tenancyParties')
     .withIndex('by_tenancy_user', (query) => query.eq('tenancyId', tenancyId).eq('userId', identity.subject))
-    .first();
-  if (!party || (!options.allowHistorical && party.status !== 'active')) throw new Error('Forbidden');
+    .collect();
+  const now = Date.now();
+  const party = parties.find(p => p.role === 'tenant' && p.validFrom <= now &&
+    (options.allowHistorical || (p.status === 'active' && (!p.validTo || p.validTo > now))));
+  if (!party || (!options.allowHistorical && (tenancy.status !== 'current' || leaseHasEnded(tenancy.endDate)))) throw new Error('Forbidden');
   return { identity, relationship, tenancy, party };
 }
 

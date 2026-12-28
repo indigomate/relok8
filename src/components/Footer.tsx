@@ -169,6 +169,7 @@ export const Footer: React.FC<FooterProps> = ({
               {strings.footerColCompany}
             </h2>
             <ul className="space-y-2">
+              <li><a href={`${locale === 'pl' ? '/pl' : ''}/landlord/sign-in`} onClick={(e) => handleLink('/landlord/sign-in', e)} className="text-slate-600 hover:text-indigo-600 flex items-center min-h-11">{locale === 'pl' ? 'Logowanie właściciela' : 'Landlord sign in'}</a></li>
               {showGuestGuide && <li>
                 <a
                   href={`${locale === 'pl' ? '/pl' : ''}/how-it-works`}

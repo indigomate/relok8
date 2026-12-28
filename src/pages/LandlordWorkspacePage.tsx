@@ -20,7 +20,7 @@ export function LandlordWorkspacePage({
   const pl = locale === 'pl';
   const prefix = pl ? '/pl' : '';
   const say = (en: string, po: string) => (pl ? po : en);
-  const { isAuthenticated } = useConvexAuth();
+  const { isAuthenticated, isLoading } = useConvexAuth();
   const { signOut } = useClerk();
   const search = typeof window !== 'undefined' ? window.location.search : '';
   const invite = new URLSearchParams(search).has('invite');
@@ -30,6 +30,10 @@ export function LandlordWorkspacePage({
     isAuthenticated && access?.landlord && !invite && api.payments?.getLandlordPaymentReadiness ? {} : 'skip',
   );
   const readiness = readinessQuery.data;
+  const connectedListings = useQuery(api.workflow.activity, isAuthenticated && !invite ? { workspace: 'properties' } : 'skip');
+  const portfolio = useQuery((api as any).propertiesV2.getWorkspaceOverview, isAuthenticated && !invite ? { role: 'landlord' } : 'skip') as { property: { _id: string; legacyLeaseId?: string; title?: string; city: string } }[] | undefined;
+  const nativeProperties = portfolio?.filter(item => item && !item.property.legacyLeaseId) || [];
+  const authRoute = prefix + '/landlord/sign-in' + (invite ? search : '');
 
   return (
     <main className="r8-motion-page min-h-dvh bg-[var(--color-bg)] px-4 sm:px-6 pb-16 text-[var(--color-text)]">
@@ -37,11 +41,11 @@ export function LandlordWorkspacePage({
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] py-4">
           <div className="flex min-w-0 items-center gap-3">
             <a
-              href={prefix || '/'}
+              href={prefix + '/landlord'}
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
                   e.preventDefault();
-                  navigateTo(prefix || '/');
+                  navigateTo(prefix + '/landlord');
                 }
               }}
               aria-label="Relok8 Home"
@@ -52,7 +56,7 @@ export function LandlordWorkspacePage({
             <Badge tone="primary">{say('Landlord workspace', 'Przestrzeń właściciela')}</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
+            {isAuthenticated && <Button
               variant="secondary"
               size="md"
               leadingIcon={<LayoutDashboard className="h-4 w-4" />}
@@ -60,7 +64,7 @@ export function LandlordWorkspacePage({
             >
               {say('Manage portfolio', 'Zarządzaj portfelem')}
               <ArrowUpRight className="ml-1 h-4 w-4" aria-hidden="true" />
-            </Button>
+            </Button>}
             {isAuthenticated && (
               <Button
                 variant="ghost"
@@ -75,13 +79,30 @@ export function LandlordWorkspacePage({
         </header>
 
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-bold tracking-tight">{say('Properties', 'Lokale')}</h1>
-          <Button variant="secondary" onClick={() => navigateTo(prefix + '/place')}>{say('My Place', 'Moje miejsce')}</Button>
+          <h1 className="text-2xl font-bold tracking-tight">{isAuthenticated ? say('Properties', 'Lokale') : say('Landlord sign in', 'Logowanie właściciela')}</h1>
+          {access?.canSwitch && <Button variant="secondary" onClick={() => navigateTo(prefix + '/place')}>{say('Switch to tenant view', 'Przejdź do widoku najemcy')}</Button>}
         </div>
 
-        <PlaceErrorBoundary pl={pl}>
+        {!isAuthenticated && !isLoading && !invite && <Surface padding="lg" className="space-y-5">
+          <p className="text-[var(--color-text-muted)]">{say('Manage your properties, tenant requests and documents in one private workspace.', 'Zarządzaj lokalami, zgłoszeniami najemców i dokumentami w prywatnej przestrzeni.')}</p>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => /sign-in/.test(window.location.pathname) ? onRequireLogin() : navigateTo(authRoute)}>{say('Sign in as a landlord', 'Zaloguj się jako właściciel')}</Button>
+            <Button variant="secondary" onClick={() => navigateTo(prefix + '/landlord/sign-up')}>{say('Create a landlord account', 'Utwórz konto właściciela')}</Button>
+          </div>
+          <p className="text-sm text-[var(--color-text-muted)]">{say('Already have a Relok8 account? Use the same email. An invitation connects only the property named in it.', 'Masz już konto Relok8? Użyj tego samego adresu e-mail. Zaproszenie łączy tylko wskazany lokal.')}</p>
+          <a className="text-sm underline" href={prefix + '/sign-in?return_to=' + encodeURIComponent(prefix + '/place')}>{say('Tenant sign in', 'Logowanie najemcy')}</a>
+        </Surface>}
+        {(invite || (isAuthenticated && (connectedListings?.length !== 0 || nativeProperties.length === 0))) && <PlaceErrorBoundary pl={pl}>
           <HomeDetails workspace="landlord" locale={locale} onRequireLogin={onRequireLogin} />
-        </PlaceErrorBoundary>
+        </PlaceErrorBoundary>}
+
+        {nativeProperties.length > 0 && <Surface padding="lg" className="space-y-3">
+          <h2 className="font-semibold">{say('Registered properties', 'Zarejestrowane lokale')}</h2>
+          {nativeProperties.map(item => <div key={item!.property._id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
+            <div><p className="font-medium">{item!.property.title}</p><p className="text-sm text-[var(--color-text-muted)]">{item!.property.city}</p></div>
+            <Button variant="secondary" onClick={() => navigateTo(prefix + '/os', { role: 'landlord', from: 'place', property: item!.property._id })}>{say('Manage property', 'Zarządzaj lokalem')}</Button>
+          </div>)}
+        </Surface>}
 
         {access?.landlord && !invite && (
           <Surface id="relok8-pay" padding="lg" elevation="xs" className="space-y-4">

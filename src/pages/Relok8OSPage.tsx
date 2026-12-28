@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useConvexAuth, useMutation } from 'convex/react';
 import {
   Building2,
@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { isMissingConvexFunctionError, useOptionalConvexQuery } from '../lib/convex/useOptionalQuery';
-import { RELOK8_LAUNCH_PRICING } from '../config/pricing';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import {
@@ -57,7 +56,14 @@ export function Relok8OSPage({
   const tab = params.get('tab');
   const [activeTab, setActiveTab] = useState<OSTab>(tab === 'maintenance' || tab === 'documents' || tab === 'ledger' ? tab : 'overview');
   const [requestedListing, setRequestedListing] = useState(params.get('listing'));
-  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(params.get('property'));
+  const gatewayPath = (pl ? '/pl' : '') + (workspaceRole === 'landlord' ? '/landlord' : '/place');
+  const gatewayLabel = workspaceRole === 'landlord' ? say('Properties', 'Lokale') : say('My Place', 'Moje miejsce');
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const ledgerRequest = useRef<{ payload: string; key: string } | null>(null);
+  const begin = () => { if (busyRef.current) return false; busyRef.current = true; setBusy(true); return true; };
+  const finish = () => { busyRef.current = false; setBusy(false); };
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   // Add Property DNA form
@@ -86,7 +92,7 @@ export function Relok8OSPage({
 
   // Ledger schedule form
   const [ledgerKind, setLedgerKind] = useState<'rent' | 'deposit' | 'reservation_fee' | 'landlord_subscription'>('rent');
-  const [ledgerAmount, setLedgerAmount] = useState('2400');
+  const [ledgerAmount, setLedgerAmount] = useState('');
   const [ledgerDueDate, setLedgerDueDate] = useState('');
   const [ledgerDesc, setLedgerDesc] = useState('');
 
@@ -98,14 +104,9 @@ export function Relok8OSPage({
   const overview = overviewQuery.data;
   const notificationsQuery = useOptionalConvexQuery<any[]>(
     api.domain?.read,
-    isAuthenticated && api.domain?.read ? { operation: 'notifications', input: {} } : 'skip',
+    isAuthenticated && api.domain?.read ? { operation: 'notifications', input: { workspaceRole } } : 'skip',
   );
   const unreadNotifications = (notificationsQuery.data || []).filter((item) => !item.readAt).length;
-  const launchPricingQuery = useOptionalConvexQuery<{
-    tenantReservationConfirmationPLN: number;
-    landlordActiveTenancyMonthlyPLN: number;
-  }>(api.payments?.getLaunchPricing, api.payments?.getLaunchPricing ? {} : 'skip');
-  const launchPricing = launchPricingQuery.data || RELOK8_LAUNCH_PRICING;
 
   const createProperty = useMutation(propertiesV2.createProperty);
   const createMaintenanceRequest = useMutation(propertiesV2.createMaintenanceRequest);
@@ -120,6 +121,8 @@ export function Relok8OSPage({
     if (requestedListing) return items.find(item => item.property.legacyLeaseId === requestedListing) ?? null;
     return items[0];
   }, [items, selectedPropertyId, requestedListing]);
+
+  const goToGateway = () => navigateTo(gatewayPath, workspaceRole === 'landlord' && (selectedItem?.property.legacyLeaseId || requestedListing) ? { listing: selectedItem?.property.legacyLeaseId || requestedListing } : {});
 
   const buildings = useMemo(
     () =>
@@ -137,23 +140,24 @@ export function Relok8OSPage({
     let documents = 0;
     let scheduledTotalMinor = 0;
     for (const item of items) {
-      tenancies += item.tenancies?.length ?? 0;
+      tenancies += (item.tenancies ?? []).filter((t: any) => t.status === 'current').length;
       openMaintenance += (item.maintenance ?? []).filter((m: any) => !['resolved', 'closed'].includes(m.status)).length;
       documents += item.documents?.length ?? 0;
-      scheduledTotalMinor += (item.ledgerEntries ?? []).reduce((sum: number, e: any) => sum + (e.amountMinor || 0), 0);
+      scheduledTotalMinor += (item.ledgerEntries ?? []).filter((e: any) => ['scheduled', 'awaiting_provider'].includes(e.status) && e.currency === 'PLN').reduce((sum: number, e: any) => sum + (e.direction === 'credit' ? -1 : 1) * (e.amountMinor || 0), 0);
     }
     return { properties: items.length, tenancies, openMaintenance, documents, scheduledTotalMinor };
   }, [items]);
 
   const isSelectedManager = selectedItem
-    ? ['landlord', 'manager', 'representative'].includes(selectedItem.relationship.relationshipType)
+    ? workspaceRole === 'landlord' && selectedItem.relationship.permissions.includes('manage_handover')
     : false;
 
-  const landlordReadinessQuery = useOptionalConvexQuery<{ status?: string }>(
-    api.payments?.getLandlordPaymentReadiness,
-    isAuthenticated && isSelectedManager && api.payments?.getLandlordPaymentReadiness ? {} : 'skip',
-  );
-  const landlordReadiness = landlordReadinessQuery.data;
+
+  useEffect(() => {
+    setTicketTitle(''); setTicketDesc(''); setTicketCategory('general'); setTicketPriority('medium');
+    setDocTitle(''); setDocNotes(''); setDocUrl(''); setDocVisibility('tenancy_parties');
+    setLedgerAmount(''); setLedgerDesc(''); setLedgerDueDate(''); setFeedback(null); ledgerRequest.current = null;
+  }, [selectedItem?.property._id]);
 
   const notifyOk = (text: string) => {
     setFeedback({ kind: 'ok', text });
@@ -164,8 +168,8 @@ export function Relok8OSPage({
       setFeedback({
         kind: 'err',
         text: say(
-          'Deploy the latest Convex functions with npx convex deploy to enable this Property DNA action on your database.',
-          'Wdróż najnowsze funkcje Convex poleceniem npx convex deploy, aby włączyć tę akcję Property DNA.',
+          'This action is temporarily unavailable. Please try again later.',
+          'Ta czynność jest chwilowo niedostępna. Spróbuj ponownie później.',
         ),
       });
       return;
@@ -175,6 +179,7 @@ export function Relok8OSPage({
 
   const handleCreateProperty = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!begin()) return;
     setFeedback(null);
     try {
       const createdId = await createProperty({
@@ -198,17 +203,19 @@ export function Relok8OSPage({
       notifyOk(say('Property DNA record created.', 'Rekord Property DNA został utworzony.'));
     } catch (err) {
       notifyErr(err);
-    }
+    } finally { finish(); }
   };
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!begin()) return;
     setFeedback(null);
     try {
       const currentTenancy = selectedItem.tenancies?.find((t: any) => t.status === 'current');
       await createMaintenanceRequest({
         propertyId: selectedItem.property._id,
+        workspaceRole,
         ...(currentTenancy ? { tenancyId: currentTenancy._id } : {}),
         title: ticketTitle,
         description: ticketDesc,
@@ -220,17 +227,19 @@ export function Relok8OSPage({
       notifyOk(say('Maintenance request recorded.', 'Zgłoszenie serwisowe zostało zapisane.'));
     } catch (err) {
       notifyErr(err);
-    }
+    } finally { finish(); }
   };
 
   const handleAddDocument = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!begin()) return;
     setFeedback(null);
     try {
       const currentTenancy = selectedItem.tenancies?.find((t: any) => t.status === 'current');
       await addPropertyDocument({
         propertyId: selectedItem.property._id,
+        workspaceRole,
         ...(currentTenancy ? { tenancyId: currentTenancy._id } : {}),
         kind: docKind,
         title: docTitle,
@@ -244,28 +253,34 @@ export function Relok8OSPage({
       notifyOk(say('Privacy-scoped document added.', 'Dokument z zakresem prywatności dodany.'));
     } catch (err) {
       notifyErr(err);
-    }
+    } finally { finish(); }
   };
 
   const handleScheduleLedger = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
+    if (!begin()) return;
     setFeedback(null);
     try {
       const currentTenancy = selectedItem.tenancies?.find((t: any) => t.status === 'current');
-      await recordRentScheduleEntry({
+      const payload = {
         propertyId: selectedItem.property._id,
         ...(currentTenancy ? { tenancyId: currentTenancy._id } : {}),
         kind: ledgerKind,
         amountPLN: Number(ledgerAmount),
         ...(ledgerDueDate ? { dueDate: ledgerDueDate } : {}),
         description: ledgerDesc || `${ledgerKind.replace('_', ' ')} schedule`,
-      });
+      };
+      const serialized = JSON.stringify(payload);
+      if (ledgerRequest.current?.payload !== serialized) ledgerRequest.current = { payload: serialized, key: crypto.randomUUID() };
+      await recordRentScheduleEntry({ ...payload, idempotencyKey: ledgerRequest.current.key });
+      ledgerRequest.current = null;
+      setLedgerAmount('');
       setLedgerDesc('');
-      notifyOk(say('Ledger obligation scheduled (provider billing disabled).', 'Pozycja księgowa zapisana (płatności jeszcze wyłączone).'));
+      notifyOk(say('Entry saved. No payment has been collected.', 'Zapisano pozycję. Płatność nie została pobrana.'));
     } catch (err) {
       notifyErr(err);
-    }
+    } finally { finish(); }
   };
 
   const workspaceTabs = selectedItem
@@ -293,8 +308,8 @@ export function Relok8OSPage({
       locale={lang}
       workspaceOnly
       showEnvironmentSwitcher={false}
-      onBack={() => navigateTo((pl ? '/pl' : '') + '/place')}
-      backLabel={say('My Place', 'Moje miejsce')}
+      onBack={goToGateway}
+      backLabel={gatewayLabel}
       sectionLabel={workspaceRole === 'landlord' ? say('Landlord workspace', 'Przestrzeń właściciela') : say('Tenant workspace', 'Przestrzeń najemcy')}
       title={workspaceRole === 'landlord' ? say('Manage your properties', 'Zarządzaj lokalami') : say('Manage your home', 'Zarządzaj mieszkaniem')}
       description={say(
@@ -312,12 +327,12 @@ export function Relok8OSPage({
               variant="secondary"
               size="md"
               leadingIcon={<Bell className="h-4 w-4" />}
-              onClick={() => navigateTo((pl ? '/pl' : '') + '/notifications')}
+              onClick={() => navigateTo((pl ? '/pl' : '') + '/notifications', { workspace: workspaceRole })}
             >
               {say('Notifications', 'Powiadomienia')}{unreadNotifications > 0 ? ` · ${unreadNotifications}` : ''}
             </Button>
           )}
-          {isAuthenticated && workspaceRole === 'landlord' ? (
+          {isAuthenticated && enteredFromPlace && workspaceRole === 'landlord' ? (
             <Button
               variant="primary"
               size="md"
@@ -340,7 +355,7 @@ export function Relok8OSPage({
 
           {showCreateProperty && isAuthenticated && workspaceRole === 'landlord' && (
             <Surface as="section" tone="primary" padding="md" className="space-y-4">
-              <form onSubmit={handleCreateProperty} className="space-y-4">
+              <form onSubmit={handleCreateProperty} className="space-y-4"><fieldset disabled={busy} className="contents">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-base font-bold text-[var(--color-text)]">
                     {say('Register Property or Rentable Unit', 'Zarejestruj nieruchomość lub lokal')}
@@ -437,11 +452,11 @@ export function Relok8OSPage({
                 </div>
 
                 <div className="flex justify-end">
-                  <Button type="submit" variant="primary" size="md">
+                  <Button disabled={busy} type="submit" variant="primary" size="md">
                     {say('Create Property DNA', 'Utwórz Property DNA')}
                   </Button>
                 </div>
-              </form>
+              </fieldset></form>
             </Surface>
           )}
         </>
@@ -451,14 +466,14 @@ export function Relok8OSPage({
         <Surface padding="lg">
           <EmptyState
             icon={<Lock className="h-8 w-8 text-[var(--color-primary)]" />}
-            title={say('Open My Place first', 'Najpierw otwórz Moje miejsce')}
+            title={workspaceRole === 'landlord' ? say('Open your properties first', 'Najpierw otwórz swoje lokale') : say('Open My Place first', 'Najpierw otwórz Moje miejsce')}
             description={say(
               'Your workspace is private and is opened from the home connected to your account.',
               'Ta przestrzeń jest prywatna i otwiera się z mieszkania połączonego z Twoim kontem.',
             )}
             action={
-              <Button variant="primary" size="md" onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>
-                {say('Go to My Place', 'Przejdź do Mojego miejsca')}
+              <Button variant="primary" size="md" onClick={goToGateway}>
+                {gatewayLabel}
               </Button>
             }
           />
@@ -469,8 +484,8 @@ export function Relok8OSPage({
             icon={<Lock className="h-8 w-8 text-[var(--color-primary)]" />}
             title={say('Sign in to access Relok8 OS', 'Zaloguj się, aby otworzyć Relok8 OS')}
             description={say(
-              'Tenants and landlords authenticate through shared Clerk identity with role-scoped Property DNA permissions.',
-              'Najemcy i właściciele korzystają ze wspólnej tożsamości Clerk z uprawnieniami opartymi o relacje Property DNA.',
+              'Sign in to manage the home or properties connected to your account.',
+              'Zaloguj się, aby zarządzać lokalami połączonymi z Twoim kontem.',
             )}
             action={
               <Button variant="primary" size="md" onClick={onRequireLogin}>
@@ -482,7 +497,7 @@ export function Relok8OSPage({
       ) : overviewQuery.isMissingFunction ? (
         <div className="space-y-5">
           <StatusMessage tone="warning">{say('Property records are temporarily unavailable.', 'Dane lokalu są chwilowo niedostępne.')}</StatusMessage>
-          <Button onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>{say('My Place', 'Moje miejsce')}</Button>
+          <Button onClick={goToGateway}>{say('My Place', 'Moje miejsce')}</Button>
         </div>
       ) : overviewQuery.error ? (
         <StatusMessage tone="error">{overviewQuery.error.message}</StatusMessage>
@@ -532,32 +547,30 @@ export function Relok8OSPage({
                   {say('Scheduled Ledger', 'Księga płatności')}
                 </div>
                 <div className="mt-1 text-lg font-bold text-[var(--color-text)] tnum">
-                  {formatPLN(Math.round(stats.scheduledTotalMinor / 100), locale)}
+                  {formatPLN(stats.scheduledTotalMinor / 100, locale)}
                 </div>
               </Surface>
             </div>
           </div>
 
-          {requestedListing && !selectedItem && <StatusMessage tone="warning">{say('This property is not available for your account.', 'Ten lokal jest niedostępny dla tego konta.')}</StatusMessage>}
+          {(requestedListing || selectedPropertyId) && !selectedItem && <StatusMessage tone="warning">{say('This property is not available for your account.', 'Ten lokal jest niedostępny dla tego konta.')}</StatusMessage>}
           {items.length === 0 && workspaceRole === 'tenant' ? (
-            <Button onClick={() => navigateTo((pl ? '/pl' : '') + '/place')}>{say('Go to My Place', 'Przejdź do Mojego miejsca')}</Button>
+            <Button onClick={goToGateway}>{gatewayLabel}</Button>
           ) : items.length === 0 ? (
             <Surface padding="lg">
               <EmptyState
                 icon={<Building2 className="h-8 w-8 text-[var(--color-primary)]" />}
                 title={say('No connected Property DNA records yet', 'Brak połączonych rekordów Property DNA')}
                 description={say(
-                  'Create a property record here, publish a lease transfer from My Place, or accept a landlord invitation to manage units here.',
-                  'Dodaj nieruchomość tutaj, opublikuj cesję z Mojego miejsca lub przyjmij zaproszenie od najemcy.',
+                  'Add a property you own or manage, or accept the invitation sent by your tenant.',
+                  'Dodaj lokal, którego jesteś właścicielem lub zarządcą, albo przyjmij zaproszenie od najemcy.',
                 )}
                 action={
                   <>
                     <Button variant="primary" size="md" onClick={() => setShowCreateProperty(true)}>
                       {say('Register Property DNA', 'Zarejestruj Property DNA')}
                     </Button>
-                    <Button variant="secondary" size="md" onClick={() => navigateTo((pl ? '/pl' : '') + '/list')}>
-                      {say('List a lease transfer', 'Dodaj cesję najmu')}
-                    </Button>
+
                   </>
                 }
               />
@@ -577,7 +590,7 @@ export function Relok8OSPage({
                       key={prop._id}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setSelectedPropertyId(String(prop._id))}
+                      disabled={busy} onClick={() => setSelectedPropertyId(String(prop._id))}
                       className={`w-full text-left rounded-[var(--radius-card)] border p-4 transition-colors space-y-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                         active
                           ? 'border-[var(--color-primary)] bg-[var(--color-surface)] ring-2 ring-[var(--color-secondary)]'
@@ -697,6 +710,7 @@ export function Relok8OSPage({
                           />
                         }
                         columns={[
+                          { key: 'tenant', header: say('Tenant', 'Najemca'), render: (tenancy: any) => workspaceRole === 'tenant' ? say('You', 'Ty') : tenancy.tenantNames?.join(', ') || say('Name not provided', 'Nie podano imienia') },
                           {
                             key: 'status',
                             header: say('Status', 'Status'),
@@ -712,7 +726,7 @@ export function Relok8OSPage({
                             numeric: true,
                             render: (tenancy: any) => (
                               <span className="text-xs text-[var(--color-text-muted)]">
-                                {tenancy.startDate} → {tenancy.endDate || say('open-ended', 'bezterminowa')}
+                                {tenancy.startDateIsTakeoverEstimate ? say('Proposed takeover: ', 'Proponowana cesja: ') : say('Move-in: ', 'Wprowadzenie: ')}{tenancy.startDate}<br />{say('Lease ends: ', 'Koniec umowy: ')}{tenancy.endDate || say('Not provided', 'Nie podano')}
                               </span>
                             ),
                           },
@@ -723,8 +737,8 @@ export function Relok8OSPage({
                             numeric: true,
                             render: (tenancy: any) => (
                               <span className="font-semibold">
-                                {formatPLN(Math.round((tenancy.rentMinor || 0) / 100), locale)}/mo · {say('Deposit', 'Kaucja')}{' '}
-                                {formatPLN(Math.round((tenancy.depositMinor || 0) / 100), locale)}
+                                {formatPLN((tenancy.rentMinor || 0) / 100, locale)}/mo · {say('Deposit', 'Kaucja')}{' '}
+                                {formatPLN((tenancy.depositMinor || 0) / 100, locale)}
                               </span>
                             ),
                           },
@@ -741,7 +755,7 @@ export function Relok8OSPage({
                   >
                     <Surface padding="md" className="space-y-5">
                       <Surface as="div" tone="subtle" padding="md">
-                        <form onSubmit={handleCreateTicket} className="space-y-3">
+                        <form onSubmit={handleCreateTicket} className="space-y-3"><fieldset disabled={busy} className="contents">
                           <h3 className="text-sm font-bold text-[var(--color-text)]">
                             {say('Report Maintenance Issue', 'Zgłoś usterkę techniczną')}
                           </h3>
@@ -795,10 +809,10 @@ export function Relok8OSPage({
                             />
                           </FormField>
 
-                          <Button type="submit" variant="primary" size="sm">
+                          <Button disabled={busy} type="submit" variant="primary" size="sm">
                             {say('Submit Ticket', 'Wyślij zgłoszenie')}
                           </Button>
-                        </form>
+                        </fieldset></form>
                       </Surface>
 
                       <div className="space-y-3">
@@ -833,11 +847,12 @@ export function Relok8OSPage({
                                   controlSize="sm"
                                   aria-label={`Status for ${ticket.title}`}
                                   value={ticket.status}
-                                  onChange={(e) =>
-                                    updateMaintenanceStatus({ requestId: ticket._id, status: e.target.value as any })
-                                      .then(() => notifyOk(say('Ticket updated.', 'Zgłoszenie zaktualizowane.')))
-                                      .catch(notifyErr)
-                                  }
+                                  disabled={busy}
+                                  onChange={async (e) => {
+                                    if (!begin()) return;
+                                    try { await updateMaintenanceStatus({ requestId: ticket._id, status: e.target.value as any }); notifyOk(say('Ticket updated.', 'Zgłoszenie zaktualizowane.')); }
+                                    catch (err) { notifyErr(err); } finally { finish(); }
+                                  }}
                                   className="sm:w-44 shrink-0 font-semibold"
                                 >
                                   <option value="open">open</option>
@@ -867,7 +882,7 @@ export function Relok8OSPage({
                   >
                     <Surface padding="md" className="space-y-5">
                       <Surface as="div" tone="subtle" padding="md">
-                        <form onSubmit={handleAddDocument} className="space-y-3">
+                        <form onSubmit={handleAddDocument} className="space-y-3"><fieldset disabled={busy} className="contents">
                           <h3 className="text-sm font-bold text-[var(--color-text)]">
                             {say('Add Scoped Document Record', 'Dodaj dokument z zakresem widoczności')}
                           </h3>
@@ -932,10 +947,10 @@ export function Relok8OSPage({
                             </FormField>
                           </div>
 
-                          <Button type="submit" variant="primary" size="sm">
+                          <Button disabled={busy} type="submit" variant="primary" size="sm">
                             {say('Save Document Record', 'Zapisz dokument')}
                           </Button>
-                        </form>
+                        </fieldset></form>
                       </Surface>
 
                       <div className="space-y-2.5">
@@ -984,28 +999,15 @@ export function Relok8OSPage({
                     hidden={activeTab !== 'ledger'}
                   >
                     <Surface padding="md" className="space-y-5">
-                      <StatusMessage
-                        tone="warning"
-                        title={`Relok8 Pay · ${landlordReadiness?.status || 'AWAITING_PAYMENT_PROVIDER'}`}
-                        action={
-                          <Badge tone="neutral" className="tnum">
-                            {launchPricing
-                              ? `${launchPricing.tenantReservationConfirmationPLN} + ${launchPricing.landlordActiveTenancyMonthlyPLN} PLN`
-                              : '49 + 49 PLN'}
-                          </Badge>
-                        }
-                      >
-                        {say(
-                          'Checkout and automated payouts are disabled. Ledger entries are records only; any 49 PLN fee labels are proposed pricing and do not request or authorize payment.',
-                          'Płatności i automatyczne wypłaty są wyłączone. Pozycje w rejestrze są wyłącznie zapisami; oznaczenia opłat 49 PLN to proponowane ceny i nie stanowią żądania ani zgody na płatność.',
-                        )}
+                      <StatusMessage tone="info" title="Relok8 Pay">
+                        {say('Rent and deposit records only. Online payments and payouts are not enabled yet.', 'Rejestr czynszu i kaucji. Płatności i wypłaty online nie są jeszcze dostępne.')}
                       </StatusMessage>
 
                       {isSelectedManager && (
                         <Surface as="div" tone="subtle" padding="md">
-                          <form onSubmit={handleScheduleLedger} className="space-y-3">
+                          <form onSubmit={handleScheduleLedger} className="space-y-3"><fieldset disabled={busy} className="contents">
                             <h3 className="text-sm font-bold text-[var(--color-text)]">
-                              {say('Record Scheduled Obligation (No Charge)', 'Zapisz zaplanowaną pozycję księgową')}
+                              {say('Add a rent or deposit record', 'Zapisz zaplanowaną pozycję księgową')}
                             </h3>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                               <FormField label={say('Obligation type', 'Typ pozycji')} htmlFor="ledger-kind">
@@ -1016,8 +1018,8 @@ export function Relok8OSPage({
                                 >
                                   <option value="rent">{say('Monthly Rent', 'Czynsz miesięczny')}</option>
                                   <option value="deposit">{say('Security Deposit', 'Kaucja')}</option>
-                                  <option value="reservation_fee">{say('Proposed takeover fee (49 PLN)', 'Proponowana opłata cesyjna (49 PLN)')}</option>
-                                  <option value="landlord_subscription">{say('Proposed landlord plan (49 PLN)', 'Proponowany plan właściciela (49 PLN)')}</option>
+
+
                                 </Select>
                               </FormField>
 
@@ -1025,7 +1027,8 @@ export function Relok8OSPage({
                                 <Input
                                   id="ledger-amount"
                                   type="number"
-                                  min="1"
+                                  min="0.01"
+                                  step="0.01"
                                   max="100000"
                                   required
                                   value={ledgerAmount}
@@ -1054,10 +1057,10 @@ export function Relok8OSPage({
                               />
                             </FormField>
 
-                            <Button type="submit" variant="primary" size="sm">
+                            <Button disabled={busy} type="submit" variant="primary" size="sm">
                               {say('Record Ledger Entry', 'Zapisz w księdze')}
                             </Button>
-                          </form>
+                          </fieldset></form>
                         </Surface>
                       )}
 
@@ -1090,7 +1093,7 @@ export function Relok8OSPage({
                             header: say('Status', 'Status'),
                             render: (entry: any) => (
                               <Badge tone="neutral" dot>
-                                {entry.status}
+                                {({ scheduled: say('Scheduled', 'Zaplanowano'), awaiting_provider: say('Not collected', 'Nie pobrano'), recorded: say('Recorded', 'Zapisano'), settled: say('Settled', 'Rozliczono'), void: say('Voided', 'Anulowano') } as Record<string, string>)[entry.status] || entry.status}
                               </Badge>
                             ),
                           },
@@ -1101,7 +1104,7 @@ export function Relok8OSPage({
                             numeric: true,
                             render: (entry: any) => (
                               <span className="font-bold">
-                                {formatPLN(Math.round((entry.amountMinor || 0) / 100), locale)}
+                                {formatPLN((entry.amountMinor || 0) / 100, locale)}
                               </span>
                             ),
                           },

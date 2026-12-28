@@ -1,3 +1,5 @@
+import { activeWorkspaceRelationships } from './propertiesV2';
+import { normalizeVerifiedEmail } from './lib/clerkIdentity';
 import { conversationPath } from './lib/conversations';
 import { tenantHome, homeTenantId } from './lib/tenantHome';
 import { validLeaseDates, leaseHasEnded } from '../src/utils/leaseTiming';
@@ -106,7 +108,18 @@ export const workspaceAccess = query({
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
     const connected = await ctx.db.query('leases').withIndex('by_landlord_user', q => q.eq('landlordUserId', identity.subject)).first();
-    return { landlord: !!connected };
+    const relationships = await activeWorkspaceRelationships(ctx, identity.subject);
+    const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).first();
+    const verifiedEmail = normalizeVerifiedEmail(identity.email, identity.emailVerified);
+    const testAccount = profile?.accountStatus !== 'deleted' && (verifiedEmail
+      ? verifiedEmail === 'judymissi@gmail.com'
+      : identity.emailVerified !== false && (!identity.email || identity.email.toLowerCase() === profile?.email) && profile?.dualWorkspaceTestAccount === true);
+    const landlord = !!connected || relationships.some(r => ['landlord', 'manager', 'representative'].includes(r.relationshipType));
+    const ownedHome = await ctx.db.query('leases').withIndex('by_owner', q => q.eq('ownerId', identity.subject)).first();
+    const tenant = !!ownedHome || relationships.some(r => r.relationshipType === 'tenant');
+    // Entry-point discovery only. Every property query/mutation still checks its own relationship.
+    return { landlord: landlord || testAccount, tenant: tenant || testAccount, canSwitch: testAccount || (landlord && tenant), testAccount };
+
   },
 });
 
@@ -143,8 +156,8 @@ export const activity = query({
     ));
 
     const leaseDetails = await Promise.all(relevantLeases.map(async (l) => {
-      const owner = l.ownerId === u.subject;
-      const landlord = isLandlord(l, u);
+      const owner = args.workspace !== 'landlord' && args.workspace !== 'properties' && l.ownerId === u.subject;
+      const landlord = args.workspace !== 'tenant' && isLandlord(l, u);
       const [appsForLease, invitesForLease] = await Promise.all([
         args.workspace === 'properties' ? Promise.resolve([]) : placeRecords(ctx, 'application', l._id),
         owner && args.workspace !== 'messages' ? placeRecords(ctx, 'invitation', l._id) : Promise.resolve([]),

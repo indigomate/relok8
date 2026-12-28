@@ -180,6 +180,10 @@ export function parseRoute(
     return { type: 'developers', locale, path: pathname, searchParams };
   }
 
+  if (first === 'landlord' && (second === 'sign-in' || second === 'sign-up')) {
+    return { type: second, locale, path: pathname, searchParams };
+  }
+
   // Authentication deep links (/sign-up, /sign-in, /login, /register)
   if (first === 'sign-up' || first === 'signup' || first === 'register') {
     return { type: 'sign-up', locale, path: pathname, searchParams };

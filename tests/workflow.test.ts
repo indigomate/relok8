@@ -287,7 +287,7 @@ describe("new housing journeys", () => {
     const result = await landlord.mutation(internal.domain.acceptInvitationInternal, {
       token, subject: "landlord", email: "landlord@example.test",
     });
-    expect(result.destination).toBe("/messages?place=" + encodeURIComponent(id) + "&request=" + encodeURIComponent(request));
+    expect(result.destination).toBe("/messages?place=" + encodeURIComponent(id) + "&request=" + encodeURIComponent(request) + "&workspace=landlord");
     const notices = await landlord.query(api.domain.read, { operation: "notifications", input: {} });
     expect(notices).toMatchObject([{ conversation: result.destination }]);
     expect(await landlord.query(api.domain.read, { operation: "threads", input: {} })).toEqual([]);
@@ -546,6 +546,6 @@ describe('One tenant home and conversation-only requests', () => {
     expect((await owner.query(api.workflow.activity,args))[0].landlordPhone).toBeUndefined();
     const alerts = await t.run(ctx => ctx.db.query('domainRecords').filter(q=>q.eq(q.field('kind'),'notification')).collect());
     expect(alerts.some(n => n.ownerId==='owner' && n.data.conversation==='/messages?thread='+encodeURIComponent(id+':a'))).toBe(true);
-    expect(alerts.some(n => n.ownerId==='landlord' && n.data.conversation==='/messages?place='+encodeURIComponent(id)+'&request='+encodeURIComponent(requestId))).toBe(true);
+    expect(alerts.some(n => n.ownerId==='landlord' && n.data.conversation==='/messages?place='+encodeURIComponent(id)+'&request='+encodeURIComponent(requestId)+'&workspace=landlord')).toBe(true);
   });
 });

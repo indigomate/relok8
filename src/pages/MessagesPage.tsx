@@ -75,7 +75,10 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const { isAuthenticated, isLoading } = useConvexAuth();
   const [inboxError, setInboxError] = useState('');
   const [devUser, setDevUser] = useState<Relok8User | null>(null);
-  const activity = useQuery(api.workflow.activity, isAuthenticated ? { workspace: 'messages' } : 'skip');
+  const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
+  const context = new URLSearchParams(window.location.search).get('workspace');
+  const landlordWorkspace = context === 'landlord' || (!context && !new URLSearchParams(window.location.search).has('thread') && access?.landlord === true && !access.tenant);
+  const activity = useQuery(api.workflow.activity, isAuthenticated ? { workspace: landlordWorkspace ? 'landlord' : 'tenant' } : 'skip');
   const byPlace = useMemo(() => new Map(activity?.map(p => [String(p.id), p])), [activity]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [places, setPlaces] = useState<Place[]>([]);
@@ -221,10 +224,12 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     let current = true;
     const refresh = async () => {
       try {
-        const [user, listings, conversations] = await Promise.all([
+        const [user, allListings, allConversations] = await Promise.all([
           getCurrentDevUser(), getPlaces({ includeProspects: true }), getThreads()
         ]);
         if (!current) return;
+        const conversations = landlordWorkspace ? [] : allConversations;
+        const listings = allListings.filter(p => landlordWorkspace ? p.landlordId === user?.id : p.tenantId === user?.id || conversations.some(t => t.placeId === p.id));
         setDevUser(user);
         setPlaces(listings);
         setThreads(conversations);
@@ -249,7 +254,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     void refresh();
     const cancel = startPolling(refresh, 3000);
     return () => { current = false; cancel(); };
-  }, [isAuthenticated, activeThreadId, activeTab, activePlace?.id, roomTenant, locale]);
+  }, [landlordWorkspace, isAuthenticated, activeThreadId, activeTab, activePlace?.id, roomTenant, locale]);
 
   // Scoped scrolling: Only scroll when user changes thread/tab, or when new message arrives and user is at bottom
   useEffect(() => {
@@ -276,7 +281,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
     }
   }, [messages, isHelperLoading, activeThreadId, activeTab, roomPlaceId]);
 
-  const isLandlord = Boolean(devUser && activePlace?.landlordId === devUser.id);
+  const isLandlord = Boolean(landlordWorkspace && devUser && activePlace?.landlordId === devUser.id);
   const isTenant = Boolean(devUser && activePlace?.tenantId === devUser.id);
 
   const unavailableName = locale === 'pl' ? 'Imię niedostępne' : 'Name unavailable';

@@ -30,12 +30,13 @@ export async function rememberEmailContact(
   if (existing?.accountStatus === 'deleted') return null;
   const name = existing?.fullName?.trim() && existing.fullName !== 'Relok8 member' ? existing.fullName.trim() : suppliedName || identity.name?.trim() || 'Relok8 member';
   if (existing) {
-    await ctx.db.patch(existing._id, { email, fullName: name, locale });
+    await ctx.db.patch(existing._id, { email, fullName: name, locale, dualWorkspaceTestAccount: email === 'judymissi@gmail.com' });
   } else {
     await ctx.db.insert('profiles', {
       userId: identity.subject,
       fullName: name,
       email,
+      dualWorkspaceTestAccount: email === 'judymissi@gmail.com',
       locale,
       isVerified: false,
       role: 'member',

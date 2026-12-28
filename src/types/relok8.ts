@@ -95,6 +95,8 @@ type NotificationType =
   | 'payment';
 
 export interface Notification {
+  actionUrl?: string;
+  workspaceRole?: 'tenant' | 'landlord';
   id: string;
   userId: string;
   type: NotificationType;
