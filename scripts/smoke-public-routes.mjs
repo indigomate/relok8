@@ -22,7 +22,7 @@ const routes = [
   { id: 'how-it-works-desktop', path: '/how-it-works', viewport: { width: 1440, height: 1000 } },
   { id: 'list-place-mobile', path: '/list', expected: 'Create an account to start your listing', viewport: { width: 390, height: 844 } },
   { id: 'messages-signed-out-mobile', path: '/messages', expected: 'Sign in to Messages', viewport: { width: 390, height: 844 } },
-  { id: 'property-inbox-mobile', path: '/landlord', expected: 'Sign in as a landlord', viewport: { width: 390, height: 844 } },
+  { id: 'property-inbox-mobile', path: '/landlord', expected: 'Start with your properties', viewport: { width: 390, height: 844 } },
   { id: 'landlord-signin-mobile', path: '/landlord/sign-in', expected: 'Landlord sign in', viewport: { width: 390, height: 844 } },
   { id: 'landlord-signup-polish', path: '/pl/landlord/sign-up', expected: 'Logowanie właściciela', viewport: { width: 390, height: 844 } },
   { id: 'landlord-os-mobile', path: '/os?role=landlord', expected: 'Sign in to access Relok8 OS', viewport: { width: 390, height: 844 } },
