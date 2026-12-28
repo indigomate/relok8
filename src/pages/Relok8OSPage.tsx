@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useUser } from '@clerk/react';
 import { useConvexAuth, useMutation } from 'convex/react';
 import {
   Building2,
   FileText,
   Wrench,
   Banknote,
-  ShieldCheck,
   Plus,
-  CheckCircle2,
-  Clock,
   Lock,
   ArrowUpRight,
   Bell,
@@ -16,7 +14,12 @@ import {
 import { api } from '../../convex/_generated/api';
 import { isMissingConvexFunctionError, useOptionalConvexQuery } from '../lib/convex/useOptionalQuery';
 import { SupportedLocale, formatPLN } from '../utils/formatters';
+import { leaseHasEnded } from '../utils/leaseTiming';
 import { navigateTo } from '../utils/router';
+import { convexHttpApiOrigin } from '../utils/domains';
+import { NativeTenancyInvite } from '../components/NativeTenancyInvite';
+import { PropertyVerification } from '../components/PropertyVerification';
+import { TenancyMobileList } from '../components/TenancyMobileList';
 import {
   Badge,
   Button,
@@ -48,6 +51,7 @@ export function Relok8OSPage({
   const lang: 'en' | 'pl' = pl ? 'pl' : 'en';
   const say = (en: string, po: string) => (pl ? po : en);
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const { user } = useUser();
 
   const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   const role = params.get('role');
@@ -88,7 +92,8 @@ export function Relok8OSPage({
   const [docKind, setDocKind] = useState<'lease_agreement' | 'cesja_addendum' | 'handover_protocol' | 'inventory' | 'receipt' | 'other'>('handover_protocol');
   const [docVisibility, setDocVisibility] = useState<'landlord_only' | 'tenant_only' | 'tenancy_parties'>('tenancy_parties');
   const [docNotes, setDocNotes] = useState('');
-  const [docUrl, setDocUrl] = useState('');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [confirmDocumentId, setConfirmDocumentId] = useState<string | null>(null);
 
   // Ledger schedule form
   const [ledgerKind, setLedgerKind] = useState<'rent' | 'deposit' | 'reservation_fee' | 'landlord_subscription'>('rent');
@@ -112,6 +117,10 @@ export function Relok8OSPage({
   const createMaintenanceRequest = useMutation(propertiesV2.createMaintenanceRequest);
   const updateMaintenanceStatus = useMutation(propertiesV2.updateMaintenanceStatus);
   const addPropertyDocument = useMutation(propertiesV2.addPropertyDocument);
+  const generatePrivateDocumentUploadUrl = useMutation(propertiesV2.generatePrivateDocumentUploadUrl);
+  const claimPrivateDocumentUpload = useMutation(propertiesV2.claimPrivateDocumentUpload);
+  const issuePrivateDocumentDownload = useMutation(propertiesV2.issuePrivateDocumentDownload);
+  const removePropertyDocument = useMutation(propertiesV2.removePropertyDocument);
   const recordRentScheduleEntry = useMutation(propertiesV2.recordRentScheduleEntry);
 
   const items = useMemo(() => (Array.isArray(overview) ? overview : []), [overview]);
@@ -155,7 +164,7 @@ export function Relok8OSPage({
 
   useEffect(() => {
     setTicketTitle(''); setTicketDesc(''); setTicketCategory('general'); setTicketPriority('medium');
-    setDocTitle(''); setDocNotes(''); setDocUrl(''); setDocVisibility('tenancy_parties');
+    setDocTitle(''); setDocNotes(''); setDocFile(null); setDocVisibility('tenancy_parties'); setConfirmDocumentId(null);
     setLedgerAmount(''); setLedgerDesc(''); setLedgerDueDate(''); setFeedback(null); ledgerRequest.current = null;
   }, [selectedItem?.property._id]);
 
@@ -237,6 +246,15 @@ export function Relok8OSPage({
     setFeedback(null);
     try {
       const currentTenancy = selectedItem.tenancies?.find((t: any) => t.status === 'current');
+      let storageId: string | undefined;
+      if (docFile) {
+        if (!['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(docFile.type) || docFile.size > 10_000_000) throw new Error(say('Use a PDF or image under 10 MB.', 'Użyj pliku PDF lub obrazu poniżej 10 MB.'));
+        const uploadUrl = await generatePrivateDocumentUploadUrl({ propertyId: selectedItem.property._id, workspaceRole });
+        const response = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': docFile.type }, body: docFile });
+        if (!response.ok) throw new Error(say('File upload failed. Try again.', 'Przesyłanie pliku nie powiodło się. Spróbuj ponownie.'));
+        storageId = (await response.json()).storageId;
+        await claimPrivateDocumentUpload({ propertyId: selectedItem.property._id, workspaceRole, storageId: storageId as any });
+      }
       await addPropertyDocument({
         propertyId: selectedItem.property._id,
         workspaceRole,
@@ -245,11 +263,11 @@ export function Relok8OSPage({
         title: docTitle,
         visibility: docVisibility,
         ...(docNotes.trim() ? { notes: docNotes } : {}),
-        ...(docUrl.trim() ? { storageUrl: docUrl.trim() } : {}),
+        ...(storageId ? { storageId: storageId as any, fileName: docFile?.name } : {}),
       });
       setDocTitle('');
       setDocNotes('');
-      setDocUrl('');
+      setDocFile(null);
       notifyOk(say('Privacy-scoped document added.', 'Dokument z zakresem prywatności dodany.'));
     } catch (err) {
       notifyErr(err);
@@ -298,7 +316,7 @@ export function Relok8OSPage({
           label: say('Documents', 'Dokumenty'),
           badge: selectedItem.documents?.length ?? 0,
         },
-        { id: 'ledger' as const, icon: <Banknote className="h-4 w-4" />, label: say('Relok8 Pay Ledger', 'Księga Relok8 Pay') },
+        { id: 'ledger' as const, icon: <Banknote className="h-4 w-4" />, label: say('Rent records', 'Rejestr opłat') },
       ] as const)
     : [];
 
@@ -314,8 +332,8 @@ export function Relok8OSPage({
       title={workspaceRole === 'landlord' ? say('Manage your properties', 'Zarządzaj lokalami') : say('Manage your home', 'Zarządzaj mieszkaniem')}
       description={say(
         workspaceRole === 'landlord'
-          ? 'Keep every home, tenant, request and document in one calm operational view.'
-          : 'Keep your tenancy, requests and documents together in one private workspace.',
+          ? 'Properties, tenancies and requests.'
+          : 'Your tenancy, documents and requests.',
         workspaceRole === 'landlord'
           ? 'Zarządzaj lokalami, najemcami, zgłoszeniami i dokumentami w jednym miejscu.'
           : 'Zarządzaj najmem, zgłoszeniami i dokumentami w jednej prywatnej przestrzeni.',
@@ -507,49 +525,12 @@ export function Relok8OSPage({
         </Surface>
       ) : (
         <>
-          {/* Role Filter & KPI Strip */}
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-text-muted)]">
-                  {workspaceRole === 'landlord' ? say('Portfolio overview', 'Przegląd portfela') : say('Home overview', 'Przegląd mieszkania')}
-                </p>
-                <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-                  {workspaceRole === 'landlord' ? say('Only your managed properties are shown.', 'Widzisz tylko zarządzane lokale.') : say('Only your connected home is shown.', 'Widzisz tylko połączone mieszkanie.')}
-                </p>
-              </div>
-              <span className="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-[var(--color-text-muted)]">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                {say('Live workspace', 'Aktywna przestrzeń')}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 lg:max-w-2xl">
-              <Surface as="div" padding="sm">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  {workspaceRole === 'landlord' ? say('Properties', 'Lokale') : say('Home', 'Mieszkanie')}
-                </div>
-                <div className="mt-1 text-lg font-bold text-[var(--color-text)] tnum">{stats.properties}</div>
-              </Surface>
-              <Surface as="div" padding="sm">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  {workspaceRole === 'landlord' ? say('Tenants', 'Najemcy') : say('Tenancy', 'Najem')}
-                </div>
-                <div className="mt-1 text-lg font-bold text-[var(--color-text)] tnum">{stats.tenancies}</div>
-              </Surface>
-              <Surface as="div" padding="sm">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  {say('Open Tickets', 'Zgłoszenia')}
-                </div>
-                <div className="mt-1 text-lg font-bold text-[var(--color-text)] tnum">{stats.openMaintenance}</div>
-              </Surface>
-              <Surface as="div" padding="sm">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                  {say('Scheduled Ledger', 'Księga płatności')}
-                </div>
-                <div className="mt-1 text-lg font-bold text-[var(--color-text)] tnum">
-                  {formatPLN(stats.scheduledTotalMinor / 100, locale)}
-                </div>
-              </Surface>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
+            <p className="text-sm font-medium text-[var(--color-text-muted)]">{workspaceRole === 'landlord' ? say('Your properties', 'Twoje lokale') : say('Your home', 'Twój dom')}</p>
+            <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[var(--color-text-muted)]" aria-label={say('Workspace summary', 'Podsumowanie przestrzeni')}>
+              {workspaceRole === 'landlord' && <span><strong className="text-[var(--color-text)] tnum">{stats.properties}</strong> {say('properties', 'lokale')}</span>}
+              <span><strong className="text-[var(--color-text)] tnum">{stats.tenancies}</strong> {workspaceRole === 'landlord' ? say('tenancies', 'umowy najmu') : say('tenancy', 'umowa najmu')}</span>
+              <span><strong className="text-[var(--color-text)] tnum">{stats.openMaintenance}</strong> {say('open repairs', 'otwarte zgłoszenia')}</span>
             </div>
           </div>
 
@@ -576,11 +557,11 @@ export function Relok8OSPage({
               />
             </Surface>
           ) : (
-            <div className={workspaceRole === 'landlord' ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : 'space-y-5'}>
+            <div className={workspaceRole === 'landlord' ? 'grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-5 items-start' : 'space-y-5'}>
               {/* Left Sidebar: Portfolio */}
-              {workspaceRole === 'landlord' && <aside className="lg:col-span-4 space-y-2.5" aria-label={say('Property portfolio', 'Portfel nieruchomości')}>
+              {workspaceRole === 'landlord' && <aside className="space-y-2.5" aria-label={say('Property portfolio', 'Portfel nieruchomości')}>
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] px-1">
-                  {say('Authorized Properties & Units', 'Autoryzowane nieruchomości i lokale')}
+                  {say('Properties', 'Lokale')}
                 </h2>
                 {items.map((item) => {
                   const prop = item.property;
@@ -591,38 +572,16 @@ export function Relok8OSPage({
                       type="button"
                       aria-pressed={active}
                       disabled={busy} onClick={() => setSelectedPropertyId(String(prop._id))}
-                      className={`w-full text-left rounded-[var(--radius-card)] border p-4 transition-colors space-y-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+                      className={`w-full text-left rounded-lg border px-3 py-3 transition-colors space-y-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
                         active
-                          ? 'border-[var(--color-primary)] bg-[var(--color-surface)] ring-2 ring-[var(--color-secondary)]'
+                          ? 'border-[var(--color-primary)] bg-[var(--color-secondary)]'
                           : 'border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[var(--color-border-strong)]'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="font-bold text-sm text-[var(--color-text)] truncate">
-                            {prop.title || prop.addressLine1}
-                          </p>
-                          <p className="text-xs text-[var(--color-text-muted)] truncate">
-                            {prop.addressLine1} · {prop.city}
-                          </p>
-                        </div>
-                        <Badge tone={active ? 'primary' : 'neutral'} className="capitalize shrink-0">
-                          {item.relationship.relationshipType}
-                        </Badge>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                        <span className="font-mono text-[var(--color-text)]">{prop.publicRef.slice(0, 14)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="capitalize">{prop.kind.replace('_', ' ')}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          {prop.verificationStatus === 'verified' ? (
-                            <CheckCircle2 size={13} className="text-[var(--color-success)]" aria-hidden="true" />
-                          ) : (
-                            <Clock size={13} className="text-[var(--color-warning)]" aria-hidden="true" />
-                          )}
-                          <span>{prop.verificationStatus}</span>
-                        </span>
+                      <p className="font-bold text-sm text-[var(--color-text)] truncate">{prop.title || prop.addressLine1}</p>
+                      <p className="text-xs text-[var(--color-text-muted)] truncate">{prop.addressLine1} · {prop.city}</p>
+                      <div className="text-xs text-[var(--color-text-muted)]">
+                        {prop.verificationStatus === 'verified' ? say('Ownership reviewed', 'Własność sprawdzona') : prop.verificationStatus === 'pending' ? say('Review pending', 'Oczekuje na sprawdzenie') : say('Ownership unverified', 'Własność niezweryfikowana')}
                       </div>
                     </button>
                   );
@@ -631,18 +590,11 @@ export function Relok8OSPage({
 
               {/* Right Detail Workspace */}
               {selectedItem && (
-                <div className={workspaceRole === 'landlord' ? 'lg:col-span-8 space-y-5 min-w-0' : 'space-y-5 min-w-0'}>
+                <div className={workspaceRole === 'landlord' ? 'space-y-4 min-w-0' : 'space-y-5 min-w-0'}>
                   <Surface padding="md" className="space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                       <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono rounded-[var(--radius-sm)] bg-[var(--color-bg-subtle)] px-2 py-0.5 text-[var(--color-text)] border border-[var(--color-border)]">
-                            {selectedItem.property.publicRef}
-                          </span>
-                          <Badge tone="success" icon={<ShieldCheck className="h-3.5 w-3.5" />}>
-                            {selectedItem.relationship.relationshipType}
-                          </Badge>
-                        </div>
+                        <p className="text-xs font-medium text-[var(--color-text-muted)]">{selectedItem.property.verificationStatus === 'verified' ? say('Ownership reviewed', 'Własność sprawdzona') : selectedItem.property.verificationStatus === 'pending' ? say('Review pending', 'Oczekuje na sprawdzenie') : say('Ownership unverified', 'Własność niezweryfikowana')}</p>
                         <h2 className="text-xl font-bold text-[var(--color-text)] break-words">
                           {selectedItem.property.title || selectedItem.property.addressLine1}
                         </h2>
@@ -682,20 +634,19 @@ export function Relok8OSPage({
                     className="space-y-4"
                   >
                     <Surface padding="md" className="space-y-3">
+                      {workspaceRole === 'landlord' && selectedItem.relationship.permissions.includes('manage_relationships') && !selectedItem.property.legacyLeaseId && !selectedItem.tenancies?.some((t: any) => t.status === 'current' && !leaseHasEnded(t.endDate)) && <NativeTenancyInvite propertyId={selectedItem.property._id} locale={locale} />}
+                      {workspaceRole === 'landlord' && selectedItem.relationship.permissions.includes('manage_relationships') && <PropertyVerification propertyId={selectedItem.property._id} status={selectedItem.property.verificationStatus} documents={selectedItem.documents || []} locale={locale} />}
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-base font-bold text-[var(--color-text)]">
                           {workspaceRole === 'landlord'
                             ? say('Tenancy history', 'Historia najmu')
                             : say('Your tenancy', 'Twój najem')}
                         </h3>
-                        <Badge tone="neutral">
-                            {isSelectedManager
-                              ? say('Portfolio view', 'Widok portfela')
-                              : say('Private to your home', 'Prywatne dane mieszkania')}
-                        </Badge>
+
                       </div>
 
-                      <Table
+                      <TenancyMobileList tenancies={selectedItem.tenancies ?? []} role={workspaceRole} locale={locale} />
+                      <div className={(selectedItem.tenancies?.length ?? 0) > 0 ? 'hidden sm:block' : ''}><Table
                         caption={say('Tenancy history', 'Historia najmu')}
                         rowKey={(t: any) => String(t._id)}
                         rows={selectedItem.tenancies ?? []}
@@ -743,7 +694,7 @@ export function Relok8OSPage({
                             ),
                           },
                         ]}
-                      />
+                      /></div>
                     </Surface>
 
                   </TabPanel>
@@ -754,7 +705,9 @@ export function Relok8OSPage({
                     hidden={activeTab !== 'maintenance'}
                   >
                     <Surface padding="md" className="space-y-5">
-                      <Surface as="div" tone="subtle" padding="md">
+                      <details className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-subtle)] px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
+                          <summary className="cursor-pointer list-none text-sm font-semibold text-[var(--color-primary-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]">{say('New maintenance request', 'Nowe zgłoszenie')}</summary>
+                          <div className="pt-4">
                         <form onSubmit={handleCreateTicket} className="space-y-3"><fieldset disabled={busy} className="contents">
                           <h3 className="text-sm font-bold text-[var(--color-text)]">
                             {say('Report Maintenance Issue', 'Zgłoś usterkę techniczną')}
@@ -813,7 +766,7 @@ export function Relok8OSPage({
                             {say('Submit Ticket', 'Wyślij zgłoszenie')}
                           </Button>
                         </fieldset></form>
-                      </Surface>
+                      </div></details>
 
                       <div className="space-y-3">
                         {selectedItem.maintenance?.length ? (
@@ -881,7 +834,9 @@ export function Relok8OSPage({
                     hidden={activeTab !== 'documents'}
                   >
                     <Surface padding="md" className="space-y-5">
-                      <Surface as="div" tone="subtle" padding="md">
+                      <details className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-subtle)] px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
+                          <summary className="cursor-pointer list-none text-sm font-semibold text-[var(--color-primary-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]">{say('Add a document', 'Dodaj dokument')}</summary>
+                          <div className="pt-4">
                         <form onSubmit={handleAddDocument} className="space-y-3"><fieldset disabled={busy} className="contents">
                           <h3 className="text-sm font-bold text-[var(--color-text)]">
                             {say('Add Scoped Document Record', 'Dodaj dokument z zakresem widoczności')}
@@ -927,14 +882,8 @@ export function Relok8OSPage({
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <FormField label={say('External document link (optional)', 'Link do dokumentu (opcjonalnie)')} htmlFor="doc-url">
-                              <Input
-                                id="doc-url"
-                                type="url"
-                                value={docUrl}
-                                onChange={(e) => setDocUrl(e.target.value)}
-                                placeholder="https://…"
-                              />
+                            <FormField label={say('Private file · PDF or image, up to 10 MB', 'Prywatny plik · PDF lub obraz do 10 MB')} htmlFor="doc-file">
+                              <Input id="doc-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setDocFile(e.target.files?.[0] || null)} />
                             </FormField>
                             <FormField label={say('Verification notes or reference', 'Uwagi lub numer referencyjny')} htmlFor="doc-notes">
                               <Input
@@ -951,7 +900,7 @@ export function Relok8OSPage({
                             {say('Save Document Record', 'Zapisz dokument')}
                           </Button>
                         </fieldset></form>
-                      </Surface>
+                      </div></details>
 
                       <div className="space-y-2.5">
                         {selectedItem.documents?.length ? (
@@ -970,6 +919,16 @@ export function Relok8OSPage({
                                 <p className="font-semibold text-sm text-[var(--color-text)]">{doc.title}</p>
                                 {doc.notes && <p className="text-xs text-[var(--color-text-muted)]">{doc.notes}</p>}
                               </div>
+                              {doc.storageId && <Button variant="secondary" size="sm" disabled={busy} onClick={async () => {
+                                if (!begin()) return;
+                                try {
+                                  const token = await issuePrivateDocumentDownload({ documentId: doc._id, workspaceRole });
+                                  const link = document.createElement('a');
+                                  link.href = `${convexHttpApiOrigin()}/private-document?token=${encodeURIComponent(token)}`;
+                                  link.rel = 'noreferrer';
+                                  document.body.appendChild(link); link.click(); link.remove();
+                                } catch (err) { notifyErr(err); } finally { finish(); }
+                              }}>{say('Download file', 'Pobierz plik')}</Button>}
                               {doc.storageUrl && (
                                 <a
                                   href={doc.storageUrl}
@@ -977,9 +936,16 @@ export function Relok8OSPage({
                                   rel="noopener noreferrer"
                                   className="inline-flex min-h-10 items-center text-xs font-semibold text-[var(--color-primary-text)] hover:underline shrink-0"
                                 >
-                                  {say('Open link', 'Otwórz link')}
+                                  {say('External link · may be public', 'Link zewnętrzny · może być publiczny')}
                                 </a>
                               )}
+                              {doc.uploadedByUserId === user?.id && <div className="flex flex-wrap items-center gap-2">
+                                {confirmDocumentId === String(doc._id) ? <>
+                                  <span className="text-xs text-[var(--color-text-muted)]">{say('Remove this document?', 'Usunąć ten dokument?')}</span>
+                                  <Button variant="secondary" size="sm" disabled={busy} onClick={() => setConfirmDocumentId(null)}>{say('Cancel', 'Anuluj')}</Button>
+                                  <Button variant="danger" size="sm" disabled={busy} onClick={async () => { if (!begin()) return; try { await removePropertyDocument({ documentId: doc._id, workspaceRole }); setConfirmDocumentId(null); notifyOk(say('Document removed.', 'Dokument usunięty.')); } catch (err) { notifyErr(err); } finally { finish(); } }}>{say('Remove', 'Usuń')}</Button>
+                                </> : <Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirmDocumentId(String(doc._id))}>{say('Remove', 'Usuń')}</Button>}
+                              </div>}
                             </Surface>
                           ))
                         ) : (
@@ -1004,7 +970,9 @@ export function Relok8OSPage({
                       </StatusMessage>
 
                       {isSelectedManager && (
-                        <Surface as="div" tone="subtle" padding="md">
+                        <details className="group rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-subtle)] px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
+                          <summary className="cursor-pointer list-none text-sm font-semibold text-[var(--color-primary-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]">{say('Add a rent record', 'Dodaj pozycję opłat')}</summary>
+                          <div className="pt-4">
                           <form onSubmit={handleScheduleLedger} className="space-y-3"><fieldset disabled={busy} className="contents">
                             <h3 className="text-sm font-bold text-[var(--color-text)]">
                               {say('Add a rent or deposit record', 'Zapisz zaplanowaną pozycję księgową')}
@@ -1061,7 +1029,7 @@ export function Relok8OSPage({
                               {say('Record Ledger Entry', 'Zapisz w księdze')}
                             </Button>
                           </fieldset></form>
-                        </Surface>
+                        </div></details>
                       )}
 
                       <Table

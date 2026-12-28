@@ -1,5 +1,6 @@
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
 import { HomeDetails } from '../components/HomeDetails';
+import { NativeTenantHome } from '../components/NativeTenantHome';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import { ArrowUpRight, Building2 } from 'lucide-react';
@@ -39,7 +40,7 @@ export function PlacePage({
           )}
         </header>
         <PlaceErrorBoundary pl={pl}>
-          <HomeDetails locale={locale} onRequireLogin={onRequireLogin} onDeleteListing={onDeleteListing} />
+          <NativeTenantHome locale={locale} fallback={<HomeDetails locale={locale} onRequireLogin={onRequireLogin} onDeleteListing={onDeleteListing} />} />
         </PlaceErrorBoundary>
       </div>
     </main>

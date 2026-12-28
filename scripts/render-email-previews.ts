@@ -12,6 +12,7 @@ const titles: Record<EmailTemplateKind, string> = {
   listing_nudge: 'Invitation to list',
   landlord_email_reminder: 'Missing landlord email reminder',
   landlord_invitation: 'Landlord invitation',
+  tenant_invitation: 'Tenant invitation',
   takeover_request: 'New takeover request',
   takeover_approved: 'Takeover approved',
   takeover_declined: 'Takeover declined',

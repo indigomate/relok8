@@ -25,6 +25,7 @@ const emailTemplate = v.union(
   v.literal('listing_nudge'),
   v.literal('landlord_email_reminder'),
   v.literal('landlord_invitation'),
+  v.literal('tenant_invitation'),
   v.literal('takeover_request'),
   v.literal('takeover_approved'),
   v.literal('takeover_declined'),
@@ -45,6 +46,7 @@ const categoryByTemplate: Record<EmailTemplateKind, RenderedEmail['category']> =
   listing_nudge: 'marketing',
   landlord_email_reminder: 'transactional',
   landlord_invitation: 'transactional',
+  tenant_invitation: 'transactional',
   takeover_request: 'transactional',
   takeover_approved: 'transactional',
   takeover_declined: 'transactional',
@@ -190,6 +192,15 @@ export const markSending = internalMutation({
           errorCode: 'invitation_unavailable',
           updatedAt: Date.now(),
         });
+        return null;
+      }
+    }
+    if (delivery.template === 'tenant_invitation') {
+      const id = delivery.relatedId ? ctx.db.normalizeId('nativeTenancyInvitations', delivery.relatedId) : null;
+      const invitation = id ? await ctx.db.get(id) : null;
+      const property = invitation ? await ctx.db.get(invitation.propertyId) : null;
+      if (!invitation || invitation.status !== 'pending' || invitation.expiresAt <= Date.now() || invitation.tenantEmail !== delivery.recipient || property?.status !== 'active') {
+        await ctx.db.patch(delivery._id, { status: 'suppressed', templateData: undefined, errorCode: 'invitation_unavailable', updatedAt: Date.now() });
         return null;
       }
     }

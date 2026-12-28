@@ -7,7 +7,7 @@ import { makeFunctionReference } from 'convex/server';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 const host = 'https://relok8.test';
-const clients = { owner: 'Alex Novak', applicant: 'Sam Baker', landlord: 'Kim Lee', guest: 'Guest' };
+const clients = { owner: 'Alex Novak', applicant: 'Sam Baker', landlord: 'Kim Lee', nativeLandlord: 'Casey Lee', nativeTenant: 'Mara Novak', guest: 'Guest' };
 const fixture = `
 import {createElement,useEffect,useMemo,useState} from 'react';
 import {getFunctionName} from 'convex/server';
@@ -142,7 +142,7 @@ async function actor(id, width) {
         console.log(id, kind, name, args.operation || '');
         await sync();
       }
-      return name === 'uploads:generateUploadUrl' ? host + '/upload' : result;
+      return name === 'uploads:generateUploadUrl' || name === 'propertiesV2:generatePrivateDocumentUploadUrl' ? host + '/upload' : result;
     } catch (e) {
       console.error(id, name, args.operation, e.message.slice(0, 270));
       throw e;
@@ -255,13 +255,16 @@ try {
     // The tenant OS is isolated from marketplace navigation and supports operational writes.
     assert.equal(await owner.getByRole('navigation').filter({ hasText: 'Explore' }).count(), 0);
     await owner.getByRole('tab', { name: /Maintenance/ }).click();
+    await owner.getByText('New maintenance request', { exact: true }).click();
     await owner.locator('#ticket-title').fill('Kitchen tap leak');
     await owner.locator('#ticket-desc').fill('The tap is dripping overnight.');
     await click(owner, 'Submit Ticket');
     await text(owner, 'Maintenance request recorded.');
     await owner.getByRole('tab', { name: /Documents/ }).click();
+    await owner.getByText('Add a document', { exact: true }).click();
     await owner.locator('#doc-title').fill('Private tenant note');
     await owner.locator('#doc-visibility').selectOption('tenant_only');
+    await owner.locator('#doc-file').setInputFiles({ name: 'tenant-note.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 private test') });
     await click(owner, 'Save Document Record');
     await text(owner, 'Privacy-scoped document added.');
     assert.equal((await t.run(ctx => ctx.db.query('domainRecords').collect())).filter(r => r.kind === 'notification' && r.data.body?.includes('Private tenant note')).length, 0);
@@ -277,7 +280,8 @@ try {
     await text(landlord, 'Ticket updated.');
     await landlord.getByRole('tab', { name: /Documents/ }).click();
     assert.equal(await landlord.getByText('Private tenant note', { exact: true }).count(), 0);
-    await landlord.getByRole('tab', { name: /Ledger/ }).click();
+    await landlord.getByRole('tab', { name: /Rent records/ }).click();
+    await landlord.getByText('Add a rent record', { exact: true }).click();
     await landlord.locator('#ledger-amount').fill('800.25');
     await landlord.locator('#ledger-desc').fill('Test rent schedule');
     await click(landlord, 'Record Ledger Entry');
@@ -392,8 +396,33 @@ try {
       'Workspace overflow',
     );
   }
+  const nativeLandlord = await actor('nativeLandlord', 390);
+  const nativeTenant = await actor('nativeTenant', 390);
+  const nativeId = await t.withIdentity({ subject: 'nativeLandlord', issuer: 'https://clerk.example.test', email: 'nativeLandlord@example.test', emailVerified: true }).mutation(makeFunctionReference('propertiesV2:createProperty'), { kind: 'apartment', title: 'Market Street flat', city: 'Lublin', addressLine1: 'Market Street 6/2' });
+  await nativeLandlord.goto(host + '/os?role=landlord&from=place&property=' + nativeId);
+  await click(nativeLandlord, 'Essential only');
+  await nativeLandlord.getByRole('heading', { name: 'Market Street flat' }).waitFor();
+  await click(nativeLandlord, 'Invite tenant');
+  await nativeLandlord.getByLabel('Tenant email').fill('nativetenant@example.test');
+  await nativeLandlord.getByLabel('Move-in date').fill('2031-02-01');
+  await nativeLandlord.getByLabel('Lease ends').fill('2032-02-01');
+  await nativeLandlord.getByLabel('Monthly rent (PLN)').fill('850.25');
+  await nativeLandlord.getByLabel('Deposit (PLN)').fill('900');
+  await click(nativeLandlord, 'Create invitation');
+  await text(nativeLandlord, 'Awaiting acceptance');
+  await nativeTenant.goto(host + '/place');
+  await click(nativeTenant, 'Essential only');
+  await text(nativeTenant, 'Tenancy invitation');
+  await nativeTenant.getByRole('checkbox', { name: /I have reviewed these terms/ }).check();
+  await click(nativeTenant, 'Accept invitation');
+  await text(nativeTenant, 'Current home');
+  await click(nativeTenant, 'Manage my place');
+  await nativeTenant.getByRole('heading', { name: 'Market Street flat' }).waitFor();
+  assert(await nativeTenant.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Native tenant mobile overflow');
+  await nativeTenant.screenshot({ path: '/workspace/native-tenant-workspace-mobile.png', fullPage: true });
+  await nativeLandlord.screenshot({ path: '/workspace/native-landlord-workspace-mobile.png', fullPage: true });
   assert.deepEqual(failures, []);
-  console.log('PASS home, private chat and workspace');
+  console.log('PASS home, private chat, workspace and landlord-led tenancy');
 } catch (err) {
   for (const p of pages)
     console.error(

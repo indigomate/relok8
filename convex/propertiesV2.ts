@@ -1,14 +1,17 @@
 import { activeTenantParty, isWorkspaceManager, visibleDocument } from './lib/workspacePrivacy';
 import { hasCurrentRelationship } from './lib/tenantHome';
-import { mutation, query } from './_generated/server';
+import { internalMutation, mutation, query } from './_generated/server';
 import { v } from 'convex/values';
-import { requireIdentity, validateMoney } from './lib/auth';
+import { requireAdmin, requireIdentity, validateMoney } from './lib/auth';
 import { requirePropertyPermission, requireTenancyAccess, requireTenancyBelongsToProperty } from './lib/propertyAuth';
 import { requireOrganizationRole } from './organizations';
 import { addressFingerprint, minorUnits } from './lib/propertyIdentity';
 import { recordPropertyAudit, V2_LANDLORD_PERMISSIONS } from './lib/propertySync';
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { leaseHasEnded } from '../src/utils/leaseTiming';
+import type { Id } from './_generated/dataModel';
+
+const safeAttachmentName = (name: string) => name.replace(/[\\/"\x00-\x1f\x7f]/g, '').slice(0, 120) || 'document';
 
 export async function activeWorkspaceRelationships(ctx: any, userId: string) {
   const now = Date.now();
@@ -43,7 +46,9 @@ export async function activeWorkspaceRelationships(ctx: any, userId: string) {
         ? ['view_property']
         : membership.role === 'agent'
           ? ['view_property', 'manage_listing', 'view_applications']
-          : ['view_property', 'edit_property', 'manage_listing', 'view_applications', 'decide_applications', 'view_tenancy', 'manage_handover', 'manage_relationships'];
+          : membership.role === 'manager'
+            ? ['view_property', 'edit_property', 'manage_listing', 'view_applications', 'decide_applications', 'view_tenancy', 'manage_handover']
+            : ['view_property', 'edit_property', 'manage_listing', 'view_applications', 'decide_applications', 'view_tenancy', 'manage_handover', 'manage_relationships'];
       organizationRelationships.push({
         propertyId: property._id,
         userId,
@@ -322,6 +327,8 @@ export const createProperty = mutation({
     }
     const now = Date.now();
     const fingerprint = await addressFingerprint('PL', args.city, args.addressLine1);
+    const duplicates = await ctx.db.query('properties').withIndex('by_address_fingerprint', q => q.eq('addressFingerprint', fingerprint)).collect();
+    if (duplicates.some(item => item.status !== 'archived' && item.kind === args.kind)) throw new Error('This address already has a property record. Ask the current tenant for an invitation or contact support.');
     const propertyId = await ctx.db.insert('properties', {
       ...(args.organizationId ? { organizationId: args.organizationId } : {}),
       publicRef: `R8-${crypto.randomUUID()}`,
@@ -338,7 +345,7 @@ export const createProperty = mutation({
       ...(typeof args.floor === 'number' ? { floor: args.floor } : {}),
       addressFingerprint: fingerprint,
       status: 'active',
-      verificationStatus: 'pending',
+      verificationStatus: 'unverified',
       createdBy: identity.subject,
       createdAt: now,
       updatedAt: now,
@@ -363,6 +370,64 @@ export const createProperty = mutation({
       metadata: { kind: args.kind, city: args.city.trim() },
     });
     return propertyId;
+  },
+});
+
+export const verificationRequest = query({
+  args: { propertyId: v.id('properties') },
+  handler: async (ctx, args) => {
+    await requirePropertyPermission(ctx, args.propertyId, 'manage_relationships', 'landlord');
+    return (await ctx.db.query('propertyVerificationRequests').withIndex('by_property', q => q.eq('propertyId', args.propertyId)).collect()).sort((a, b) => b.submittedAt - a.submittedAt)[0] || null;
+  },
+});
+
+export const submitVerificationRequest = mutation({
+  args: { propertyId: v.id('properties'), evidenceDocumentId: v.id('propertyDocuments') },
+  handler: async (ctx, args) => {
+    const { identity } = await requirePropertyPermission(ctx, args.propertyId, 'manage_relationships', 'landlord');
+    const property = await ctx.db.get(args.propertyId);
+    const document = await ctx.db.get(args.evidenceDocumentId);
+    if (!property || property.status !== 'active' || property.verificationStatus === 'verified') throw new Error('Verification unavailable');
+    if (!document || document.propertyId !== args.propertyId || document.visibility !== 'landlord_only' || !document.storageId || document.uploadedByUserId !== identity.subject) throw new Error('Upload private ownership evidence for this property first');
+    const requests = await ctx.db.query('propertyVerificationRequests').withIndex('by_property', q => q.eq('propertyId', args.propertyId)).collect();
+    if (requests.some(r => r.status === 'pending')) throw new Error('A review is already pending');
+    const id = await ctx.db.insert('propertyVerificationRequests', { propertyId: args.propertyId, evidenceDocumentId: args.evidenceDocumentId, submittedByUserId: identity.subject, status: 'pending', submittedAt: Date.now() });
+    await ctx.db.patch(args.propertyId, { verificationStatus: 'pending', updatedAt: Date.now() });
+    await recordPropertyAudit(ctx, { actorId: identity.subject, action: 'property_verification_submitted', resourceType: 'property', resourceId: String(args.propertyId), source: 'relok8_io_os', metadata: { evidenceDocumentId: String(args.evidenceDocumentId) } });
+    return id;
+  },
+});
+
+export const verificationReviewQueue = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    return ctx.db.query('propertyVerificationRequests').withIndex('by_status', q => q.eq('status', 'pending')).collect();
+  },
+});
+
+export const reviewVerificationRequest = mutation({
+  args: { requestId: v.id('propertyVerificationRequests'), approve: v.boolean(), note: v.string() },
+  handler: async (ctx, args) => {
+    const admin = await requireAdmin(ctx);
+    const request = await ctx.db.get(args.requestId);
+    if (!request || request.status !== 'pending' || args.note.trim().length < 5 || args.note.length > 2000) throw new Error('Review unavailable');
+    const property = await ctx.db.get(request.propertyId);
+    const evidence = await ctx.db.get(request.evidenceDocumentId);
+    if (!property || property.status !== 'active' || !evidence?.storageId || evidence.propertyId !== property._id) throw new Error('Evidence unavailable');
+    const now = Date.now();
+    const relationships = await ctx.db.query('propertyRelationships').withIndex('by_property', q => q.eq('propertyId', property._id)).collect();
+    const directAuthority = relationships.some(rel => rel.userId === request.submittedByUserId && rel.status === 'active' && !rel.revokedAt && rel.validFrom <= now && (!rel.validTo || rel.validTo > now) && ['landlord', 'manager', 'representative'].includes(rel.relationshipType) && rel.permissions.includes('manage_relationships'));
+    const organization = property.organizationId ? await ctx.db.get(property.organizationId) : null;
+    const membership = organization?.status === 'active' ? await ctx.db.query('organizationMembers').withIndex('by_organization_user', q => q.eq('organizationId', organization._id).eq('userId', request.submittedByUserId)).unique() : null;
+    if (args.approve && !directAuthority && !(membership?.status === 'active' && ['owner', 'admin'].includes(membership.role))) throw new Error('The claimant no longer manages this property');
+    if (args.approve) {
+      const duplicates = await ctx.db.query('properties').withIndex('by_address_fingerprint', q => q.eq('addressFingerprint', property.addressFingerprint)).collect();
+      if (duplicates.some(item => item._id !== property._id && item.kind === property.kind && item.verificationStatus === 'verified')) throw new Error('Another verified claim exists for this address');
+    }
+    await ctx.db.patch(request._id, { status: args.approve ? 'approved' : 'rejected', reviewNote: args.note.trim(), reviewedByUserId: admin.subject, reviewedAt: now });
+    await ctx.db.patch(property._id, { verificationStatus: args.approve ? 'verified' : 'unverified', updatedAt: now });
+    await recordPropertyAudit(ctx, { actorId: admin.subject, action: args.approve ? 'property_verification_approved' : 'property_verification_rejected', resourceType: 'property', resourceId: String(property._id), source: 'relok8_io_review', metadata: { requestId: String(request._id) } });
   },
 });
 
@@ -480,6 +545,8 @@ export const addPropertyDocument = mutation({
     title: v.string(),
     notes: v.optional(v.string()),
     storageUrl: v.optional(v.string()),
+    storageId: v.optional(v.id('_storage')),
+    fileName: v.optional(v.string()),
     visibility: v.union(v.literal('landlord_only'), v.literal('tenant_only'), v.literal('tenancy_parties')),
   },
   handler: async (ctx, args) => {
@@ -491,8 +558,12 @@ export const addPropertyDocument = mutation({
     if (args.visibility === 'landlord_only' && !['landlord', 'manager', 'representative'].includes(relationship.relationshipType)) {
       throw new Error('Forbidden');
     }
-    if (args.storageUrl && !/^https:\/\//.test(args.storageUrl)) {
-      throw new Error('Document URL must use HTTPS');
+    if (args.storageUrl) throw new Error('Upload the file to the private workspace');
+    if (args.storageId) {
+      const file = await ctx.db.system.get(args.storageId);
+      if (!file || !['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.contentType || '') || file.size > 10_000_000) throw new Error('Use a PDF or image under 10 MB');
+      const upload = await ctx.db.query('privateDocumentUploads').withIndex('by_storage', q => q.eq('storageId', args.storageId!)).unique();
+      if (!upload || upload.ownerUserId !== identity.subject || upload.propertyId !== args.propertyId || upload.documentId) throw new Error('File unavailable');
     }
     const now = Date.now();
     const id = await ctx.db.insert('propertyDocuments', {
@@ -502,10 +573,14 @@ export const addPropertyDocument = mutation({
       kind: args.kind,
       title: args.title.trim(),
       ...(args.notes?.trim() ? { notes: args.notes.trim().slice(0, 4000) } : {}),
-      ...(args.storageUrl ? { storageUrl: args.storageUrl } : {}),
+      ...(args.storageId ? { storageId: args.storageId, fileName: safeAttachmentName(args.fileName || 'document') } : {}),
       visibility: args.visibility,
       createdAt: now,
     });
+    if (args.storageId) {
+      const upload = await ctx.db.query('privateDocumentUploads').withIndex('by_storage', q => q.eq('storageId', args.storageId!)).unique();
+      if (upload) await ctx.db.patch(upload._id, { documentId: id });
+    }
     await recordPropertyAudit(ctx, {
       actorId: identity.subject,
       action: 'property_document_added',
@@ -523,6 +598,72 @@ export const addPropertyDocument = mutation({
       id,
     );
     return id;
+  },
+});
+
+export const generatePrivateDocumentUploadUrl = mutation({
+  args: { propertyId: v.id('properties'), workspaceRole: v.union(v.literal('tenant'), v.literal('landlord')) },
+  handler: async (ctx, args) => {
+    await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy', args.workspaceRole);
+    return ctx.storage.generateUploadUrl();
+  },
+});
+
+export const claimPrivateDocumentUpload = mutation({
+  args: { propertyId: v.id('properties'), workspaceRole: v.union(v.literal('tenant'), v.literal('landlord')), storageId: v.id('_storage') },
+  handler: async (ctx, args) => {
+    const { identity } = await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy', args.workspaceRole);
+    const file = await ctx.db.system.get(args.storageId);
+    if (!file || !['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.contentType || '') || file.size > 10_000_000) throw new Error('Use a PDF or image under 10 MB');
+    const existing = await ctx.db.query('privateDocumentUploads').withIndex('by_storage', q => q.eq('storageId', args.storageId)).unique();
+    if (existing) throw new Error('File already claimed');
+    await ctx.db.insert('privateDocumentUploads', { storageId: args.storageId, propertyId: args.propertyId, ownerUserId: identity.subject, createdAt: Date.now() });
+  },
+});
+
+export const issuePrivateDocumentDownload = mutation({
+  args: { documentId: v.id('propertyDocuments'), workspaceRole: v.union(v.literal('tenant'), v.literal('landlord')) },
+  handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc?.storageId) throw new Error('File unavailable');
+    const { identity, relationship } = await requirePropertyPermission(ctx, doc.propertyId, 'view_tenancy', args.workspaceRole);
+    const parties = await ctx.db.query('tenancyParties').withIndex('by_user', q => q.eq('userId', identity.subject)).collect();
+    const tenancyIds = new Set(parties.filter(p => p.role === 'tenant' && p.validFrom <= Date.now()).map(p => String(p.tenancyId)));
+    if (!visibleDocument(doc, identity.subject, isWorkspaceManager(relationship), tenancyIds)) throw new Error('Forbidden');
+    const token = crypto.randomUUID() + crypto.randomUUID();
+    await ctx.db.insert('domainRecords', { kind: 'private_document_download', key: token, ownerId: identity.subject, data: { storageId: doc.storageId, documentId: doc._id, expiresAt: Date.now() + 60_000 } });
+    return token;
+  },
+});
+
+export const removePropertyDocument = mutation({
+  args: { documentId: v.id('propertyDocuments'), workspaceRole: v.union(v.literal('tenant'), v.literal('landlord')) },
+  handler: async (ctx, args) => {
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc) throw new Error('Document unavailable');
+    const { identity } = await requirePropertyPermission(ctx, doc.propertyId, 'view_tenancy', args.workspaceRole);
+    if (doc.uploadedByUserId !== identity.subject) throw new Error('Only the uploader can remove this document');
+    const reviews = await ctx.db.query('propertyVerificationRequests').withIndex('by_property', q => q.eq('propertyId', doc.propertyId)).collect();
+    if (reviews.some(review => review.evidenceDocumentId === doc._id)) throw new Error('This document is part of an ownership review');
+    await ctx.db.delete(doc._id);
+    if (doc.storageId) {
+      const upload = await ctx.db.query('privateDocumentUploads').withIndex('by_storage', q => q.eq('storageId', doc.storageId!)).unique();
+      if (upload) await ctx.db.delete(upload._id);
+      await ctx.storage.delete(doc.storageId);
+    }
+    await recordPropertyAudit(ctx, { actorId: identity.subject, action: 'property_document_removed', resourceType: 'propertyDocument', resourceId: String(doc._id), source: 'relok8_io_os', metadata: { propertyId: String(doc.propertyId) } });
+  },
+});
+
+export const consumePrivateDocumentDownload = internalMutation({
+  args: { token: v.string() },
+  handler: async (ctx, args) => {
+    const record = await ctx.db.query('domainRecords').withIndex('by_key', q => q.eq('kind', 'private_document_download').eq('key', args.token)).unique();
+    if (!record || record.data.expiresAt < Date.now()) return null;
+    await ctx.db.delete(record._id);
+    const doc = await ctx.db.get(record.data.documentId as Id<'propertyDocuments'>);
+    if (!doc?.storageId || doc.storageId !== record.data.storageId) return null;
+    return { storageId: record.data.storageId as string, fileName: safeAttachmentName(String(doc.fileName || 'document')) };
   },
 });
 

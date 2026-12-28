@@ -478,6 +478,8 @@ export default defineSchema({
     ),
     title: v.string(),
     storageUrl: v.optional(v.string()),
+    storageId: v.optional(v.id('_storage')),
+    fileName: v.optional(v.string()),
     notes: v.optional(v.string()),
     visibility: v.union(v.literal('landlord_only'), v.literal('tenant_only'), v.literal('tenancy_parties')),
     createdAt: v.number(),
@@ -485,6 +487,40 @@ export default defineSchema({
     .index('by_property', ['propertyId'])
     .index('by_tenancy', ['tenancyId'])
     .index('by_uploader', ['uploadedByUserId']),
+
+  privateDocumentUploads: defineTable({
+    storageId: v.id('_storage'),
+    propertyId: v.id('properties'),
+    ownerUserId: v.string(),
+    createdAt: v.number(),
+    documentId: v.optional(v.id('propertyDocuments')),
+  }).index('by_storage', ['storageId']).index('by_owner', ['ownerUserId']),
+
+  nativeTenancyInvitations: defineTable({
+    propertyId: v.id('properties'),
+    landlordUserId: v.string(),
+    tenantEmail: v.string(),
+    status: v.union(v.literal('pending'), v.literal('accepted'), v.literal('cancelled')),
+    startDate: v.string(),
+    endDate: v.string(),
+    rentMinor: v.number(),
+    depositMinor: v.number(),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+    acceptedByUserId: v.optional(v.string()),
+  }).index('by_property', ['propertyId']).index('by_email', ['tenantEmail']),
+
+  propertyVerificationRequests: defineTable({
+    propertyId: v.id('properties'),
+    evidenceDocumentId: v.id('propertyDocuments'),
+    submittedByUserId: v.string(),
+    status: v.union(v.literal('pending'), v.literal('approved'), v.literal('rejected')),
+    submittedAt: v.number(),
+    reviewedAt: v.optional(v.number()),
+    reviewedByUserId: v.optional(v.string()),
+    reviewNote: v.optional(v.string()),
+  }).index('by_property', ['propertyId']).index('by_status', ['status']),
 
   // Double-entry / scheduled financial ledger foundation for Relok8 Pay
   paymentLedgerEntries: defineTable({
@@ -762,6 +798,7 @@ export default defineSchema({
       v.literal("listing_nudge"),
       v.literal("landlord_email_reminder"),
       v.literal("landlord_invitation"),
+      v.literal("tenant_invitation"),
       v.literal("takeover_request"),
       v.literal("takeover_approved"),
       v.literal("takeover_declined"),

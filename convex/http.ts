@@ -200,6 +200,24 @@ const receiveClerkWebhook = httpAction(async (ctx, request) => {
 
 http.route({ path: '/clerk/webhook', method: 'POST', handler: receiveClerkWebhook });
 
+http.route({ path: '/private-document', method: 'GET', handler: httpAction(async (ctx, request) => {
+  const token = new URL(request.url).searchParams.get('token');
+  if (!token || !/^[a-f0-9-]{72}$/.test(token)) return new Response('Unavailable', { status: 404 });
+  const grant = await ctx.runMutation((internal as any).propertiesV2.consumePrivateDocumentDownload, { token });
+  if (!grant) return new Response('Unavailable', { status: 404 });
+  const file = await ctx.storage.get(grant.storageId as any);
+  if (!file) return new Response('Unavailable', { status: 404 });
+  return new Response(file, {
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'Content-Disposition': `attachment; filename="${grant.fileName}"`,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}) });
+
 const publicJsonResponse = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,

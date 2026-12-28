@@ -1,12 +1,11 @@
 import { useClerk } from '@clerk/react';
 import { useConvexAuth, useQuery } from 'convex/react';
-import { ArrowUpRight, Banknote, LayoutDashboard, LogOut } from 'lucide-react';
+import { ArrowUpRight, LayoutDashboard, LogOut } from 'lucide-react';
 import { api } from '../../convex/_generated/api';
 import { Relok8Logo } from '../components/BrandLogo';
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
 import { HomeDetails } from '../components/HomeDetails';
 import { Badge, Button, Surface } from '../components/ui';
-import { useOptionalConvexQuery } from '../lib/convex/useOptionalQuery';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 
@@ -25,13 +24,8 @@ export function LandlordWorkspacePage({
   const search = typeof window !== 'undefined' ? window.location.search : '';
   const invite = new URLSearchParams(search).has('invite');
   const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
-  const readinessQuery = useOptionalConvexQuery<{ status?: string }>(
-    api.payments?.getLandlordPaymentReadiness,
-    isAuthenticated && access?.landlord && !invite && api.payments?.getLandlordPaymentReadiness ? {} : 'skip',
-  );
-  const readiness = readinessQuery.data;
   const connectedListings = useQuery(api.workflow.activity, isAuthenticated && !invite ? { workspace: 'properties' } : 'skip');
-  const portfolio = useQuery((api as any).propertiesV2.getWorkspaceOverview, isAuthenticated && !invite ? { role: 'landlord' } : 'skip') as { property: { _id: string; legacyLeaseId?: string; title?: string; city: string } }[] | undefined;
+  const portfolio = useQuery((api as any).propertiesV2.getWorkspaceOverview, isAuthenticated && !invite ? { role: 'landlord' } : 'skip') as { property: { _id: string; legacyLeaseId?: string; title?: string; city: string; verificationStatus: string } }[] | undefined;
   const nativeProperties = portfolio?.filter(item => item && !item.property.legacyLeaseId) || [];
   const authRoute = prefix + '/landlord/sign-in' + (invite ? search : '');
 
@@ -99,45 +93,10 @@ export function LandlordWorkspacePage({
         {nativeProperties.length > 0 && <Surface padding="lg" className="space-y-3">
           <h2 className="font-semibold">{say('Registered properties', 'Zarejestrowane lokale')}</h2>
           {nativeProperties.map(item => <div key={item!.property._id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-3">
-            <div><p className="font-medium">{item!.property.title}</p><p className="text-sm text-[var(--color-text-muted)]">{item!.property.city}</p></div>
+            <div><p className="font-medium">{item!.property.title}</p><p className="text-sm text-[var(--color-text-muted)]">{item!.property.city} · {item!.property.verificationStatus === 'verified' ? say('Ownership reviewed', 'Własność sprawdzona') : item!.property.verificationStatus === 'pending' ? say('Review pending', 'Oczekuje na sprawdzenie') : say('Ownership unverified', 'Własność niezweryfikowana')}</p></div>
             <Button variant="secondary" onClick={() => navigateTo(prefix + '/os', { role: 'landlord', from: 'place', property: item!.property._id })}>{say('Manage property', 'Zarządzaj lokalem')}</Button>
           </div>)}
         </Surface>}
-
-        {access?.landlord && !invite && (
-          <Surface id="relok8-pay" padding="lg" elevation="xs" className="space-y-4">
-            <div className="flex items-center gap-2.5">
-              <Banknote className="h-5 w-5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-              <h2 className="text-xl font-bold leading-tight text-[var(--color-text)]">Relok8 Pay</h2>
-            </div>
-            <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
-              {say(
-                'Bank-account connection, rent collection and payout tracking will become available after the payment provider is integrated and verified. No bank details are collected yet.',
-                'Połączenie rachunku, pobieranie czynszu i śledzenie wypłat będą dostępne po integracji i weryfikacji dostawcy płatności. Nie zbieramy jeszcze danych bankowych.',
-              )}
-            </p>
-            <Surface tone="subtle" padding="sm" className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="block text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)]">
-                  {say('Payment provider', 'Dostawca płatności')}
-                </span>
-                <span className="text-sm font-medium text-[var(--color-text)]">
-                  {readiness?.status === 'AWAITING_PAYMENT_PROVIDER'
-                    ? say('Not connected', 'Niepołączony')
-                    : say('Payments unavailable', 'Płatności niedostępne')}
-                </span>
-              </div>
-              <Badge tone="neutral">
-                {readiness?.status === 'AWAITING_PAYMENT_PROVIDER'
-                  ? say('Pending integration', 'Oczekuje na integrację')
-                  : say('Unavailable', 'Niedostępne')}
-              </Badge>
-            </Surface>
-            <Button variant="secondary" disabled fullWidth className="sm:w-auto">
-              {say('Connect bank account — coming soon', 'Połącz rachunek bankowy — wkrótce')}
-            </Button>
-          </Surface>
-        )}
 
         <footer className="flex flex-wrap gap-5 pt-2 text-xs text-[var(--color-text-muted)]">
           <a href={prefix + '/legal/privacy'} className="inline-flex min-h-11 items-center hover:text-[var(--color-text)] underline-offset-2 hover:underline">

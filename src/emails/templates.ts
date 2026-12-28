@@ -6,6 +6,7 @@ export const EMAIL_TEMPLATE_KINDS = [
   'listing_nudge',
   'landlord_email_reminder',
   'landlord_invitation',
+  'tenant_invitation',
   'takeover_request',
   'takeover_approved',
   'takeover_declined',
@@ -267,6 +268,18 @@ function contentFor(kind: EmailTemplateKind, locale: EmailLocale, data: EmailTem
           [pick(locale, 'Invitation expires', 'Zaproszenie wygasa'), d.expiryDate],
         ],
         notice: pick(locale, 'Relok8 gives the current tenant, prospective tenant, and landlord one private place to coordinate. It does not approve the transfer or handle the deposit.', 'Relok8 zapewnia najemcy, kandydatowi i wynajmującemu jedno prywatne miejsce do koordynacji. Relok8 nie zatwierdza cesji ani nie obsługuje kaucji.'),
+      };
+    case 'tenant_invitation':
+      return {
+        category: 'transactional',
+        eyebrow: pick(locale, 'Tenancy invitation', 'Zaproszenie do najmu'),
+        subject: pick(locale, `Review your invitation for ${d.listingTitle}`, `Sprawdź zaproszenie do najmu: ${d.listingTitle}`),
+        preheader: pick(locale, 'Review the proposed tenancy terms in My Place.', 'Sprawdź proponowane warunki najmu w Moim miejscu.'),
+        title: pick(locale, 'A home is waiting for your review', 'Lokal czeka na Twoją decyzję'),
+        intro: `${hello} ${pick(locale, `You have been invited to connect ${d.listingTitle} in ${d.city} to your Relok8 account.`, `Otrzymałeś(-aś) zaproszenie do połączenia lokalu ${d.listingTitle} w ${d.city} ze swoim kontem Relok8.`)}`,
+        paragraphs: [pick(locale, 'Sign in with this email to review the rent, deposit and dates before accepting. Accepting does not sign a lease or make a payment.', 'Zaloguj się tym adresem e-mail, aby przed akceptacją sprawdzić czynsz, kaucję i daty. Akceptacja nie podpisuje umowy ani nie wykonuje płatności.')],
+        ctaLabel: pick(locale, 'Review in My Place', 'Sprawdź w Moim miejscu'),
+        ctaUrl: safeUrl(data.ctaUrl, APP_ORIGIN + (locale === 'pl' ? '/pl/place' : '/place')),
       };
     case 'takeover_request':
       return {
