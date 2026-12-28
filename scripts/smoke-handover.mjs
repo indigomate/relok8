@@ -353,11 +353,19 @@ try {
   await owner.goto(await mail('takeover_request', 'owner'));
   await click(landlord, /Lease takeover.*Review/);
   await text(landlord, 'Can I take over your lease in September?');
+  await text(landlord, 'Next: Review this request');
+  await landlord.getByText('History · 1').click();
+  await text(landlord, 'Request sent');
   await click(landlord, 'Approve applicant');
   await click(landlord, 'Confirm decision');
   await text(landlord, /Approved · arrange handover/);
+  await text(landlord, 'Next: Confirm the signed agreement');
   console.log('PASS approval');
   for (const p of [owner, applicant]) await click(p, /Lease takeover.*Review/);
+  await applicant.setViewportSize({ width: 390, height: 844 });
+  const applicationDialog = await applicant.getByRole('dialog').boundingBox();
+  assert.ok(applicationDialog && applicationDialog.x >= 0 && applicationDialog.x + applicationDialog.width <= 391,
+    'Application history and next action should fit a 390px mobile viewport');
   for (const label of [
     /I confirm the required agreement/,
     /I confirm our agreed deposit/,

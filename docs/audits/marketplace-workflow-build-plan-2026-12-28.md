@@ -10,6 +10,14 @@ After the audit, the first build slice corrected the unconditional landlord and 
 
 `npm run check` passed with 401 tests, and the Chromium listing and handover smoke journeys passed. The reconciliation query has been exercised against test data but has not been run against live production data. This slice does not migrate the React marketplace to Property DNA or complete Milestones 1–5. There has been no production deployment for this slice.
 
+## Application timeline implementation
+
+The next build slice adds an `applicationEvents` history scoped to each application. Request, landlord decision, automatic competing-request decline, participant confirmation, completion, and expiry are recorded in the same Convex transaction as the state change. A paginated hourly job persists expiry and creates one in-app alert for the applicant. Existing applications get a minimal, clearly derived history from their stored timestamps and current status; no historical actions are invented.
+
+`workflow.activity` projects only the events belonging to applications the current role may already see and returns a role-specific next action. Messages shows that action and a collapsible history inside the conversation. The landlord still sees the portfolio review flow; the applicant and outgoing tenant stay in their own conversation. An expired request is no longer overwritten as a decline when another applicant is approved.
+
+TypeScript, 404 Vitest tests, and the production build passed. Listing and handover Chromium journeys passed, including a 390px application dialog check. Live authenticated production sessions and the hourly cron have not been exercised. Housing-term snapshots, changed-term reconfirmation, and staged release remain in later milestones. No production deployment has occurred.
+
 ## What works today
 
 1. A signed-in tenant can create one home listing, connect a landlord, and publish or pause it. Public listing queries hide expired and inactive listings (`convex/leases.ts`, `src/App.tsx`).

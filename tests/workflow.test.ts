@@ -60,6 +60,51 @@ const apply = (client: any, id: string) =>
     message: "I would like a viewing and to move in January.",
   });
 describe("new housing journeys", () => {
+  test('application timelines and next actions stay scoped to each participant', async () => {
+    const { owner, a, b, landlord, id } = await setup();
+    const first = await apply(a, id);
+    const second = await apply(b, id);
+    const mine = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0];
+    expect(mine.applications).toHaveLength(1);
+    expect(mine.applications[0]).toMatchObject({ id: first, nextAction: 'wait_for_landlord', timeline: [{ type: 'requested', role: 'applicant' }] });
+    expect((await b.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications.map((application: any) => application.id)).toEqual([second]);
+    expect((await owner.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications).toHaveLength(2);
+    expect((await landlord.query(api.workflow.activity, { workspace: 'landlord' }))[0].applications.find((application: any) => application.id === first).nextAction).toBe('review_request');
+    await landlord.mutation(api.workflow.decide, { applicationId: first, decision: 'approved', reason: '' });
+    const approved = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(approved.timeline.map((entry: any) => entry.type)).toEqual(['requested', 'approved']);
+    expect(approved.nextAction).toBe('confirm_documents');
+    const declined = (await b.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(declined.timeline.map((entry: any) => entry.type)).toEqual(['requested', 'declined']);
+    expect(declined.nextAction).toBe('closed');
+    await a.mutation(api.workflow.confirm, { applicationId: first, step: 'documents', confirmed: true });
+    const waiting = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(waiting.nextAction).toBe('wait_for_participants');
+    expect(waiting.timeline.at(-1)).toMatchObject({ type: 'confirmation_updated', step: 'documents', role: 'applicant', confirmed: true });
+  });
+  test('expired requests transition once and retain their private history', async () => {
+    const { t, a, b, id } = await setup();
+    const applicationId = await apply(a, id);
+    await t.run(ctx => ctx.db.patch(applicationId, { data: { status: 'requested', createdAt: Date.now() - 10_000, expiresAt: Date.now() - 1_000 } }));
+    expect(await t.mutation((internal as any).workflow.expireApplications, {})).toMatchObject({ expiredCount: 1, isDone: true });
+    expect(await t.mutation((internal as any).workflow.expireApplications, {})).toMatchObject({ expiredCount: 0, isDone: true });
+    const mine = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(mine).toMatchObject({ status: 'expired', nextAction: 'closed' });
+    expect(mine.timeline.map((entry: any) => entry.type)).toEqual(['requested', 'expired']);
+    expect(await b.query(api.workflow.activity, { workspace: 'tenant' })).toEqual([]);
+    const notices = await a.query(api.domain.read, { operation: 'notifications', input: {} });
+    expect(notices.filter((notice: any) => notice.body.includes('expired'))).toHaveLength(1);
+  });
+  test('approving another applicant does not turn an expired request into a decline', async () => {
+    const { t, a, b, landlord, id } = await setup();
+    const first = await apply(a, id);
+    const stale = await apply(b, id);
+    await t.run(ctx => ctx.db.patch(stale, { data: { status: 'requested', createdAt: Date.now() - 10_000, expiresAt: Date.now() - 1_000 } }));
+    await landlord.mutation(api.workflow.decide, { applicationId: first, decision: 'approved', reason: '' });
+    expect((await b.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0].status).toBe('expired');
+    await t.mutation((internal as any).workflow.expireApplications, {});
+    expect((await b.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0].timeline.map((entry: any) => entry.type)).toEqual(['requested', 'expired']);
+  });
   test("request is idempotent, private, and does not lock the listing", async () => {
     const { t, owner, a, b, id } = await setup();
     const request = await apply(a, id);
@@ -172,6 +217,11 @@ describe("new housing journeys", () => {
     expect(
       (await a.query(api.workflow.activity, {}))[0].applications[0].status,
     ).toBe("completed");
+    const finished = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(finished.nextAction).toBe('complete');
+    expect(finished.timeline.map((entry: any) => entry.type)).toEqual([
+      'requested', 'approved', ...Array(9).fill('confirmation_updated'), 'completed',
+    ]);
     expect(await owner.query(api.leases.myHome, {})).toBeNull();
     expect(await a.query(api.leases.myHome, {})).toMatchObject({id, owner: false, status: 'TRANSFERRED', workspaceAvailable:true});
     await expect(a.mutation(api.leases.create, listing)).rejects.toThrow(/already have a home/);
@@ -301,6 +351,8 @@ describe("new housing journeys", () => {
     const applicationId = await apply(a, id);
     const approve = () => landlord.mutation(api.workflow.decide, {applicationId, decision: "approved", reason: ""});
     await owner.mutation(api.workflow.publication, {listingId: id, published: false});
+    expect((await owner.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0].nextAction).toBe('update_listing');
+    expect((await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0].nextAction).toBe('wait_for_listing');
     await expect(approve()).rejects.toThrow("published");
     await expect(b.mutation(api.domain.write, {operation:"createThread",input:{ placeId:id }})).rejects.toThrow("no longer available");
     await owner.mutation(api.workflow.publication, {listingId: id, published: true});

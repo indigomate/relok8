@@ -27,6 +27,14 @@ type Activity = {
     updatedAt: number;
     expiresAt: number;
     confirmations?: Record<string, Record<string, { confirmed?: boolean }>>;
+    nextAction?: string;
+    timeline?: Array<{
+      type: string;
+      role?: 'applicant' | 'tenant' | 'landlord';
+      step?: 'documents' | 'deposit' | 'keys';
+      confirmed?: boolean;
+      createdAt: number;
+    }>;
   }>;
 };
 
@@ -93,6 +101,37 @@ export function ConversationApplications({
       ),
       completed: say('Handover reported complete', 'Zgłoszono zakończenie przekazania'),
     })[s] || s;
+  const nextActionLabel = (action?: string) => ({
+    connect_landlord: say('Connect your landlord in My Place', 'Połącz się z właścicielem w Moim miejscu'),
+    update_listing: say('Update and publish your listing', 'Zaktualizuj i opublikuj ogłoszenie'),
+    wait_for_listing: say('Waiting for the listing to reopen', 'Oczekiwanie na ponowne otwarcie ogłoszenia'),
+    review_request: say('Review this request', 'Rozpatrz ten wniosek'),
+    wait_for_landlord: say('Waiting for the landlord', 'Oczekiwanie na właściciela'),
+    confirm_documents: say('Confirm the signed agreement', 'Potwierdź podpisanie umowy'),
+    confirm_deposit: say('Confirm the deposit arrangements', 'Potwierdź rozliczenie kaucji'),
+    confirm_keys: say('Confirm inspection and keys', 'Potwierdź odbiór i klucze'),
+    wait_for_participants: say('Waiting for the other participants', 'Oczekiwanie na pozostałych uczestników'),
+    complete: say('Handover complete', 'Przekazanie zakończone'),
+    closed: say('No further action', 'Brak dalszych działań'),
+  })[action || ''];
+  const timelineLabel = (entry: NonNullable<Activity['applications'][number]['timeline']>[number]) => {
+    const role = entry.role === 'tenant' ? say('Departing tenant', 'Dotychczasowy najemca')
+      : entry.role === 'landlord' ? say('Landlord', 'Właściciel') : say('Applicant', 'Kandydat');
+    if (entry.type === 'confirmation_updated') {
+      const step = entry.step === 'documents' ? say('agreement', 'umowę')
+        : entry.step === 'deposit' ? say('deposit', 'kaucję') : say('keys', 'klucze');
+      return `${role} · ${entry.confirmed ? say('confirmed', 'potwierdzono') : say('removed confirmation', 'cofnięto potwierdzenie')} ${step}`;
+    }
+    return ({
+      requested: say('Request sent', 'Wniosek wysłany'),
+      approved: say('Landlord approved', 'Właściciel zatwierdził'),
+      declined: say('Request declined', 'Wniosek odrzucony'),
+      withdrawn: say('Request withdrawn', 'Wniosek wycofany'),
+      cancelled: say('Approval cancelled', 'Zatwierdzenie anulowane'),
+      expired: say('Request expired', 'Wniosek wygasł'),
+      completed: say('Handover completed', 'Przekazanie zakończone'),
+    } as Record<string, string>)[entry.type] || entry.type;
+  };
 
   const requests = requestsForConversation(p, threadId);
   const active = requests.find((a) => ['requested', 'approved'].includes(a.status));
@@ -161,12 +200,34 @@ export function ConversationApplications({
           <p className="font-semibold text-indigo-700">
             {a.name} · {status(a.status)}
           </p>
+          {a.status !== 'approved' && a.nextAction && (
+            <p className="rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 font-medium text-indigo-900" role="status">
+              {say('Next: ', 'Dalej: ')}{nextActionLabel(a.nextAction)}
+            </p>
+          )}
           <p className="whitespace-pre-wrap">{a.message}</p>
           <p className="text-sm">
             {say('Updated: ', 'Aktualizacja: ')}
             {new Date(a.updatedAt).toLocaleString(pl ? 'pl-PL' : 'en-GB')}
           </p>
           {a.reason && <p>{a.reason}</p>}
+          {!!a.timeline?.length && (
+            <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+              <summary className="cursor-pointer font-medium text-slate-800">
+                {say('History', 'Historia')} · {a.timeline.length}
+              </summary>
+              <ol className="mt-3 space-y-3 border-l border-slate-200 pl-3">
+                {a.timeline.map((entry, index) => (
+                  <li key={`${entry.createdAt}-${entry.type}-${index}`} className="text-xs text-slate-700">
+                    <span className="block font-medium">{timelineLabel(entry)}</span>
+                    <time dateTime={new Date(entry.createdAt).toISOString()} className="text-slate-500">
+                      {new Date(entry.createdAt).toLocaleString(pl ? 'pl-PL' : 'en-GB')}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
           {a.status === 'requested' && (
             <p>
               {p.landlordConnected === false
@@ -230,22 +291,9 @@ export function ConversationApplications({
                 }
               />
               <p className="font-semibold text-indigo-800" role="status">
-                {!progress.currentStep
-                  ? say(
-                      'All handover stages confirmed by all three participants.',
-                      'Wszystkie trzy strony potwierdziły każdy etap przekazania.',
-                    )
-                  : progress.waitingForOthers
-                    ? say(
-                        'You have confirmed the current step. Waiting for the other participants below.',
-                        'Potwierdzono bieżący etap. Oczekujemy na pozostałych uczestników wskazanych poniżej.',
-                      )
-                    : say('Your next step: ', 'Twój kolejny krok: ') +
-                      {
-                        documents: say('confirm the signed agreement', 'potwierdź podpisaną umowę'),
-                        deposit: say('confirm deposit arrangements', 'potwierdź rozliczenie kaucji'),
-                        keys: say('confirm inspection and keys', 'potwierdź odbiór lokalu i kluczy'),
-                      }[progress.currentStep]}
+                {a.status === 'completed'
+                  ? say('All handover stages confirmed by all three participants.', 'Wszystkie trzy strony potwierdziły każdy etap przekazania.')
+                  : <>{say('Next: ', 'Dalej: ')}{nextActionLabel(a.nextAction)}</>}
               </p>
               {progress.steps.map(({ step: s, locked }, i) => (
                 <div key={s}>

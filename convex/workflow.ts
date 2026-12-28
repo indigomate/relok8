@@ -3,7 +3,7 @@ import { normalizeVerifiedEmail } from './lib/clerkIdentity';
 import { conversationPath } from './lib/conversations';
 import { tenantHome, homeTenantId } from './lib/tenantHome';
 import { validLeaseDates, leaseHasEnded, publicLeaseAvailability } from '../src/utils/leaseTiming';
-import { query, mutation, action, internalQuery } from "./_generated/server";
+import { query, mutation, action, internalQuery, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from './_generated/api';
 import { lookupClerkContact } from './lib/clerkIdentity';
@@ -26,6 +26,7 @@ import {
 import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { appOrigin } from './lib/appUrl';
 import { syncLegacyLeaseToPropertyV2, recordPropertyAudit } from './lib/propertySync';
+import { applicationNextAction } from './lib/applicationTimeline';
 
 const APP_ORIGIN = appOrigin();
 
@@ -77,6 +78,29 @@ async function event(ctx: any, placeId: string, uid: string, action: string) {
     placeId,
     data: { action, at: Date.now(), actor: uid },
   });
+}
+async function applicationEvent(
+  ctx: any,
+  applicationId: any,
+  leaseId: any,
+  type: 'requested' | 'approved' | 'declined' | 'withdrawn' | 'cancelled' | 'expired' | 'confirmation_updated' | 'completed',
+  details: { role?: 'applicant' | 'tenant' | 'landlord'; step?: 'documents' | 'deposit' | 'keys'; confirmed?: boolean } = {},
+) {
+  await ctx.db.insert('applicationEvents', { applicationId, leaseId, type, ...details, createdAt: Date.now() });
+}
+function applicationTimeline(record: any, history: any[]) {
+  const entries = history.filter(entry => entry.applicationId === record._id)
+    .map(entry => ({ type: entry.type, role: entry.role, step: entry.step, confirmed: entry.confirmed, createdAt: entry.createdAt }));
+  if (!entries.some(entry => entry.type === 'requested')) {
+    entries.push({ type: 'requested', role: undefined, step: undefined, confirmed: undefined, createdAt: record.data.createdAt });
+  }
+  const currentStatus = expired(record) ? 'expired' : record.data.status;
+  if (['approved', 'declined', 'withdrawn', 'cancelled', 'expired', 'completed'].includes(currentStatus) &&
+      !entries.some(entry => entry.type === currentStatus)) {
+    entries.push({ type: currentStatus, role: undefined, step: undefined, confirmed: undefined,
+      createdAt: currentStatus === 'expired' ? record.data.expiresAt : record.data.updatedAt });
+  }
+  return entries.sort((a, b) => a.createdAt - b.createdAt);
 }
 async function notify(
   ctx: any,
@@ -160,16 +184,17 @@ export const activity = query({
     const leaseDetails = await Promise.all(relevantLeases.map(async (l) => {
       const owner = args.workspace !== 'landlord' && args.workspace !== 'properties' && l.ownerId === u.subject;
       const landlord = args.workspace !== 'tenant' && isLandlord(l, u);
-      const [appsForLease, invitesForLease] = await Promise.all([
+      const [appsForLease, invitesForLease, applicationHistory] = await Promise.all([
         args.workspace === 'properties' ? Promise.resolve([]) : placeRecords(ctx, 'application', l._id),
         owner && args.workspace !== 'messages' ? placeRecords(ctx, 'invitation', l._id) : Promise.resolve([]),
+        args.workspace === 'properties' ? Promise.resolve([]) : ctx.db.query('applicationEvents').withIndex('by_lease', (q: any) => q.eq('leaseId', l._id)).collect(),
       ]);
       const visibleApps = appsForLease.filter((r: any) => owner || landlord || r.ownerId === u.subject);
       const latestInvitation = invitesForLease
         .filter((invitation: any) => invitation.ownerId === l.ownerId)
         .sort((left: any, right: any) => (right.data?.createdAt || 0) - (left.data?.createdAt || 0))[0];
       const tenantId = landlord ? await homeTenantId(ctx, l) : undefined;
-      return { l, owner, landlord, tenantId, visibleApps, latestInvitation };
+      return { l, owner, landlord, tenantId, visibleApps, latestInvitation, applicationHistory };
     }));
 
     const userIdsToLoad = new Set<string>();
@@ -182,7 +207,7 @@ export const activity = query({
     )));
     const names = new Map(profileDocs.filter(Boolean).map((profile: any) => [profile.userId, profile.fullName]));
 
-    return leaseDetails.map(({ l, owner, landlord, tenantId, visibleApps, latestInvitation }) => ({
+    return leaseDetails.map(({ l, owner, landlord, tenantId, visibleApps, latestInvitation, applicationHistory }) => ({
       id: l._id,
       occupancyStatus: l.occupancyStatus,
       moveInDate: l.moveInDate,
@@ -208,9 +233,41 @@ export const activity = query({
         ...r.data,
         name: names.get(r.ownerId) || r.data.name,
         status: expired(r) ? "expired" : r.data.status,
+        nextAction: applicationNextAction(
+          { ...r.data, status: expired(r) ? 'expired' : r.data.status },
+          landlord ? 'landlord' : owner ? 'tenant' : 'applicant',
+          !!l.landlordUserId,
+          publicLeaseAvailability(l).requestable,
+        ),
+        timeline: applicationTimeline(r, applicationHistory),
       })),
       events: [],
     }));
+  },
+});
+export const expireApplications = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const page = await ctx.db.query('domainRecords')
+      .withIndex('by_kind', q => q.eq('kind', 'application'))
+      .paginate({ cursor: args.cursor ?? null, numItems: 100 });
+    let expiredCount = 0;
+    for (const application of page.page) {
+      if (application.data.status !== 'requested' || application.data.expiresAt >= now || !application.placeId) continue;
+      const leaseId = ctx.db.normalizeId('leases', application.placeId);
+      const listing = leaseId ? await ctx.db.get(leaseId) : null;
+      await ctx.db.patch(application._id, { data: { ...application.data, status: 'expired', updatedAt: now } });
+      if (listing) {
+        await applicationEvent(ctx, application._id, listing._id, 'expired');
+        await notify(ctx, application.ownerId, listing._id,
+          'Your takeover request expired. See Messages for the next step.',
+          conversationPath(listing._id, application.ownerId, false, application._id));
+      }
+      expiredCount += 1;
+    }
+    if (!page.isDone) await ctx.scheduler.runAfter(0, (internal as any).workflow.expireApplications, { cursor: page.continueCursor });
+    return { expiredCount, isDone: page.isDone };
   },
 });
 export const request = mutation({
@@ -271,6 +328,7 @@ export const request = mutation({
         confirmations: {},
       },
     });
+    await applicationEvent(ctx, id, l._id, 'requested', { role: 'applicant' });
     await event(ctx, l._id, u.subject, "application requested");
     await recordPropertyAudit(ctx, {
       actorId: u.subject,
@@ -379,7 +437,8 @@ export const decide = mutation({
       for (const other of await placeRecords(ctx, "application", l._id))
         if (
           other._id !== r._id &&
-          other.data.status === "requested"
+          other.data.status === "requested" &&
+          !expired(other)
         ) {
           await ctx.db.patch(other._id, {
             data: {
@@ -389,6 +448,7 @@ export const decide = mutation({
               updatedAt: Date.now(),
             },
           });
+          await applicationEvent(ctx, other._id, l._id, 'declined', { role: 'landlord' });
           await notify(
             ctx,
             other.ownerId,
@@ -427,6 +487,7 @@ export const decide = mutation({
         } : {}),
       },
     });
+    await applicationEvent(ctx, r._id, l._id, a.decision, { role: a.decision === 'withdrawn' ? 'applicant' : 'landlord' });
     await event(ctx, l._id, u.subject, "application " + a.decision);
     await recordPropertyAudit(ctx, {
       actorId: u.subject,
@@ -546,6 +607,8 @@ export const confirm = mutation({
         updatedAt: now,
       },
     });
+    await applicationEvent(ctx, r._id, l._id, 'confirmation_updated', { role, step: a.step, confirmed: a.confirmed });
+    if (completed) await applicationEvent(ctx, r._id, l._id, 'completed');
     if (completed) {
       // The incoming tenant must finish their own handover first.
       if (await tenantHome(ctx, r.ownerId)) {

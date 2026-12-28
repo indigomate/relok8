@@ -436,6 +436,22 @@ export default defineSchema({
     .index('by_resource', ['resourceType', 'resourceId'])
     .index('by_actor', ['actorId']),
 
+  applicationEvents: defineTable({
+    applicationId: v.id('domainRecords'),
+    leaseId: v.id('leases'),
+    type: v.union(
+      v.literal('requested'), v.literal('approved'), v.literal('declined'),
+      v.literal('withdrawn'), v.literal('cancelled'), v.literal('expired'),
+      v.literal('confirmation_updated'), v.literal('completed'),
+    ),
+    role: v.optional(v.union(v.literal('applicant'), v.literal('tenant'), v.literal('landlord'))),
+    step: v.optional(v.union(v.literal('documents'), v.literal('deposit'), v.literal('keys'))),
+    confirmed: v.optional(v.boolean()),
+    createdAt: v.number(),
+  })
+    .index('by_application', ['applicationId'])
+    .index('by_lease', ['leaseId']),
+
   // Operational Property OS records (relok8.io)
   maintenanceRequests: defineTable({
     propertyId: v.id('properties'),

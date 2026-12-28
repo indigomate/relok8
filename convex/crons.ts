@@ -10,6 +10,13 @@ crons.interval(
   {},
 );
 
+crons.hourly(
+  'expire outstanding takeover requests',
+  { minuteUTC: 40 },
+  (internal as any).workflow.expireApplications,
+  {},
+);
+
 // Run hourly because Europe/Warsaw changes between CET and CEST. The dispatcher
 // checks each subscriber's local hour and an idempotent per-day delivery key.
 crons.hourly(
