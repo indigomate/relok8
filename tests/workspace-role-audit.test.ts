@@ -87,11 +87,15 @@ describe('Tenant and landlord workflow boundaries', () => {
     expect(await alerts(tenant)).toEqual([]);
     expect(await alerts(landlord)).toEqual([]);
     await tenant.mutation(v2.addPropertyDocument, document(propertyId, tenancyId, 'tenancy_parties', 'tenant'));
+    const [savedAlert] = await alerts(landlord, 'landlord');
     expect(await alerts(landlord, 'tenant')).toEqual([]);
     expect(await alerts(landlord, 'landlord')).toEqual([expect.objectContaining({ workspaceRole: 'landlord', actionUrl: expect.stringContaining('/os?role=landlord&from=place&property=') })]);
     await t.run(async ctx => { const rel = (await ctx.db.query('propertyRelationships').collect()).find(r => r.userId === 'landlord')!; await ctx.db.patch(rel._id, { revokedAt: Date.now() }); });
     expect(await alerts(landlord)).toEqual([]);
     expect(await overview(landlord, 'landlord')).toEqual([]);
+    for (const operation of ['hideNotification', 'restoreNotification', 'markRead']) {
+      await expect(landlord.mutation(api.domain.write, { operation, input: { id: savedAlert.id } })).rejects.toThrow('Forbidden');
+    }
   });
   test('unscoped legacy tenant-only documents stay with the uploader', async () => {
     const { t, tenant, propertyId } = await setup();

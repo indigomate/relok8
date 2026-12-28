@@ -435,7 +435,7 @@ export const write = mutation({
     if (operation === 'hideNotification' || operation === 'restoreNotification') {
       const row = await record(ctx, 'notification', text(input.id, 400));
       const ownsNotification = row && (row.ownerId === uid || (identity.emailVerified === true && identity.email && row.ownerId === `email:${identity.email.toLowerCase()}`));
-      if (!row || !ownsNotification) throw new Error('Forbidden');
+      if (!row || !ownsNotification || !await visibleWorkspaceNotification(ctx, row.data, uid)) throw new Error('Forbidden');
       const data = withVisibility(row.data, uid, operation === 'hideNotification', now);
       await put(ctx, 'notification', row.key, row.ownerId, data, row.placeId);
       return withoutVisibility(data);
@@ -443,6 +443,7 @@ export const write = mutation({
     if (operation === 'markRead') {
       const row = await record(ctx, 'notification', text(input.id, 400));
       if (!row || (row.ownerId !== uid && !(identity.emailVerified === true && identity.email && row.ownerId === `email:${identity.email.toLowerCase()}`))) throw new Error('Forbidden');
+      if (!await visibleWorkspaceNotification(ctx, row.data, uid)) throw new Error('Forbidden');
       await put(ctx, 'notification', row.key, row.ownerId, { ...row.data, readAt: now }, row.placeId); return null;
     }
     if (operation === 'toggleSaved') {
