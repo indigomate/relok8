@@ -10,6 +10,8 @@ import { ApplicationDecision } from './ApplicationDecision';
 import { WorkflowStepper } from './WorkflowStepper';
 import { EarlyLockModal } from './EarlyLockModal';
 import { Dialog } from './ui';
+import { HousingTermsSummary } from './HousingTermsSummary';
+import { housingTerms, housingTermsVersion, type HousingTerms } from '../../convex/lib/listingTerms';
 
 type Activity = {
   id: string;
@@ -28,6 +30,9 @@ type Activity = {
     expiresAt: number;
     confirmations?: Record<string, Record<string, { confirmed?: boolean }>>;
     nextAction?: string;
+    termsNeedReview?: boolean;
+    termsSnapshot?: HousingTerms;
+    currentTerms?: HousingTerms;
     timeline?: Array<{
       type: string;
       role?: 'applicant' | 'tenant' | 'landlord';
@@ -72,6 +77,7 @@ export function ConversationApplications({
   const [notice, setNotice] = useState('');
   const decide = useMutation(api.workflow.decide);
   const confirm = useMutation(api.workflow.confirm);
+  const confirmTerms = useMutation(api.workflow.confirmTerms);
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setError('');
@@ -105,6 +111,8 @@ export function ConversationApplications({
     connect_landlord: say('Connect your landlord in My Place', 'Połącz się z właścicielem w Moim miejscu'),
     update_listing: say('Update and publish your listing', 'Zaktualizuj i opublikuj ogłoszenie'),
     wait_for_listing: say('Waiting for the listing to reopen', 'Oczekiwanie na ponowne otwarcie ogłoszenia'),
+    confirm_terms: say('Review the updated housing terms', 'Sprawdź zaktualizowane warunki'),
+    wait_for_terms: say('Waiting for the applicant to review the terms', 'Oczekiwanie na potwierdzenie warunków przez kandydata'),
     review_request: say('Review this request', 'Rozpatrz ten wniosek'),
     wait_for_landlord: say('Waiting for the landlord', 'Oczekiwanie na właściciela'),
     confirm_documents: say('Confirm the signed agreement', 'Potwierdź podpisanie umowy'),
@@ -130,6 +138,7 @@ export function ConversationApplications({
       cancelled: say('Approval cancelled', 'Zatwierdzenie anulowane'),
       expired: say('Request expired', 'Wniosek wygasł'),
       completed: say('Handover completed', 'Przekazanie zakończone'),
+      terms_confirmed: say('Updated terms confirmed', 'Potwierdzono zaktualizowane warunki'),
     } as Record<string, string>)[entry.type] || entry.type;
   };
 
@@ -141,6 +150,16 @@ export function ConversationApplications({
     availableDate: place.availableFrom,
     leaseEndDate: place.leaseEndDate || '',
     publicationStatus: place.publicationStatus,
+    terms: housingTerms({
+      monthlyRent: place.rentPLN,
+      czynszAdmin: place.czynszPLN,
+      deposit: place.depositPLN,
+      billsMode: place.billsMode,
+      fixedBillsPLN: place.fixedBillsPLN,
+      moveInDate: place.availableFrom,
+      leaseEndDate: place.leaseEndDate || '',
+      description: place.rules,
+    }),
   };
   const eligible = prospect && !!threadId && !active && canRequestTakeover(listing);
   if (!a && !eligible) return null;
@@ -211,6 +230,19 @@ export function ConversationApplications({
             {new Date(a.updatedAt).toLocaleString(pl ? 'pl-PL' : 'en-GB')}
           </p>
           {a.reason && <p>{a.reason}</p>}
+          {a.termsNeedReview && a.termsSnapshot && <HousingTermsSummary terms={a.termsSnapshot} locale={locale} heading={say('When you applied', 'Gdy składano wniosek')} />}
+          {(a.currentTerms || a.termsSnapshot) && <HousingTermsSummary terms={(a.currentTerms || a.termsSnapshot)!} locale={locale} heading={a.termsNeedReview ? say('Current terms', 'Aktualne warunki') : undefined} />}
+          {a.status === 'requested' && a.termsNeedReview && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              <p>{say('The advertised terms changed. The applicant must review them before landlord approval.', 'Warunki ogłoszenia się zmieniły. Kandydat musi je potwierdzić przed decyzją właściciela.')}</p>
+              {!p.owner && !p.landlord && (
+                <button type="button" className="mt-2 min-h-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold" disabled={busy}
+                  onClick={() => run(() => confirmTerms({ applicationId: a.id, termsVersion: housingTermsVersion(a.currentTerms!) }))}>
+                  {say('Confirm current terms', 'Potwierdź aktualne warunki')}
+                </button>
+              )}
+            </div>
+          )}
           {!!a.timeline?.length && (
             <details className="rounded-lg border border-slate-200 bg-white px-3 py-2">
               <summary className="cursor-pointer font-medium text-slate-800">
@@ -244,7 +276,7 @@ export function ConversationApplications({
           <ApplicationDecision
             key={a.id + a.status}
             landlord={p.landlord}
-            canApprove={place.publicationStatus !== 'PAUSED'}
+            canApprove={place.publicationStatus !== 'PAUSED' && !a.termsNeedReview}
             applicant={!p.owner && !p.landlord}
             status={a.status}
             busy={busy}

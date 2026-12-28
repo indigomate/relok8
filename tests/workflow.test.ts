@@ -5,6 +5,7 @@ import { api, internal } from "../convex/_generated/api";
 import { invitationKey } from "../convex/lib/invitations";
 import { emptyListingDraft, invalidListingStep, knownMonthlyCost } from "../src/utils/listingFlow";
 import { parseRoute } from "../src/utils/router";
+import { housingTerms, housingTermsVersion } from '../convex/lib/listingTerms';
 const modules = import.meta.glob("../convex/**/*.{ts,js}");
 const ident = (subject: string) => ({
   subject,
@@ -54,12 +55,56 @@ async function setup(connectLandlord = true) {
   }
   return { t, owner, a, b, landlord, id };
 }
-const apply = (client: any, id: string) =>
-  client.mutation(api.workflow.request, {
+const apply = async (client: any, id: string) => {
+  const lease = await client.query(api.leases.getById, { id });
+  return client.mutation(api.workflow.request, {
     listingId: id,
     message: "I would like a viewing and to move in January.",
+    termsAccepted: true,
+    termsVersion: housingTermsVersion(housingTerms(lease)),
   });
+};
 describe("new housing journeys", () => {
+  test('housing terms are reviewed before applying and reconfirmed after material edits', async () => {
+    const { owner, a, b, landlord, id } = await setup();
+    await expect(a.mutation(api.workflow.request, { listingId: id, message: 'Interested', termsAccepted: false, termsVersion: '' }))
+      .rejects.toThrow('Review the advertised housing terms');
+    const applicationId = await apply(a, id);
+    const initial = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(initial.termsSnapshot).toMatchObject({ rentMinor: 200000, depositMinor: 200000, availableFrom: '2027-01-01' });
+    expect(initial.termsNeedReview).toBe(false);
+    await owner.mutation(api.domain.write, { operation: 'updatePlace', input: { placeId: id, updates: { rentPLN: 2250, rules: 'No smoking' } } });
+    const changed = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(changed.termsNeedReview).toBe(true);
+    expect(changed.currentTerms).toMatchObject({ rentMinor: 225000, advertisedNotes: 'No smoking' });
+    await expect(b.mutation(api.workflow.request, { listingId: id, message: 'Interested in viewing', termsAccepted: true, termsVersion: housingTermsVersion(initial.termsSnapshot) }))
+      .rejects.toThrow('housing terms changed');
+    await expect(landlord.mutation(api.workflow.decide, { applicationId, decision: 'approved', reason: '' }))
+      .rejects.toThrow('Applicant must review');
+    await expect(b.mutation(api.workflow.confirmTerms, { applicationId, termsVersion: housingTermsVersion(changed.currentTerms) })).rejects.toThrow('unavailable');
+    await expect(a.mutation(api.workflow.confirmTerms, { applicationId, termsVersion: housingTermsVersion(initial.termsSnapshot) })).rejects.toThrow('housing terms changed');
+    await a.mutation(api.workflow.confirmTerms, { applicationId, termsVersion: housingTermsVersion(changed.currentTerms) });
+    const reviewed = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(reviewed.termsNeedReview).toBe(false);
+    expect(reviewed.timeline.map((entry: any) => entry.type)).toEqual(['requested', 'terms_confirmed']);
+    await landlord.mutation(api.workflow.decide, { applicationId, decision: 'approved', reason: '' });
+    expect((await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0].termsSnapshot.rentMinor).toBe(225000);
+    expect((await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0].agreedTermsVersion).toBe(housingTermsVersion(changed.currentTerms));
+  });
+  test('an older request without a terms snapshot requires applicant review', async () => {
+    const { t, a, landlord, id } = await setup();
+    const applicationId = await apply(a, id);
+    await t.run(async ctx => {
+      const request = await ctx.db.get(applicationId);
+      await ctx.db.patch(applicationId, { data: { ...(request as any).data, termsSnapshot: undefined, termsVersion: undefined } });
+    });
+    const pending = (await a.query(api.workflow.activity, { workspace: 'tenant' }))[0].applications[0];
+    expect(pending).toMatchObject({ termsNeedReview: true, nextAction: 'confirm_terms' });
+    await expect(landlord.mutation(api.workflow.decide, { applicationId, decision: 'approved', reason: '' }))
+      .rejects.toThrow('Applicant must review');
+    await a.mutation(api.workflow.confirmTerms, { applicationId, termsVersion: housingTermsVersion(pending.currentTerms) });
+    await landlord.mutation(api.workflow.decide, { applicationId, decision: 'approved', reason: '' });
+  });
   test('application timelines and next actions stay scoped to each participant', async () => {
     const { owner, a, b, landlord, id } = await setup();
     const first = await apply(a, id);

@@ -443,6 +443,7 @@ export default defineSchema({
       v.literal('requested'), v.literal('approved'), v.literal('declined'),
       v.literal('withdrawn'), v.literal('cancelled'), v.literal('expired'),
       v.literal('confirmation_updated'), v.literal('completed'),
+      v.literal('terms_confirmed'),
     ),
     role: v.optional(v.union(v.literal('applicant'), v.literal('tenant'), v.literal('landlord'))),
     step: v.optional(v.union(v.literal('documents'), v.literal('deposit'), v.literal('keys'))),

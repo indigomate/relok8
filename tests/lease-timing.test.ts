@@ -5,6 +5,7 @@ import { api, internal } from '../convex/_generated/api';
 import { availabilityState, publicLeaseAvailability, validLeaseDates, matchesMoveInDate, todayInPoland, canRequestTakeover } from '../src/utils/leaseTiming';
 import { mapConvexListingToAppListing } from '../src/lib/convex/client';
 import { legacyListingStatus } from '../convex/lib/propertyIdentity';
+import { housingTerms, housingTermsVersion } from '../convex/lib/listingTerms';
 const modules=import.meta.glob('../convex/**/*.{ts,js}');
 const identity=(subject:string)=>({subject,email:subject+'@example.test',emailVerified:true,issuer:'https://clerk.example.test'});
 const listing={title:'Occupied room',address:'Test Street',city:'Warsaw',monthlyRent:2000,deposit:2000,roomType:'Studio',areaM2:25,moveInDate:'2027-01-01',leaseEndDate:'2027-06-30',occupancyStatus:'occupied' as const,amenities:[],images:[],landlordContactEmail:'landlord@example.test',landlordContactPhone:'+48123456789'};
@@ -64,7 +65,7 @@ describe('canonical lease timing persistence',()=>{
   const t=convexTest(schema,modules);const owner=t.withIdentity(identity('owner'));const id=await owner.mutation(api.leases.create,listing);
   await t.run(async ctx=>{await ctx.db.patch(id,{moveInDate:'2020-01-01',leaseEndDate:'2020-06-30'});});
   expect(await t.query(api.leases.get,{})).toEqual([]);
-  await expect(t.withIdentity(identity('applicant')).mutation(api.workflow.request,{listingId:id,message:'Viewing?'})).rejects.toThrow('ended');
+  await expect(t.withIdentity(identity('applicant')).mutation(api.workflow.request,{listingId:id,message:'Viewing?',termsAccepted:true,termsVersion:''})).rejects.toThrow('ended');
   await owner.mutation(api.workflow.publication,{listingId:id,published:false});
   await expect(owner.mutation(api.workflow.publication,{listingId:id,published:true})).rejects.toThrow('dates');
  });
@@ -95,7 +96,8 @@ test('approved handover dates cannot be silently changed by a listing edit',asyn
  const {token}=await owner.mutation(api.domain.write,{operation:'invitation',input:{placeId:id,email:'landlord@example.test',role:'landlord',scheduleDelivery:false}});
  await landlord.mutation((internal as any).domain.acceptInvitationInternal,{token,subject:'landlord',email:'landlord@example.test'});
  const applicant=t.withIdentity(identity('applicant'));
- const applicationId=await applicant.mutation(api.workflow.request,{listingId:id,message:'I would like a takeover.'});
+ const termsVersion=housingTermsVersion(housingTerms((await t.query(api.leases.getById,{id}))!));
+ const applicationId=await applicant.mutation(api.workflow.request,{listingId:id,message:'I would like a takeover.',termsAccepted:true,termsVersion});
  await landlord.mutation(api.workflow.decide,{applicationId,decision:'approved',reason:''});
  await expect(owner.mutation(api.domain.write,{operation:'updatePlace',input:{placeId:id,updates:{availableFrom:'2027-02-01'}}})).rejects.toThrow('Resolve the active handover');
  expect((await t.query(api.leases.getById,{id}))?.moveInDate).toBe('2027-01-01');
@@ -106,5 +108,5 @@ test('legacy date-order mistakes stay visible for confirmation without accepting
  await t.run(async ctx=>{await ctx.db.patch(id,{moveInDate:'2027-09-01',leaseEndDate:'2027-06-30'});});
  const docs=await t.query(api.leases.get,{});expect(docs).toHaveLength(1);
  expect(availabilityState(mapConvexListingToAppListing(docs[0] as any),'en','2026-11-17').kind).toBe('confirm');
- await expect(t.withIdentity(identity('applicant')).mutation(api.workflow.request,{listingId:id,message:'Viewing?'})).rejects.toThrow('dates need updating');
+ await expect(t.withIdentity(identity('applicant')).mutation(api.workflow.request,{listingId:id,message:'Viewing?',termsAccepted:true,termsVersion:''})).rejects.toThrow('dates need updating');
 });

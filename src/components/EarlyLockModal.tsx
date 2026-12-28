@@ -5,11 +5,13 @@ import { RELOK8_LAUNCH_PRICING } from '../config/pricing';
 import type { SupportedLocale } from '../utils/formatters';
 import { canRequestTakeover } from '../utils/leaseTiming';
 import { Button, Dialog, StatusMessage } from './ui';
+import { HousingTermsSummary } from './HousingTermsSummary';
+import { housingTermsVersion, type HousingTerms } from '../../convex/lib/listingTerms';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  listing: { id: string; availableDate: string; leaseEndDate: string; publicationStatus?: string };
+  listing: { id: string; availableDate: string; leaseEndDate: string; publicationStatus?: string; terms: HousingTerms };
   locale: SupportedLocale;
 }
 
@@ -22,20 +24,23 @@ export function EarlyLockModal({ isOpen, onClose, locale, listing }: Props) {
       : 'I’d like to take over this lease. Could you review my request?';
   const [message, setMessage] = useState(defaultMessage);
   const [pending, setPending] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     setError('');
-    if (isOpen) setMessage(defaultMessage);
+    if (isOpen) { setMessage(defaultMessage); setAcceptedTerms(false); }
   }, [isOpen, listing.id, defaultMessage]);
 
   const eligible = canRequestTakeover(listing);
   const submit = async () => {
-    if (!eligible || pending || !message.trim()) return;
+    if (!eligible || pending || !message.trim() || !acceptedTerms) return;
     setPending(true);
     try {
       await request({
         listingId: listing.id,
         message: message.trim(),
+        termsAccepted: true,
+        termsVersion: housingTermsVersion(listing.terms),
         locale: locale === 'pl' ? 'pl' : 'en',
       });
       onClose();
@@ -69,7 +74,7 @@ export function EarlyLockModal({ isOpen, onClose, locale, listing }: Props) {
           </Button>
           <Button
             variant="primary"
-            disabled={!eligible || pending || !message.trim()}
+            disabled={!eligible || pending || !message.trim() || !acceptedTerms}
             loading={pending}
             loadingText={locale === 'pl' ? 'Wysyłanie…' : 'Sending…'}
             onClick={submit}
@@ -80,6 +85,11 @@ export function EarlyLockModal({ isOpen, onClose, locale, listing }: Props) {
       }
     >
       <div className="space-y-4">
+        <HousingTermsSummary terms={listing.terms} locale={locale} />
+        <label className="flex items-start gap-2 text-sm text-slate-800">
+          <input type="checkbox" className="mt-1" checked={acceptedTerms} disabled={pending} onChange={event => setAcceptedTerms(event.target.checked)} />
+          <span>{locale === 'pl' ? 'Zapoznałem się z warunkami ogłoszenia.' : 'I have reviewed the advertised housing terms.'}</span>
+        </label>
         <label className="grid gap-2 text-sm font-medium">
           {locale === 'pl' ? 'Wiadomość do najemcy i właściciela' : 'Message for the tenant and landlord'}
           <textarea

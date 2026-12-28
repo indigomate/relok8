@@ -7,6 +7,7 @@ import {
   grossBilledPerTenancyPLN,
   illustrativeNetRevenueEUR,
 } from '../src/config/pricing';
+import { housingTerms, housingTermsVersion } from '../convex/lib/listingTerms';
 
 const modules = import.meta.glob('../convex/**/*.{ts,js}');
 const identity = (subject: string) => ({
@@ -45,7 +46,8 @@ describe('49 + 49 launch pricing', () => {
       token, subject: 'landlord', email: 'landlord@example.test',
     });
     const applicationId = await applicant.mutation(api.workflow.request, {
-      listingId, message: 'I would like to take over this tenancy.',
+      listingId, message: 'I would like to take over this tenancy.', termsAccepted: true,
+      termsVersion: housingTermsVersion(housingTerms((await t.query(api.leases.getById, { id: listingId }))!)),
     });
     await expect(applicant.query(api.payments.getReservationQuote, { applicationId }))
       .rejects.toThrow('Landlord approval');

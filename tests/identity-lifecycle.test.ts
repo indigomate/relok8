@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { convexTest } from 'convex-test';
 import schema from '../convex/schema';
 import { api, internal } from '../convex/_generated/api';
+import { housingTerms, housingTermsVersion } from '../convex/lib/listingTerms';
 
 const modules = import.meta.glob('../convex/**/*.{ts,js}');
 
@@ -88,6 +89,8 @@ describe('signed Clerk lifecycle processing', () => {
     const appId = await applicant.mutation(api.workflow.request, {
       listingId,
       message: 'Applying before account deletion.',
+      termsAccepted: true,
+      termsVersion: housingTermsVersion(housingTerms((await t.query(api.leases.getById, { id: listingId }))!)),
     });
     await t.mutation((internal as any).propertyMigration.backfillLease, { leaseId: listingId });
 

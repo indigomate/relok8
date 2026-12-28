@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { convexTest } from 'convex-test';
 import schema from '../convex/schema';
 import { api, internal } from '../convex/_generated/api';
+import { housingTerms, housingTermsVersion } from '../convex/lib/listingTerms';
 
 const modules = import.meta.glob('../convex/**/*.{ts,js}');
 const identity = (subject: string) => ({
@@ -219,6 +220,8 @@ describe('Property DNA live dual-write & Relok8 OS isolation', () => {
     const applicationId = await incoming.mutation(api.workflow.request, {
       listingId: leaseId,
       message: 'Would like to take over from January.',
+      termsAccepted: true,
+      termsVersion: housingTermsVersion(housingTerms((await t.query(api.leases.getById, { id: leaseId }))!)),
     });
     await landlord.mutation(api.workflow.decide, {
       applicationId,

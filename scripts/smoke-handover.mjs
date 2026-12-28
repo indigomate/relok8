@@ -337,6 +337,7 @@ try {
   await click(applicant, 'Request landlord approval');
   const dialog = applicant.getByRole('dialog');
   await dialog.locator('textarea').fill('Can I take over your lease in September?');
+  await dialog.getByRole('checkbox', { name: 'I have reviewed the advertised housing terms.' }).check();
   await click(dialog, 'Request landlord approval');
   if (late) {
     await text(applicant, /Waiting for landlord connection/);

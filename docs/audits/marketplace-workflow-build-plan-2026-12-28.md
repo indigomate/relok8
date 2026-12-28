@@ -16,7 +16,13 @@ The next build slice adds an `applicationEvents` history scoped to each applicat
 
 `workflow.activity` projects only the events belonging to applications the current role may already see and returns a role-specific next action. Messages shows that action and a collapsible history inside the conversation. The landlord still sees the portfolio review flow; the applicant and outgoing tenant stay in their own conversation. An expired request is no longer overwritten as a decline when another applicant is approved.
 
-TypeScript, 404 Vitest tests, and the production build passed. Listing and handover Chromium journeys passed, including a 390px application dialog check. Live authenticated production sessions and the hourly cron have not been exercised. Housing-term snapshots, changed-term reconfirmation, and staged release remain in later milestones. No production deployment has occurred.
+TypeScript, 404 Vitest tests, and the production build passed for this slice. Listing and handover Chromium journeys passed, including a 390px application dialog check. Live authenticated production sessions and the hourly cron have not been exercised. The housing terms and release work followed in later slices. No production deployment has occurred.
+
+## Housing terms implementation
+
+The application dialog now shows the advertised rent, administration, utilities mode, deposit, proposed takeover date, lease end, notes, and known monthly cost. The applicant must explicitly review those terms. The request sends a deterministic version of the terms shown in the UI; the server rejects it if the listing changed before submission. The application stores the exact reviewed snapshot and version. Messages compares that snapshot with the current listing, shows both when they differ, and lets only the applicant reconfirm the current version. Landlord approval is blocked until reconfirmation and records the agreed version. Older active applications without a snapshot require review before approval. Usage-based or unknown utilities are never presented as a known amount.
+
+TypeScript, 406 Vitest tests, and the production build passed, including tests for stale UI submissions, changed terms, old applications, and role permissions. The Chromium handover journey was rerun for this slice. No live production accounts or external delivery have been exercised, and no production deployment has occurred.
 
 ## What works today
 

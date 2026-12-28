@@ -269,6 +269,16 @@ describe('Refactored domain views & shared components accessibility', () => {
     meldunekAllowed: true,
     availableDate: '2026-10-01',
     leaseEndDate: '2027-06-30',
+    terms: {
+      currency: 'PLN',
+      rentMinor: 240000,
+      administrationMinor: 0,
+      depositMinor: 240000,
+      billsMode: 'included',
+      availableFrom: '2026-10-01',
+      leaseEndDate: '2027-06-30',
+      advertisedNotes: 'Studio',
+    },
     images: ['/images/listing_warsaw_mokotow_1790621438299.jpg'],
     amenities: ['Wi-Fi'],
     universitiesNearby: ['PW'],
@@ -340,6 +350,8 @@ describe('Refactored domain views & shared components accessibility', () => {
     );
     expect(html).toContain('id="payment-status-title"');
     expect(html).toContain('role="dialog"');
+    expect(html).toContain('Known monthly cost');
+    expect(html).toContain('I have reviewed the advertised housing terms.');
   });
 
   test('MobileBottomNav renders 44px targets and legible labels', () => {

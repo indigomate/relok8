@@ -27,6 +27,7 @@ import { RELOK8_LAUNCH_PRICING } from '../src/config/pricing';
 import { appOrigin } from './lib/appUrl';
 import { syncLegacyLeaseToPropertyV2, recordPropertyAudit } from './lib/propertySync';
 import { applicationNextAction } from './lib/applicationTimeline';
+import { housingTerms, housingTermsVersion, sameHousingTerms } from './lib/listingTerms';
 
 const APP_ORIGIN = appOrigin();
 
@@ -83,7 +84,7 @@ async function applicationEvent(
   ctx: any,
   applicationId: any,
   leaseId: any,
-  type: 'requested' | 'approved' | 'declined' | 'withdrawn' | 'cancelled' | 'expired' | 'confirmation_updated' | 'completed',
+  type: 'requested' | 'approved' | 'declined' | 'withdrawn' | 'cancelled' | 'expired' | 'confirmation_updated' | 'completed' | 'terms_confirmed',
   details: { role?: 'applicant' | 'tenant' | 'landlord'; step?: 'documents' | 'deposit' | 'keys'; confirmed?: boolean } = {},
 ) {
   await ctx.db.insert('applicationEvents', { applicationId, leaseId, type, ...details, createdAt: Date.now() });
@@ -233,11 +234,16 @@ export const activity = query({
         ...r.data,
         name: names.get(r.ownerId) || r.data.name,
         status: expired(r) ? "expired" : r.data.status,
+        termsNeedReview: r.data.status === 'requested' && !expired(r) &&
+          !sameHousingTerms(r.data.termsSnapshot, housingTerms(l)),
+        termsSnapshot: r.data.termsSnapshot,
+        currentTerms: r.data.status === 'requested' ? housingTerms(l) : undefined,
         nextAction: applicationNextAction(
           { ...r.data, status: expired(r) ? 'expired' : r.data.status },
           landlord ? 'landlord' : owner ? 'tenant' : 'applicant',
           !!l.landlordUserId,
           publicLeaseAvailability(l).requestable,
+          !sameHousingTerms(r.data.termsSnapshot, housingTerms(l)),
         ),
         timeline: applicationTimeline(r, applicationHistory),
       })),
@@ -274,6 +280,8 @@ export const request = mutation({
   args: {
     listingId: v.string(),
     message: v.string(),
+    termsAccepted: v.boolean(),
+    termsVersion: v.string(),
     locale: v.optional(v.union(v.literal('en'), v.literal('pl'))),
   },
   handler: async (ctx, a) => {
@@ -290,6 +298,10 @@ export const request = mutation({
       throw new Error(
         "Describe your proposed move-in and viewing arrangements",
       );
+    if (!a.termsAccepted) throw new Error('Review the advertised housing terms before requesting approval');
+    const reviewedTerms = housingTerms(l);
+    if (a.termsVersion !== housingTermsVersion(reviewedTerms))
+      throw new Error('The housing terms changed. Review the current listing and try again');
     const existing = (await placeRecords(ctx, "application", l._id)).find(
       (r: any) =>
         r.ownerId === u.subject &&
@@ -326,6 +338,9 @@ export const request = mutation({
         updatedAt: now,
         expiresAt: now + 7 * 86400000,
         confirmations: {},
+        termsSnapshot: reviewedTerms,
+        termsVersion: a.termsVersion,
+        termsAcceptedAt: now,
       },
     });
     await applicationEvent(ctx, id, l._id, 'requested', { role: 'applicant' });
@@ -378,6 +393,26 @@ export const request = mutation({
     return id;
   },
 });
+export const confirmTerms = mutation({
+  args: { applicationId: v.id('domainRecords'), termsVersion: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireIdentity(ctx);
+    const application = await ctx.db.get(args.applicationId);
+    if (!application || application.kind !== 'application' || !application.placeId ||
+        application.ownerId !== user.subject || application.data.status !== 'requested' || expired(application)) {
+      throw new Error('Request unavailable');
+    }
+    const listing = await lease(ctx, application.placeId);
+    if (!publicLeaseAvailability(listing).requestable) throw new Error('Listing is not accepting applications');
+    const termsSnapshot = housingTerms(listing);
+    if (args.termsVersion !== housingTermsVersion(termsSnapshot))
+      throw new Error('The housing terms changed. Review the current listing and try again');
+    if (sameHousingTerms(application.data.termsSnapshot, termsSnapshot)) return;
+    const now = Date.now();
+    await ctx.db.patch(application._id, { data: { ...application.data, termsSnapshot, termsVersion: args.termsVersion, termsAcceptedAt: now, updatedAt: now } });
+    await applicationEvent(ctx, application._id, listing._id, 'terms_confirmed', { role: 'applicant' });
+  },
+});
 export const decide = mutation({
   args: {
     applicationId: v.id("domainRecords"),
@@ -415,6 +450,8 @@ export const decide = mutation({
     if (a.decision !== "approved" && !a.reason.trim())
       throw new Error("Please explain the decision");
     if (a.decision === "approved") {
+      if (!sameHousingTerms(r.data.termsSnapshot, housingTerms(l)))
+        throw new Error('Applicant must review the current housing terms before approval');
       if (!validLeaseDates(l.moveInDate, l.leaseEndDate) || leaseHasEnded(l.leaseEndDate)) throw new Error("Update the lease dates before approving a takeover");
       if (l.status === "APPROVED" || l.status === "TRANSFERRED")
         throw new Error("Another request has already been approved");
@@ -476,6 +513,7 @@ export const decide = mutation({
         updatedAt: Date.now(),
         decidedBy: u.subject,
         ...(a.decision === 'approved' ? {
+          agreedTermsVersion: housingTermsVersion(housingTerms(l)),
           pricingSnapshot: {
             currency: RELOK8_LAUNCH_PRICING.currency,
             tenantReservationConfirmationGrosze: RELOK8_LAUNCH_PRICING.tenantReservationConfirmationGrosze,

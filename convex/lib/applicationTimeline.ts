@@ -2,6 +2,7 @@ export type ApplicationRole = 'applicant' | 'tenant' | 'landlord';
 export type ApplicationNextAction =
   | 'connect_landlord' | 'review_request' | 'wait_for_landlord'
   | 'update_listing' | 'wait_for_listing'
+  | 'confirm_terms' | 'wait_for_terms'
   | 'confirm_documents' | 'confirm_deposit' | 'confirm_keys'
   | 'wait_for_participants' | 'complete' | 'closed';
 
@@ -13,10 +14,12 @@ export function applicationNextAction(
   role: ApplicationRole,
   landlordConnected: boolean,
   listingRequestable: boolean,
+  termsNeedReview = false,
 ): ApplicationNextAction {
   if (application.status === 'requested') {
     if (!landlordConnected) return role === 'tenant' ? 'connect_landlord' : 'wait_for_landlord';
     if (!listingRequestable) return role === 'tenant' ? 'update_listing' : 'wait_for_listing';
+    if (termsNeedReview) return role === 'applicant' ? 'confirm_terms' : 'wait_for_terms';
     return role === 'landlord' ? 'review_request' : 'wait_for_landlord';
   }
   if (application.status === 'approved') {
