@@ -34,6 +34,7 @@ Reviewed shadcn/ui (MIT) and Tremor (Apache 2.0) for dashboard composition and d
 - `npm run check`: TypeScript, 398 Vitest tests, Vite production build passed.
 - New regression tests cover role-specific listing projection, explicit landlord setup, property access denial after setup, and legacy notification routing.
 - `npm run smoke:handover`: Chromium journey passed listing, invitations, approvals, messages, handover, private documents, repairs, rent records, and native landlord-led tenancy.
+- `npm run smoke:production`: all 34 public routes passed on `relok8.online` at desktop and mobile sizes after the Vercel release.
 - Reviewed 390px screenshots of landlord entry, My Place, and both OS roles. Gateway and OS metrics fit without horizontal overflow; property rows and home details stack; keyboard focus and reduced motion are preserved.
 
 ## Remaining verification
