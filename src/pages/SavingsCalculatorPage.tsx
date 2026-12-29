@@ -4,6 +4,7 @@ import { SupportedLocale, formatPLN } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 
 interface SavingsCalculatorPageProps {
+  fromPlace?: boolean;
   onBack: () => void;
   locale?: SupportedLocale;
   onOpenIntake?: () => void;
@@ -11,6 +12,7 @@ interface SavingsCalculatorPageProps {
 
 export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
   onBack,
+  fromPlace,
   locale = 'en',
   onOpenIntake
 }) => {
@@ -38,7 +40,7 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
             className="inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer p-1 -ml-1 rounded-md hover:bg-indigo-50"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{locale === 'pl' ? 'Wróć do ogłoszeń' : 'Back to rooms'}</span>
+            <span>{fromPlace ? (locale === 'pl' ? 'Wróć do usług' : 'Back to services') : locale === 'pl' ? 'Wróć do ogłoszeń' : 'Back to rooms'}</span>
           </button>
           <span>/</span>
           <span className="text-slate-700 font-medium">{locale === 'pl' ? 'Kalkulator oszczędności' : 'Savings calculator'}</span>
@@ -182,13 +184,13 @@ export const SavingsCalculatorPage: React.FC<SavingsCalculatorPageProps> = ({
                 }}
                 className="w-full py-3.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
               >
-                <span>{locale === 'pl' ? 'Wystaw swój pokój do cesji' : 'List your room for takeover'}</span>
+                <span>{fromPlace ? (locale === 'pl' ? 'Przeprowadzka i cesja' : 'Move & transfer') : locale === 'pl' ? 'Wystaw swój pokój do cesji' : 'List your room for takeover'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
               <button
                 type="button"
-                onClick={() => navigateTo(locale === 'pl' ? '/pl/cesja-template' : '/cesja-template')}
+                onClick={() => navigateTo(locale === 'pl' ? '/pl/cesja-template' : '/cesja-template', fromPlace ? { from: 'place', workspace: 'tenant', returnTab: 'transfer' } : undefined)}
                 className="w-full py-3 rounded-xl bg-indigo-900/50 hover:bg-indigo-900/80 border border-indigo-700/50 text-indigo-100 text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <FileCheck className="w-4 h-4" />

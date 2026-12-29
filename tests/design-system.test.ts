@@ -4,15 +4,18 @@ import { describe, expect, test, vi } from 'vitest';
 
 vi.stubGlobal('window', { location: { search: '', hostname: 'relok8.online', pathname: '/' } });
 
-const state = vi.hoisted(() => ({ authenticated: true, loading: false }));
+const state = vi.hoisted(() => ({ authenticated: true, loading: false, workspaceAccess: undefined as { landlord: boolean } | undefined }));
 
-vi.mock('convex/react', () => ({
+vi.mock('convex/react', async () => {
+  const { getFunctionName } = await import('convex/server');
+  return ({
   useConvexAuth: () => ({ isAuthenticated: state.authenticated, isLoading: state.loading }),
-  useQuery: () => undefined,
+  useQuery: (ref: any) => getFunctionName(ref) === 'workflow:workspaceAccess' ? state.workspaceAccess : undefined,
   useQueries: () => ({}),
   useMutation: () => vi.fn(),
   useAction: () => vi.fn(async () => []),
-}));
+  });
+});
 
 vi.mock('@clerk/react', () => ({
   useUser: () => ({ user: state.authenticated ? { id: 'user_1', imageUrl: '' } : null }),
@@ -397,8 +400,14 @@ describe('Refactored domain views & shared components accessibility', () => {
     expect(devHtml).toContain('relok8.tech');
     expect(devHtml).toContain('Quickstart &amp; Signature Verification');
 
-    const osHtml = renderToStaticMarkup(createElement(Relok8OSPage, { locale: 'en', onRequireLogin: vi.fn() }));
-    expect(osHtml).toContain('relok8.io');
+    const renderOS = () => renderToStaticMarkup(createElement(Relok8OSPage, { locale: 'en', onRequireLogin: vi.fn() }));
+    expect(renderOS()).toContain('Checking workspace access');
+    state.workspaceAccess = { landlord: false };
+    expect(renderOS()).toContain('Landlord access required');
+    expect(renderOS()).not.toContain('Manage your properties');
+    state.workspaceAccess = { landlord: true };
+    expect(renderOS()).toContain('Manage your properties');
+    state.workspaceAccess = undefined;
 
     const svcHtml = renderToStaticMarkup(
       createElement(ServicesPage, { locale: 'en', onBack: vi.fn(), onNavigate: vi.fn() }),

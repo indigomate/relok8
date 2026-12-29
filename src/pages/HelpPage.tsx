@@ -10,6 +10,7 @@ import { FormField } from '../components/ui/FormField';
 import { StatusMessage } from '../components/ui/StatusMessage';
 
 interface HelpPageProps {
+  fromPlace?: boolean;
   onBack: () => void;
   onOpenOnlo: () => void;
   locale?: SupportedLocale;
@@ -132,6 +133,7 @@ const FAQS: FAQItem[] = [
 
 export const HelpPage: React.FC<HelpPageProps> = ({
   onBack,
+  fromPlace,
   onOpenOnlo,
   locale = 'en',
 }) => {
@@ -249,7 +251,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
             className="min-h-11 inline-flex items-center gap-1.5 font-semibold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{locale === 'pl' ? 'Wróć do ogłoszeń' : 'Back to rooms'}</span>
+            <span>{fromPlace ? (locale === 'pl' ? 'Wróć do usług' : 'Back to services') : locale === 'pl' ? 'Wróć do ogłoszeń' : 'Back to rooms'}</span>
           </button>
           <span>/</span>
           <span className="text-slate-700 font-medium">{locale === 'pl' ? 'Centrum pomocy' : 'Help Center'}</span>

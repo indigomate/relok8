@@ -130,6 +130,8 @@ export const myHome = query({
   args: {},
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
+    const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).first();
+    if (profile?.accountStatus === 'deleted') return null;
     const home = await tenantHome(ctx, identity.subject);
     if (!home) return null;
     const { lease, owner } = home;
@@ -137,6 +139,8 @@ export const myHome = query({
     return {
       id: lease._id, title: lease.title, city: lease.city, district: lease.district,
       photo: lease.images?.[0], rentPLN: lease.monthlyRent, occupancyStatus: lease.occupancyStatus,
+      depositPLN: lease.deposit, areaM2: lease.areaM2,
+      canChat: !!lease.landlordUserId && lease.landlordUserId !== identity.subject,
       moveInDate: lease.moveInDate, leaseEndDate: lease.leaseEndDate, status: lease.status,
       owner, landlordConnected: !!lease.landlordUserId,
       workspaceAvailable: !!lease.landlordUserId && !leaseHasEnded(lease.leaseEndDate) &&

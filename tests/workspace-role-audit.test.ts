@@ -140,6 +140,19 @@ describe('Tenant and landlord workflow boundaries', () => {
       await expect(landlord.mutation(api.domain.write, { operation, input: { id: savedAlert.id } })).rejects.toThrow('Forbidden');
     }
   });
+  test('a shared alert points to My Place and a stale relationship cannot reopen an ended tenancy', async () => {
+    const {t, tenant, landlord, propertyId, tenancyId} = await setup();
+    await landlord.mutation(v2.addPropertyDocument, document(propertyId, tenancyId, 'tenancy_parties', 'landlord'));
+    expect(await alerts(tenant, 'tenant')).toContainEqual(expect.objectContaining({ actionUrl: '/place?property=' + propertyId + '&tab=documents' }));
+    await t.run(async ctx => {
+      const row = (await ctx.db.query('tenancyParties').collect()).find(p => p.role === 'tenant')!;
+      await ctx.db.patch(row._id, {status: 'ended', validTo: Date.now()});
+    });
+    expect(await overview(tenant, 'tenant')).toEqual([]);
+    expect(await alerts(tenant, 'tenant')).toEqual([]);
+    expect(await tenant.query(api.leases.myHome, {})).toMatchObject({ workspaceAvailable: false });
+    await expect(tenant.query(v2.getPrivate, {propertyId})).rejects.toThrow('Forbidden');
+  });
   test('unscoped legacy tenant-only documents stay with the uploader', async () => {
     const { t, tenant, propertyId } = await setup();
     await t.run(ctx => ctx.db.insert('propertyDocuments', { propertyId, uploadedByUserId: 'previous-resident', kind: 'receipt', title: 'Private old receipt', visibility: 'tenant_only', createdAt: Date.now() }));

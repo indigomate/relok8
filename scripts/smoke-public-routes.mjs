@@ -26,7 +26,7 @@ const routes = [
   { id: 'landlord-signin-mobile', path: '/landlord/sign-in', expected: 'Sign in to Relok8', viewport: { width: 390, height: 844 } },
   { id: 'landlord-signup-polish', path: '/pl/landlord/sign-up', expected: 'Create your account', viewport: { width: 390, height: 844 } },
   { id: 'landlord-os-mobile', path: '/os?role=landlord', expected: 'Sign in to access Relok8 OS', viewport: { width: 390, height: 844 } },
-  { id: 'tenant-os-mobile', path: '/os?role=tenant', expected: 'Sign in to access Relok8 OS', viewport: { width: 390, height: 844 } },
+  { id: 'tenant-os-mobile', path: '/os?role=tenant', expected: 'Sign in to My Place', viewport: { width: 390, height: 844 } },
   { id: 'help-mobile', path: '/help', viewport: { width: 390, height: 844 } },
   { id: 'help-polish-mobile', path: '/pl/help', viewport: { width: 390, height: 844 } },
   { id: 'help-desktop', path: '/help', viewport: { width: 1440, height: 1000 } },

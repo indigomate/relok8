@@ -34,6 +34,7 @@ import { SupportedLocale } from '../utils/formatters';
 interface AccountPageProps {
   currentUser: UserProfile | null;
   onBack: () => void;
+  fromPlace?: boolean;
   locale: SupportedLocale;
   savedListings?: Listing[];
   onSelectListing?: (listing: Listing) => void;
@@ -47,6 +48,7 @@ interface AccountPageProps {
 export const AccountPage: React.FC<AccountPageProps> = ({
   currentUser,
   onBack,
+  fromPlace = false,
   locale = 'en',
   savedListings = [],
   onRequireLogin,
@@ -55,6 +57,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 }) => {
   const { user: clerkUser } = useUser();
   const clerk = useClerk();
+  const backLabel = fromPlace
+    ? (locale === 'pl' ? 'Wróć do Mojego miejsca' : 'Back to My Place')
+    : (locale === 'pl' ? 'Wróć do przeglądania' : 'Back to explore');
   const upsertProfile = useMutation(api.profiles.upsertProfile);
 
   const [fullName, setFullName] = useState(currentUser?.name || '');
@@ -195,7 +200,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
               {locale === 'pl' ? 'Zaloguj się' : 'Sign in to account'}
             </Button>
             <Button variant="secondary" fullWidth className="sm:w-auto" onClick={onBack}>
-              {locale === 'pl' ? 'Wróć do przeglądania' : 'Back to explore'}
+            {backLabel}
             </Button>
           </div>
         </div>
@@ -213,7 +218,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             leadingIcon={<ArrowLeft className="w-4 h-4" />}
             onClick={onBack}
           >
-            {locale === 'pl' ? 'Wróć do przeglądania' : 'Back to explore'}
+            {backLabel}
           </Button>
 
           <Button

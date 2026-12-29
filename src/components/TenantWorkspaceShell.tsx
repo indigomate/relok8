@@ -1,164 +1,146 @@
-import React from 'react';
-import {
-  ArrowLeftRight,
-  Bell,
-  ChevronRight,
-  CreditCard,
-  FileText,
-  Grid2X2,
-  House,
-  LayoutDashboard,
-  MessageCircle,
-  Wrench,
-} from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ArrowLeftRight, ArrowUpRight, Bell, CalendarDays, ChevronRight, CreditCard,
+  FileText, Grid2X2, House, LayoutDashboard, Menu, MessageCircle, UserRound, Wrench, X } from 'lucide-react';
 import { Relok8Logo } from './BrandLogo';
+import { api } from '../../convex/_generated/api';
+import { useQuery } from 'convex/react';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import './tenant-workspace.css';
 
-type TenantWorkspaceShellProps = {
-  locale: SupportedLocale;
-  name?: string;
-  stats?: { home: number; tenancy: number; repairs: number };
-  children: React.ReactNode;
-};
+export type LinkedDestination = 'messages' | 'account' | 'notifications' | 'transfer' | 'services';
+export type TenantSection = 'overview' | 'maintenance' | 'documents' | 'ledger' | LinkedDestination;
 
-type TenantNavItem = {
-  label: string;
-  path: string;
-  icon: React.ComponentType<any>;
-  tab?: string;
-};
-
-function greeting(locale: SupportedLocale, name: string) {
-  const hour = new Date().getHours();
-  const en = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const pl = hour < 12 ? 'Dzień dobry' : hour < 18 ? 'Dzień dobry' : 'Dobry wieczór';
-  return locale === 'pl' ? `${pl}, ${name}` : `${en}, ${name}`;
+export function openSection(locale: SupportedLocale, section: TenantSection, params: Record<string, string> = {}) {
+  const prefix = locale === 'pl' ? '/pl' : '';
+  if (section === 'messages' || section === 'account' || section === 'notifications') {
+    navigateTo(prefix + '/' + section, { ...params, workspace: 'tenant', from: 'place' });
+  } else {
+    navigateTo(prefix + '/place', section === 'overview' ? params : { ...params, tab: section });
+  }
 }
 
-export function TenantWorkspaceShell({ locale, name, stats = { home: 0, tenancy: 0, repairs: 0 }, children }: TenantWorkspaceShellProps) {
-  const pl = locale === 'pl';
-  const prefix = pl ? '/pl' : '';
-  const say = (en: string, po: string) => (pl ? po : en);
-  const currentPath = typeof window !== 'undefined' && window.location ? (window.location.pathname || '') : '';
-  const displayName = name?.trim() || say('there', 'tam');
+function greeting(locale: SupportedLocale, name?: string) {
+  const hour = new Date().getHours();
+  const en = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const pl = hour < 18 ? 'Dzień dobry' : 'Dobry wieczór';
+  return (locale === 'pl' ? pl : en) + (name ? ', ' + name : '');
+}
 
-  const nav: TenantNavItem[] = [
-    { label: say('My Place', 'Moje miejsce'), path: `${prefix}/place`, icon: House },
-    { label: say('Payments', 'Płatności'), path: `${prefix}/os`, tab: 'ledger', icon: CreditCard },
-    { label: say('Requests', 'Zgłoszenia'), path: `${prefix}/os`, tab: 'maintenance', icon: Wrench },
-    { label: say('Documents', 'Dokumenty'), path: `${prefix}/os`, tab: 'documents', icon: FileText },
-    { label: say('Move & transfer', 'Przeprowadzka i cesja'), path: `${prefix}/list`, icon: ArrowLeftRight },
-    { label: say('Services', 'Usługi'), path: `${prefix}/services`, icon: Grid2X2 },
-    { label: say('Messages', 'Wiadomości'), path: `${prefix}/messages`, icon: MessageCircle },
+type Props = {
+  locale: SupportedLocale;
+  section: TenantSection;
+  name?: string;
+  avatar?: string;
+  showOverview: boolean;
+  current: boolean;
+  repairs?: number;
+  children: ReactNode;
+};
+
+export function TenantWorkspaceShell({ locale, section, name, avatar, current, repairs, showOverview, children }: Props) {
+  const say = (en: string, po: string) => locale === 'pl' ? po : en;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const unread = useQuery(api.domain.read, { operation: 'notifications', input: { workspaceRole: 'tenant' } }) as { readAt?: number }[] | undefined;
+  const count = unread?.filter(n => !n.readAt).length || 0;
+  const nav = [
+    { id: 'overview', label: say('My Place', 'Moje miejsce'), icon: House },
+    { id: 'ledger', label: say('Payments', 'Płatności'), icon: CreditCard },
+    { id: 'maintenance', label: say('Requests', 'Zgłoszenia'), icon: Wrench },
+    { id: 'documents', label: say('Documents', 'Dokumenty'), icon: FileText },
+    { id: 'transfer', label: say('Move & transfer', 'Przeprowadzka i cesja'), icon: ArrowLeftRight },
+    { id: 'services', label: say('Services', 'Usługi'), icon: Grid2X2 },
+    { id: 'messages', label: say('Messages', 'Wiadomości'), icon: MessageCircle },
+  ] as const;
+  const title = nav.find(n => n.id === section)?.label ?? (section === 'account' ? say('Account', 'Konto') : say('Notifications', 'Powiadomienia'));
+  const go = (to: TenantSection) => {
+    dialog.current?.close();
+    openSection(locale, to);
+  };
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 961px)');
+    const close = () => { if (desktop.matches) dialog.current?.close(); };
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, []);
+  const sidebar = <>
+    <div className="r8-tenant-sidebar__brand"><Relok8Logo height={30} theme="dark" /></div>
+    <nav className="r8-tenant-sidebar__nav" aria-label={say('Tenant workspace', 'Przestrzeń najemcy')}>
+      {nav.map(({ id, label, icon: Icon }) => (
+        <button key={id} type="button" className={'r8-tenant-nav-item' + (section === id ? ' is-active' : '')}
+          aria-current={section === id ? 'page' : undefined} onClick={() => go(id)}>
+          <Icon className="r8-tenant-nav-item__icon" aria-hidden="true" />
+          <span>{label}</span>
+          {id === 'maintenance' && !!repairs ? <span className="tp-count">{repairs}</span> :
+            section === id && <ChevronRight className="r8-tenant-nav-item__arrow" aria-hidden="true" />}
+        </button>
+      ))}
+    </nav>
+    <div className="tp-side-end">
+      <button type="button" onClick={() => navigateTo(locale === 'pl' ? '/pl' : '/')}>
+        {say('Explore homes', 'Przeglądaj lokale')} <ArrowUpRight size={17} aria-hidden="true" />
+      </button>
+    </div>
+  </>;
+  const jump = (id: string) => {
+    const target = document.getElementById(id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  };
+  const stats = [
+    { icon: House, value: 1, label: say('My home', 'Mój lokal'), action: () => jump('tenant-home') },
+    { icon: CalendarDays, value: Number(current), label: say('Current tenancy', 'Aktualny najem'), action: () => jump('tenant-term') },
+    { icon: Wrench, value: repairs ?? '—', label: say('Open requests', 'Otwarte zgłoszenia'), action: () => go('maintenance') },
   ];
-
-  const go = (item: TenantNavItem) => navigateTo(item.path, item.tab ? { role: 'tenant', tab: item.tab, from: 'place' } : undefined);
-  const isActive = (item: TenantNavItem) => item.path.endsWith('/place')
-    ? currentPath.endsWith('/place') || currentPath.endsWith('/my-place')
-    : item.path.endsWith('/services')
-      ? currentPath.endsWith('/services')
-      : item.path.endsWith('/messages')
-        ? currentPath.endsWith('/messages')
-        : item.path.endsWith('/list')
-          ? currentPath.endsWith('/list')
-          : currentPath.endsWith('/os') && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === item.tab;
-
   return (
-    <main className="r8-tenant-shell" data-tenant-workspace>
-      <aside className="r8-tenant-sidebar" aria-label={say('Tenant workspace navigation', 'Nawigacja przestrzeni najemcy')}>
-        <div className="r8-tenant-sidebar__brand">
-          <Relok8Logo height={32} theme="dark" />
-          <span>{say('Tenant workspace', 'Przestrzeń najemcy')}</span>
+    <div className="r8-tenant-shell" data-tenant-workspace={section}>
+      <aside className="r8-tenant-sidebar">{sidebar}</aside>
+      <dialog className="tp-menu" aria-label={say('Navigation', 'Nawigacja')} ref={dialog} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+        <div className="r8-tenant-sidebar">
+          <button type="button" className="tp-close" aria-label={say('Close menu', 'Zamknij menu')} onClick={() => dialog.current?.close()}><X /></button>
+          {sidebar}
         </div>
-
-        <nav className="r8-tenant-sidebar__nav">
-          {nav.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item);
-            return (
-              <button
-                key={item.label}
-                type="button"
-                className={`r8-tenant-nav-item${active ? ' is-active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => go(item)}
-              >
-                <Icon className="r8-tenant-nav-item__icon" aria-hidden="true" />
-                <span>{item.label}</span>
-                {active && <ChevronRight className="r8-tenant-nav-item__arrow" aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="r8-tenant-sidebar__flex">
-          <p className="r8-tenant-sidebar__flex-kicker">Relok8 Flex</p>
-          <p>{say('Rent coverage, peace of mind.', 'Spokojniejszy najem i ochrona czynszu.')}</p>
-          <button type="button" onClick={() => navigateTo(`${prefix}/services`)}>
-            {say('Explore services', 'Zobacz usługi')} <ArrowLeftRight aria-hidden="true" />
-          </button>
-        </div>
-        <div className="r8-tenant-sidebar__footer">
-          <span>Relok8</span>
-          <small>v2.0</small>
-        </div>
-      </aside>
-
+      </dialog>
       <div className="r8-tenant-main">
         <header className="r8-tenant-topbar">
-          <div className="r8-tenant-breadcrumbs" aria-label={say('Current location', 'Bieżąca lokalizacja')}>
+          <div className="r8-tenant-breadcrumbs">
+            <button type="button" aria-haspopup="dialog" className="tp-open" aria-label={say('Open menu', 'Otwórz menu')} onClick={() => dialog.current?.showModal()}><Menu /></button>
             <LayoutDashboard aria-hidden="true" />
-            <span>{say('Tenant workspace', 'Przestrzeń najemcy')}</span>
-            <span aria-hidden="true">/</span>
-            <strong>{say('My Place', 'Moje miejsce')}</strong>
+            <span>{say('Tenant workspace', 'Przestrzeń najemcy')}</span><span aria-hidden="true">/</span>
+            <strong aria-live="polite">{title}</strong>
           </div>
           <div className="r8-tenant-topbar__actions">
-            <button type="button" className="r8-tenant-icon-button" aria-label={say('Open notifications', 'Otwórz powiadomienia')} onClick={() => navigateTo(`${prefix}/notifications`)}>
-              <Bell aria-hidden="true" />
-              <span className="r8-tenant-notification-dot" aria-hidden="true" />
+            <button type="button" className="r8-tenant-icon-button" aria-label={say('Open notifications', 'Otwórz powiadomienia') + (count ? say(', unread ', ', nieprzeczytane ') + count : '')} onClick={() => go('notifications')}>
+              <Bell aria-hidden="true" />{!!count && <span className="r8-tenant-notification-dot" aria-hidden="true" />}
             </button>
-            <button type="button" className="r8-tenant-profile-button" aria-label={say('Open account', 'Otwórz konto')} onClick={() => navigateTo(`${prefix}/account`)}>
-              <span>{displayName.slice(0, 1).toUpperCase()}</span>
+            <button type="button" className="r8-tenant-profile-button" aria-label={say('Open account', 'Otwórz konto')} onClick={() => go('account')}>
+              {avatar ? <img src={avatar} alt="" /> : name ? name[0].toUpperCase() : <UserRound size={18}/>}
             </button>
           </div>
         </header>
-
         <div className="r8-tenant-content">
-          <section className="r8-tenant-hero" aria-labelledby="tenant-workspace-title">
-            <div className="r8-tenant-hero__image" aria-hidden="true" />
-            <div className="r8-tenant-hero__veil" aria-hidden="true" />
-            <div className="r8-tenant-hero__content">
-              <p className="r8-tenant-eyebrow">Relok8 · {say('Tenant OS', 'Tenant OS')}</p>
-              <h1 id="tenant-workspace-title">{greeting(locale, displayName)}</h1>
-              <p>{say('Your tenancy overview and next steps, all in one place.', 'Podsumowanie najmu i kolejne kroki w jednym miejscu.')}</p>
-            </div>
-          </section>
-
-          <section className="r8-tenant-stat-grid" aria-label={say('Tenancy overview', 'Podsumowanie najmu')}>
-            <button type="button" className="r8-tenant-stat-card" onClick={() => go(nav[0])}>
-              <span className="r8-tenant-stat-card__icon"><House aria-hidden="true" /></span>
-              <span><strong>{stats.home}</strong><small>{say('My home', 'Moje mieszkanie')}</small></span>
-              <ChevronRight aria-hidden="true" />
-            </button>
-            <button type="button" className="r8-tenant-stat-card" onClick={() => navigateTo(`${prefix}/os`, { role: 'tenant', from: 'place' })}>
-              <span className="r8-tenant-stat-card__icon"><LayoutDashboard aria-hidden="true" /></span>
-              <span><strong>{stats.tenancy}</strong><small>{say('Current tenancy', 'Aktualny najem')}</small></span>
-              <ChevronRight aria-hidden="true" />
-            </button>
-            <button type="button" className="r8-tenant-stat-card" onClick={() => go(nav[2])}>
-              <span className="r8-tenant-stat-card__icon"><Wrench aria-hidden="true" /></span>
-              <span><strong>{stats.repairs}</strong><small>{say('Open requests', 'Otwarte zgłoszenia')}</small></span>
-              <ChevronRight aria-hidden="true" />
-            </button>
-          </section>
-
-          <section className="r8-tenant-workspace-content" aria-label={say('Home details', 'Szczegóły mieszkania')}>
-            {children}
-          </section>
+          {showOverview && section === 'overview' && <>
+            <section className="r8-tenant-hero" aria-labelledby="tenant-workspace-title">
+              <div className="r8-tenant-hero__image" aria-hidden="true" />
+              <div className="r8-tenant-hero__veil" aria-hidden="true" />
+              <div className="r8-tenant-hero__content">
+                <p className="r8-tenant-eyebrow">{say('My Place', 'Moje miejsce')}</p>
+                <h1 id="tenant-workspace-title">{greeting(locale, name)}</h1>
+                <p>{say('Your home and tenancy at a glance.', 'Twój lokal i najem w skrócie.')}</p>
+              </div>
+            </section>
+            <section className="r8-tenant-stat-grid" aria-label={say('Tenancy overview', 'Podsumowanie najmu')}>
+              {stats.map(({ icon: Icon, label, value, action }) => (
+                <button key={label} type="button" className="r8-tenant-stat-card" onClick={action}>
+                  <span className="r8-tenant-stat-card__icon"><Icon aria-hidden="true" /></span>
+                  <span><strong>{value}</strong><small>{label}</small></span><ChevronRight aria-hidden="true" />
+                </button>
+              ))}
+            </section>
+          </>}
+          {children}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

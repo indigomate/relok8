@@ -25,7 +25,7 @@ export const invite = mutation({
     const tenancies = await ctx.db.query('tenancies').withIndex('by_property', q => q.eq('propertyId', args.propertyId)).collect();
     if (tenancies.some(t => t.status === 'current' && !leaseHasEnded(t.endDate))) throw new Error('This property already has a current tenant');
     const existing = await ctx.db.query('nativeTenancyInvitations').withIndex('by_property', q => q.eq('propertyId', args.propertyId)).collect();
-    if (existing.some(i => i.status === 'pending' && i.expiresAt > Date.now())) throw new Error('Cancel the pending invitation before sending another');
+    if (existing.some(i => i.status === 'pending' && i.expiresAt > Date.now() && !leaseHasEnded(i.endDate))) throw new Error('Cancel the pending invitation before sending another');
     const now = Date.now();
     const id = await ctx.db.insert('nativeTenancyInvitations', { propertyId: args.propertyId, landlordUserId: identity.subject, tenantEmail: email, status: 'pending', startDate: args.startDate, endDate: args.endDate, rentMinor: Math.round(args.rentPLN * 100), depositMinor: Math.round(args.depositPLN * 100), createdAt: now, expiresAt: now + 7 * 86400000 });
     await recordPropertyAudit(ctx, { actorId: identity.subject, action: 'native_tenancy_invited', resourceType: 'nativeTenancyInvitation', resourceId: String(id), source: 'relok8_io_os', metadata: { propertyId: String(args.propertyId) } });
@@ -49,7 +49,7 @@ export const forProperty = query({
   args: { propertyId: v.id('properties') },
   handler: async (ctx, args) => {
     await requirePropertyPermission(ctx, args.propertyId, 'view_tenancy', 'landlord');
-    return (await ctx.db.query('nativeTenancyInvitations').withIndex('by_property', q => q.eq('propertyId', args.propertyId)).collect()).filter(i => i.status === 'pending' && i.expiresAt > Date.now()).map(i => ({ id: i._id, tenantEmail: i.tenantEmail, startDate: i.startDate, endDate: i.endDate, rentMinor: i.rentMinor, depositMinor: i.depositMinor }));
+    return (await ctx.db.query('nativeTenancyInvitations').withIndex('by_property', q => q.eq('propertyId', args.propertyId)).collect()).filter(i => i.status === 'pending' && i.expiresAt > Date.now() && !leaseHasEnded(i.endDate)).map(i => ({ id: i._id, tenantEmail: i.tenantEmail, startDate: i.startDate, endDate: i.endDate, rentMinor: i.rentMinor, depositMinor: i.depositMinor }));
   },
 });
 
@@ -71,7 +71,7 @@ export const mineForVerifiedEmail = internalQuery({
     const profile = await ctx.db.query('profiles').withIndex('by_userId', q => q.eq('userId', identity.subject)).first();
     if (profile?.accountStatus === 'deleted') throw new Error('Forbidden');
     const invites = await ctx.db.query('nativeTenancyInvitations').withIndex('by_email', q => q.eq('tenantEmail', args.email)).collect();
-    return Promise.all(invites.filter(i => i.status === 'pending' && i.expiresAt > Date.now() && i.landlordUserId !== identity.subject).map(async i => {
+    return Promise.all(invites.filter(i => i.status === 'pending' && i.expiresAt > Date.now() && !leaseHasEnded(i.endDate) && i.landlordUserId !== identity.subject).map(async i => {
       const property = await ctx.db.get(i.propertyId);
       return property && property.status === 'active' ? { id: i._id, property: { title: property.title, city: property.city, addressLine1: property.addressLine1 }, startDate: i.startDate, endDate: i.endDate, rentMinor: i.rentMinor, depositMinor: i.depositMinor } : null;
     })).then(rows => rows.filter(Boolean));
@@ -98,6 +98,7 @@ export const acceptVerified = internalMutation({
     if (profile?.accountStatus === 'deleted') throw new Error('Forbidden');
     const invitation = await ctx.db.get(args.invitationId);
     if (!invitation || invitation.status !== 'pending' || invitation.expiresAt <= Date.now() || invitation.tenantEmail !== args.verifiedEmail.toLowerCase() || invitation.landlordUserId === identity.subject) throw new Error('Invitation unavailable');
+    if (leaseHasEnded(invitation.endDate)) throw new Error('Invitation unavailable');
     const property = await ctx.db.get(invitation.propertyId);
     if (!property || property.status !== 'active' || property.legacyLeaseId) throw new Error('Property unavailable');
     await requireEmptyHome(ctx, identity.subject);

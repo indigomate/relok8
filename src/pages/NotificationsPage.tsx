@@ -475,12 +475,15 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
                             {locale === 'pl' ? 'Oznacz' : 'Read'}
                           </Button>
                         )}
-                        {n.actionUrl?.startsWith('/os?') ? (
-                          <Button variant="tertiary" size="md" onClick={() => navigateTo((locale === 'pl' ? '/pl' : '') + n.actionUrl)}>{locale === 'pl' ? 'Otwórz przestrzeń' : 'Open workspace'}</Button>
+                        {(n.actionUrl?.startsWith('/os?') || n.actionUrl?.startsWith('/place?')) ? (
+                          <Button variant="tertiary" size="md" onClick={() => {
+                            void handleMarkAsRead(n.id);
+                            navigateTo((locale === 'pl' ? '/pl' : '') + n.actionUrl);
+                          }}>{locale === 'pl' ? 'Otwórz przestrzeń' : 'Open workspace'}</Button>
                         ) : n.conversation?.startsWith('/messages?') ? (
                           <Button variant="tertiary" size="md" onClick={() => {
                             void handleMarkAsRead(n.id);
-                            navigateTo((locale === 'pl' ? '/pl' : '') + n.conversation + (n.conversation?.includes('workspace=') ? '' : '&workspace=' + workspaceRole));
+                            navigateTo((locale === 'pl' ? '/pl' : '') + n.conversation + (n.conversation?.includes('workspace=') ? '' : '&workspace=' + workspaceRole) + (workspaceRole === 'tenant' && new URLSearchParams(window.location.search).get('from') === 'place' ? '&from=place' : ''));
                           }}>
                             {locale === 'pl' ? 'Otwórz rozmowę' : 'Open conversation'}
                           </Button>

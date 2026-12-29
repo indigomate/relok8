@@ -142,17 +142,17 @@ export function ServicesPage({
           t('Manage your home and connect your landlord.', 'Zarządzaj lokalem i zaproś właściciela.'),
         ],
         [
-          '/os?tab=maintenance',
+          '/place?tab=maintenance',
           t('Repairs', 'Naprawy'),
-          t('Report an issue or track a repair in Relok8 OS.', 'Zgłoś problem lub śledź naprawę w Relok8 OS.'),
+          t('Report an issue or track a repair in My Place.', 'Zgłoś problem lub śledź naprawę w Moim miejscu.'),
         ],
         [
-          '/os?tab=documents',
+          '/place?tab=documents',
           t('Property documents', 'Dokumenty lokalu'),
           t('Find shared files and tenancy records.', 'Znajdź udostępnione pliki i dokumenty najmu.'),
         ],
         [
-          '/os?tab=ledger',
+          '/place?tab=ledger',
           t('Rent schedule', 'Harmonogram czynszu'),
           t('Check recorded amounts and due dates.', 'Sprawdź zapisane kwoty i terminy płatności.'),
         ],

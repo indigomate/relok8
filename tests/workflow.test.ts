@@ -667,9 +667,17 @@ describe('One tenant home and conversation-only requests', () => {
     const { owner } = await setup(false);
     expect(await owner.query(api.leases.myHome,{})).toMatchObject({owner:true,landlordConnected:false,workspaceAvailable:false});
   });
-  test('a second home cannot be assigned by handover over a current home', async () => {
+  test.each(['listing', 'invitation'])('a second home cannot be assigned by handover over a current home from a %s', async source => {
     const {a,owner,landlord,id}=await setup();
-    const previous = await a.mutation(api.leases.create,{...listing,title:'Existing home'});
+    let previous;
+    if (source === 'listing') {
+      previous = await a.mutation(api.leases.create,{...listing,title:'Existing home'});
+    } else {
+      await landlord.mutation(api.profiles.startLandlordWorkspace, {});
+      previous = await landlord.mutation((api as any).propertiesV2.createProperty, { kind:'apartment', title:'Existing home', city:'Lublin', addressLine1:'Another street 3' });
+      const invitationId = await landlord.mutation((api as any).nativeTenancy.invite, { propertyId:previous, tenantEmail:'a@example.test', startDate:'2031-02-01', endDate:'2032-02-01', rentPLN:800, depositPLN:800 });
+      await a.mutation((internal as any).nativeTenancy.acceptVerified, { invitationId, verifiedEmail:'a@example.test' });
+    }
     const applicationId=await apply(a,id);
     await landlord.mutation(api.workflow.decide,{applicationId,decision:'approved',reason:''});
     for (const step of ['documents','deposit','keys'] as const) {
@@ -679,7 +687,8 @@ describe('One tenant home and conversation-only requests', () => {
       }
     }
     await expect(a.mutation(api.workflow.confirm,{applicationId,step:'keys',confirmed:true})).rejects.toThrow('already has a home');
-    expect((await a.query(api.leases.myHome,{}))?.id).toBe(previous);
+    if (source === 'listing') expect((await a.query(api.leases.myHome,{}))?.id).toBe(previous);
+    else expect((await a.query((api as any).nativeTenancy.myCurrentHome,{})).property.id).toBe(previous);
     expect((await owner.query(api.leases.myHome,{}))?.status).toBe('APPROVED');
   });
   test('applying and managing properties never populate a tenant home', async () => {

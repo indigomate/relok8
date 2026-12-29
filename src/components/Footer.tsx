@@ -3,7 +3,7 @@ import { ENABLED_CITIES } from '../data/cities';
 import { SupportedLocale } from '../utils/formatters';
 import { t } from '../utils/translations';
 import { navigateTo, navigateToCity } from '../utils/router';
-import { corporateDestination, domainPath, resolveSiteScope, Relok8SiteScope } from '../utils/domains';
+import { corporateDestination, resolveSiteScope, Relok8SiteScope } from '../utils/domains';
 
 interface FooterProps {
   onOpenReportListing?: () => void;
@@ -24,7 +24,7 @@ export const Footer: React.FC<FooterProps> = ({
   if (resolvedScope !== 'marketplace') return null;
   const strings = t[locale === 'pl' ? 'pl' : 'en'];
   const companyDest = corporateDestination('', locale === 'pl' ? 'pl' : 'en');
-  const osHref = domainPath('io', locale === 'pl' ? 'pl' : 'en');
+  const placeHref = locale === 'pl' ? '/pl/place' : '/place';
 
   const handleLink = (path: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -223,14 +223,14 @@ export const Footer: React.FC<FooterProps> = ({
               </li>
               <li>
                 <a
-                  href={osHref}
+                  href={placeHref}
                   onClick={(e) => {
                     e.preventDefault();
-                    navigateTo(osHref);
+                    navigateTo(placeHref);
                   }}
                   className="text-slate-600 hover:text-indigo-600 transition-colors flex items-center min-h-11 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
                 >
-                  {locale === 'pl' ? 'Otwórz Relok8 OS' : 'Open Relok8 OS'}
+                  {locale === 'pl' ? 'Moje miejsce' : 'My Place'}
                 </a>
               </li>
               <li>

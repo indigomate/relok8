@@ -1,19 +1,23 @@
 import { timingLabels, leaseHasEnded } from '../utils/leaseTiming';
 import { formatDate, formatPLN } from '../utils/formatters';
 import { useEffect, useState } from 'react';
+import { MessageCircle, Phone } from 'lucide-react';
+import type { FunctionReturnType } from 'convex/server';
 import { PropertySettings } from './PropertySettings';
 import { useQuery, useMutation, useAction, useConvexAuth } from 'convex/react';
 import { api } from '../../convex/_generated/api';
-import { navigateTo, navigateToListing } from '../utils/router';
+import { navigateTo } from '../utils/router';
 import { SupportedLocale } from '../utils/formatters';
 import { DeleteListingControl } from './DeleteListingControl';
 export function HomeDetails({
   locale = 'en',
   onRequireLogin,
   onDeleteListing,
+  home,
   workspace,
 }: {
-  workspace?: 'landlord' | 'tenant';
+  workspace: 'landlord' | 'tenant';
+  home?: FunctionReturnType<typeof api.leases.myHome>;
   locale?: SupportedLocale;
   onRequireLogin: () => void;
   onDeleteListing?: (id: string) => Promise<boolean | void> | void;
@@ -26,7 +30,6 @@ export function HomeDetails({
 
   const search = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   const token = landlordOnly ? search.get('invite') : null;
-  const home = useQuery(api.leases.myHome, isAuthenticated && !landlordOnly ? {} : 'skip');
   const places = useQuery(
     api.workflow.activity,
     isAuthenticated && landlordOnly && !token ? { workspace: 'properties' } : 'skip',
@@ -44,6 +47,11 @@ export function HomeDetails({
     [invitePlace, setInvitePlace] = useState('');
 
   const [selectedId, setSelectedId] = useState(() => search.get('listing') || search.get('chat') || '');
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const selected = places?.find((p) => p.id === selectedId) || places?.[0];
   const p = landlordOnly
     ? selected && { ...selected, owner: false, photo: undefined, district: selected.address }
@@ -113,16 +121,17 @@ export function HomeDetails({
   const connected = p?.landlordConnected;
   const markedVacant = !landlordOnly && home?.owner && home.occupancyStatus === 'vacant';
   const canConfirmOccupancy = markedVacant && !ended && home?.workspaceCanPrepare;
+  const needsSetup = !landlordOnly && !home?.workspaceAvailable;
   const canOpenWorkspace = connected && (landlordOnly ||
     (!ended && !markedVacant && (home?.workspaceAvailable || home?.workspaceCanPrepare)));
   return (
-    <section className="space-y-5 text-sm">
+    <section className={landlordOnly ? 'space-y-5 text-sm' : 'tp-controls text-sm'}>
       {error && (
         <p role="alert" className="bg-red-50 text-red-700 p-4 rounded-xl">
           {error}
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <p className="tp-notice" role="status">{notice}</p>}
       {token && (
         <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
           <h2 className="text-base font-bold">{say('Landlord invitation', 'Zaproszenie właściciela')}</h2>
@@ -158,29 +167,12 @@ export function HomeDetails({
         </section>
       )}
 
-      {!token && !p && (
+      {landlordOnly && !token && !p && (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-9">
-          <h2 className="text-xl font-bold tracking-tight">
-            {landlordOnly
-              ? say('No connected properties', 'Brak połączonych lokali')
-              : say('Add your home', 'Dodaj swoje mieszkanie')}
-          </h2>
+          <h2 className="text-xl font-bold tracking-tight">{say('No connected properties', 'Brak połączonych lokali')}</h2>
           <p className="mt-2 max-w-md text-slate-600 leading-6">
-            {landlordOnly
-              ? say(
-                  'Open the invitation from your tenant to connect a property.',
-                  'Otwórz zaproszenie od najemcy, aby połączyć lokal.',
-                )
-              : say(
-                  'List the place you rent and invite your landlord. You can have one home at a time.',
-                  'Dodaj wynajmowane mieszkanie i zaproś właściciela. Możesz mieć jeden lokal naraz.',
-                )}
+            {say('Open the invitation from your tenant to connect a property.', 'Otwórz zaproszenie od najemcy, aby połączyć lokal.')}
           </p>
-          {!landlordOnly && (
-            <button className={primary + ' mt-6'} onClick={() => navigateTo(prefix + '/list')}>
-              {say('Add my home', 'Dodaj lokal')}
-            </button>
-          )}
         </section>
       )}
       {landlordOnly && places && places.length > 1 && (
@@ -205,8 +197,8 @@ export function HomeDetails({
         </label>
       )}
       {!token && p && (
-        <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-100">
-          <div className="p-5 sm:p-7 space-y-6">
+        <article className={landlordOnly ? "overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-100" : "tp-management"}>
+          {landlordOnly && <div className="p-5 sm:p-7 space-y-6">
             <div className="flex flex-wrap gap-5 items-center">
               {p.photo && (
                 <img className="h-44 w-full sm:h-28 sm:w-40 rounded-xl object-cover" alt="" src={p.photo} />
@@ -248,11 +240,11 @@ export function HomeDetails({
                   ),
               )}
             </dl>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-7 bg-[var(--color-bg-subtle)] border-t border-[var(--color-border)]">
+          </div>}
+          {(landlordOnly || needsSetup) && <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-7 bg-[var(--color-bg-subtle)] border-t border-[var(--color-border)]">
             <div>
               <h3 className="font-bold">
-                {say('Manage my place', 'Zarządzaj miejscem')}
+                {landlordOnly ? say('Manage my place', 'Zarządzaj miejscem') : say('Tenancy access', 'Dostęp do najmu')}
               </h3>
               <p className="mt-1 text-slate-600">
                 {canOpenWorkspace
@@ -283,22 +275,22 @@ export function HomeDetails({
                 className={primary}
                 disabled={busy}
                 onClick={() => run(async () => {
-                  if (!landlordOnly && !home?.workspaceAvailable) await prepareWorkspace({});
-                  navigateTo(prefix + '/os', { role: landlordOnly ? 'landlord' : 'tenant', listing: p.id, from: 'place' });
+                  if (landlordOnly) navigateTo(prefix + '/os', { role: 'landlord', listing: p.id, from: 'place' });
+                  else await prepareWorkspace({});
                 })}
               >
-                <span>{busy ? say('Opening…', 'Otwieranie…') : say('Manage my place', 'Zarządzaj miejscem')}</span>
+                <span>{busy ? say('Opening…', 'Otwieranie…') : landlordOnly ? say('Manage my place', 'Zarządzaj miejscem') : say('Connect tenancy', 'Połącz najem')}</span>
               </button>
             )}
-          </div>
+          </div>}
           {(p.owner || p.landlord || canOpenWorkspace) && (
-            <div className="space-y-3 p-5 sm:px-7">
+            <div className="tp-contact space-y-3 p-5 sm:px-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0 break-words">
                   <h3 className="font-semibold">
                     {p.landlord ? say('Tenant', 'Najemca') : say('Landlord', 'Właściciel')}
                   </h3>
-                  <p className="text-slate-600">
+                  <p className={connected && !landlordOnly ? 'tp-linked' : 'text-slate-600'}>
                     {p.landlordConnected
                       ? say('Connected', 'Połączono')
                       : p.landlordEmail
@@ -307,12 +299,12 @@ export function HomeDetails({
                   </p>
                   {p.owner && p.landlordEmail && <p className="text-slate-600">{p.landlordEmail}</p>}
                 </div>
-                {p.landlordConnected && (
+                {p.landlordConnected && (landlordOnly || home?.canChat !== false) && (
                   <button
-                    className="min-h-11 font-semibold text-indigo-700"
-                    onClick={() => navigateTo(prefix + '/messages', { place: p.id, ...(landlordOnly ? { workspace: 'landlord' } : {}) })}
+                    className={landlordOnly ? 'min-h-11 font-semibold text-indigo-700' : 'tp-secondary'}
+                    onClick={() => navigateTo(prefix + '/messages', { place: p.id, ...(landlordOnly ? { workspace: 'landlord' } : { workspace: 'tenant', from: 'place' }) })}
                   >
-                    {say('Open home chat', 'Otwórz rozmowę')}
+                    {!landlordOnly && <MessageCircle size={16} aria-hidden="true"/>}{say('Open home chat', 'Otwórz rozmowę')}
                   </button>
                 )}
               </div>
@@ -335,14 +327,12 @@ export function HomeDetails({
                 </button>
               )}
               {p.owner && p.landlordPhone && (
-                <p className="text-xs text-slate-600">
-                  {say('Private landlord contact', 'Prywatny kontakt do właściciela')} ·{' '}
-                  <a href={`tel:${p.landlordPhone}`}>{p.landlordPhone}</a>
+                <p className="tp-phone">
+                  <a href={`tel:${p.landlordPhone}`}><Phone size={15} aria-hidden="true"/>{p.landlordPhone}</a>
                 </p>
               )}
-              {p.owner && (
+              {p.owner && !p.landlordConnected && (
                 <div className="flex flex-wrap gap-3">
-                  {!p.landlordConnected && (
                     <button
                       className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold disabled:opacity-50"
                       onClick={() => {
@@ -355,7 +345,6 @@ export function HomeDetails({
                         ? say('Add landlord email', 'Dodaj e-mail wynajmującego')
                         : say('Resend or change invitation', 'Wyślij ponownie lub zmień zaproszenie')}
                     </button>
-                  )}
                 </div>
               )}
               {invitePlace === p.id && (
@@ -445,15 +434,8 @@ export function HomeDetails({
             <div className="space-y-4 p-5 sm:px-7">
               {p.owner && (
                 <div className="flex flex-wrap items-center gap-3">
-                  {!ended && p.status === 'AVAILABLE' && (
-                    <button
-                      className="min-h-11 text-indigo-700 font-semibold mr-auto"
-                      onClick={() => navigateToListing(p.id, p.title, locale)}
-                    >
-                      {say('View listing', 'Zobacz ogłoszenie')}
-                    </button>
-                  )}
-                  {['AVAILABLE', 'PAUSED'].includes(p.status) && (
+                  <h3 className="mr-auto font-semibold">{say('Listing settings', 'Ustawienia ogłoszenia')}</h3>
+                  {!ended && ['AVAILABLE', 'PAUSED'].includes(p.status) && (
                     <button
                       className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold disabled:opacity-50"
                       disabled={busy}

@@ -22,6 +22,18 @@ async function setup() {
 }
 
 describe('native tenancy and private documents', () => {
+  test('an invitation cannot connect a tenancy after its lease term has ended', async () => {
+    vi.setSystemTime(new Date('2031-02-01T10:00:00Z'));
+    const { landlord, tenant, propertyId } = await setup();
+    const terms = { propertyId, tenantEmail: 'tenant@example.test', startDate: '2031-02-01', endDate: '2031-02-02', rentPLN: 800, depositPLN: 800 };
+    const invitationId = await landlord.mutation(native.invite, terms);
+    vi.setSystemTime(new Date('2031-02-03T10:00:00Z'));
+    expect(await tenant.query(nativeInternal.mineForVerifiedEmail, { email: 'tenant@example.test', subject: 'tenant' })).toEqual([]);
+    await expect(tenant.mutation(nativeInternal.acceptVerified, { invitationId, verifiedEmail: 'tenant@example.test' })).rejects.toThrow('Invitation unavailable');
+    expect(await tenant.query(native.myCurrentHome, {})).toBeNull();
+    await expect(landlord.mutation(native.invite, terms)).rejects.toThrow('Enter a current or future tenancy term');
+  });
+
   test('tenant must review exact terms; one current home and separate role permissions', async () => {
     const { t, landlord, tenant, outsider, propertyId } = await setup();
     const invitationId = await landlord.mutation(native.invite, { propertyId, tenantEmail: 'tenant@example.test', startDate: '2031-02-01', endDate: '2032-02-01', rentPLN: 850.25, depositPLN: 900 });

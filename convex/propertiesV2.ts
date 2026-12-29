@@ -94,7 +94,7 @@ async function notifyWorkspaceParticipants(ctx: any, propertyId: any, actorId: s
       await ctx.db.insert('domainRecords', { kind: 'notification', key: id, ownerId: recipient, placeId: String(propertyId),
         data: { id, userId: recipient, placeId: String(propertyId), type, body, createdAt: now,
           source: 'relok8_io_workspace', resourceId, workspaceRole,
-          actionUrl: `/os?role=${workspaceRole}&from=place&property=${propertyId}&tab=${type === 'document' ? 'documents' : type === 'payment' ? 'ledger' : 'maintenance'}`,
+          actionUrl: `${workspaceRole === 'tenant' ? '/place?' : '/os?role=landlord&from=place&'}property=${propertyId}&tab=${type === 'document' ? 'documents' : type === 'payment' ? 'ledger' : 'maintenance'}`,
         },
       });
     }

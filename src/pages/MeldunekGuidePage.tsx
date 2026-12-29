@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCircle2, FileText, Building2, Shield, ShieldCheck } fro
 import { SupportedLocale } from '../utils/formatters';
 
 interface MeldunekGuidePageProps {
+  fromPlace?: boolean;
   onBack: () => void;
   onBrowseRooms: () => void;
   locale?: SupportedLocale;
@@ -10,6 +11,7 @@ interface MeldunekGuidePageProps {
 
 export const MeldunekGuidePage: React.FC<MeldunekGuidePageProps> = ({
   onBack,
+  fromPlace,
   onBrowseRooms,
   locale = 'en'
 }) => {
@@ -25,7 +27,7 @@ export const MeldunekGuidePage: React.FC<MeldunekGuidePageProps> = ({
           className="inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer p-1 -ml-1 rounded-md hover:bg-indigo-50"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{pl ? 'Wróć do ogłoszeń' : 'Back to marketplace'}</span>
+          <span>{fromPlace ? (locale === 'pl' ? 'Wróć do usług' : 'Back to services') : pl ? 'Wróć do ogłoszeń' : 'Back to marketplace'}</span>
         </button>
 
         {/* Hero */}

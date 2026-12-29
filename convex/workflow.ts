@@ -1,7 +1,7 @@
 import { activeWorkspaceRelationships } from './propertiesV2';
 import { normalizeVerifiedEmail } from './lib/clerkIdentity';
 import { conversationPath } from './lib/conversations';
-import { tenantHome, homeTenantId } from './lib/tenantHome';
+import { requireEmptyHome, homeTenantId } from './lib/tenantHome';
 import { validLeaseDates, leaseHasEnded, publicLeaseAvailability } from '../src/utils/leaseTiming';
 import { query, mutation, action, internalQuery, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
@@ -734,9 +734,7 @@ export const confirm = mutation({
     if (completed) await applicationEvent(ctx, r._id, l._id, 'completed');
     if (completed) {
       // The incoming tenant must finish their own handover first.
-      if (await tenantHome(ctx, r.ownerId)) {
-        throw new Error('The incoming tenant already has a home. They must finish their previous handover before this one can be completed.');
-      }
+      await requireEmptyHome(ctx, r.ownerId, 'The incoming tenant already has a home. They must finish their previous tenancy before this handover can be completed.');
       await ctx.db.patch(l._id, {
         status: "TRANSFERRED",
         placeState: { ...l.placeState, status: "handed_over" },

@@ -296,7 +296,6 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const tenantName = (activeTab === 'place_room' && activePlace?.publicationStatus === 'TRANSFERRED'
     ? activePlace.roomTenantName : activePlace?.tenantName) || (isTenant ? currentUser?.name || devUser?.name : '') || unavailableName;
   const landlordName = activePlace?.landlordName || (isLandlord ? currentUser?.name || devUser?.name : '') || unavailableName;
-  const placeRoomMemberNames = [...new Set([tenantName, landlordName].filter((name) => name !== unavailableName))];
 
   // Resolve the person's profile name rather than displaying a generated alias.
   const getProspectName = (prospectId: string): string => threads.find((thread) => thread.prospectId === prospectId)?.prospectName?.trim() || unavailableName;
@@ -830,8 +829,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                     <div className="text-xs leading-[1.125rem] text-slate-500">
                       {activeTab === 'place_room'
                         ? (locale === 'pl'
-                          ? `Tylko ${placeRoomMemberNames.join(' i ') || 'uczestnicy domu'} mogą czytać ten kanał.`
-                          : `Only ${placeRoomMemberNames.join(' and ') || 'the people in this home'} can read this channel.`)
+                          ? 'Wiadomości widzą tylko najemca i właściciel tego lokalu.'
+                          : 'Only the tenant and landlord of this home can read these messages.')
                         : (locale === 'pl'
                           ? 'Napisz pierwszą wiadomość. Onlo może pomóc, gdy jesteś niedostępny.'
                           : 'Send the first message. Onlo can help when you are unavailable.')}

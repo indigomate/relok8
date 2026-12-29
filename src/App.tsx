@@ -253,15 +253,35 @@ function Relok8App() {
   // Live Convex reactive subscriptions (chatty-seahorse-914)
   const { isAuthenticated: isBackendAuthenticated } = useConvexAuth();
   const listingHome = useQuery(api.leases.myHome, isBackendAuthenticated && currentRoute.type === 'list' ? {} : 'skip');
+  const registeredHome = useQuery((api as any).nativeTenancy.myCurrentHome, isBackendAuthenticated && currentRoute.type === 'list' && listingHome === null ? {} : 'skip');
   const workspaceAccess = useQuery(api.workflow.workspaceAccess, isBackendAuthenticated ? {} : 'skip');
   const landlordInvitation = currentRoute.searchParams.has('invite') && ['place','approvals'].includes(currentRoute.type);
   const landlordShell = landlordInvitation || /^\/(?:pl\/)?(?:landlord|landlord-dashboard)(?:\/|$)/.test(currentRoute.path);
   const landlordContext = workspaceAccess?.landlord === true && (currentRoute.searchParams.get('workspace') === 'landlord' || (!currentRoute.searchParams.has('workspace') && !currentRoute.searchParams.has('thread') && !workspaceAccess?.tenant));
-  const scopedWorkspaceShell = landlordShell || currentRoute.type === 'os' || (['messages', 'notifications'].includes(currentRoute.type) && landlordContext);
+  const legacyTenantRoute = currentRoute.type === 'os' && currentRoute.searchParams.get('role') !== 'landlord';
+  const tenantResource = ['savings-calculator', 'meldunek-guide', 'safety-guide', 'cesja-template', 'help'].includes(currentRoute.type);
+  const tenantDestination = currentRoute.type === 'messages' || currentRoute.type === 'notifications' || currentRoute.type === 'account'
+    ? currentRoute.type : tenantResource ? (currentRoute.searchParams.get('returnTab') === 'transfer' ? 'transfer' : 'services') : undefined;
+  const tenantShell = !landlordShell && (currentRoute.type === 'place' || legacyTenantRoute ||
+    (!!tenantDestination && currentRoute.searchParams.get('workspace') === 'tenant' && currentRoute.searchParams.get('from') === 'place'));
+  const scopedWorkspaceShell = tenantShell || landlordShell || currentRoute.type === 'os' || (['messages', 'notifications'].includes(currentRoute.type) && landlordContext);
+  useEffect(() => {
+    if (!legacyTenantRoute) return;
+    const params = new URLSearchParams(currentRoute.searchParams);
+    params.delete('role');
+    params.delete('from');
+    window.history.replaceState(window.history.state, '', (locale === 'pl' ? '/pl' : '') + '/place' + (params.size ? '?' + params : ''));
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, [legacyTenantRoute, currentRoute.searchParams, locale]);
   const workspaceBackPath = (locale === 'pl' ? '/pl' : '') + (landlordContext ? '/landlord' : '/place');
   const companyRoute = isCompanyRouteType(currentRoute.type);
   const siteScope = resolveSiteScope(window.location.hostname, currentRoute.path);
   const messagingRoute = ['messages', 'approvals'].includes(currentRoute.type);
+  const backFromResource = () => {
+    const prefix = locale === 'pl' ? '/pl' : '';
+    if (!tenantShell) return navigateTo(prefix || '/');
+    navigateTo(prefix + '/place', { tab: tenantDestination === 'transfer' ? 'transfer' : 'services' });
+  };
   const savedProfile = useQuery(api.profiles.getProfile, isBackendAuthenticated && clerkUser?.id ? { userId: clerkUser.id } : "skip");
   useEffect(() => {
     if (!savedProfile || !isBackendAuthenticated || savedProfile.userId !== clerkUser?.id) return;
@@ -435,7 +455,7 @@ function Relok8App() {
       setCurrentRoute(parsed);
       window.scrollTo({
         top: 0,
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        behavior: parsed.type === 'place' || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
       });
 
       if (parsed.locale !== locale) {
@@ -967,8 +987,20 @@ function Relok8App() {
     });
   }, [listings, activeCityConfig, searchState.city, searchState.minRent, filterValues, listingToday]);
 
+  const inWorkspace = (content?: React.ReactNode) => tenantShell ? (
+    <PlacePage key={clerkUser?.id || 'guest'} locale={locale}
+      session={!isAuthLoaded || (isClerkSignedIn && (!clerkUser || currentUser?.id !== clerkUser.id))
+        ? 'loading' : isClerkSignedIn ? 'signed-in' : 'guest'}
+      userName={currentUser?.name} avatar={currentUser?.avatar}
+      destination={tenantDestination}
+      onRequireLogin={() => handleOpenLogin('signin')}
+      onSignUp={() => handleOpenLogin('signup')}
+      onDeleteListing={handleDeleteListing}
+    >{content}</PlacePage>
+  ) : content;
+
   return (
-    <div data-motion={['home', 'city', 'listing-detail', 'how-it-works', 'help', 'leave-your-lease', 'savings-calculator', 'meldunek-guide', 'safety-guide', 'cesja-template'].includes(currentRoute.type) ? 'public' : 'workspace'} className={`r8-motion-app ${messagingRoute && isClerkSignedIn && !landlordShell ? 'h-dvh min-h-0 overflow-hidden' : 'min-h-screen overflow-x-hidden'} w-full bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900`}>
+    <div data-motion={['home', 'city', 'listing-detail', 'how-it-works', 'help', 'leave-your-lease', 'savings-calculator', 'meldunek-guide', 'safety-guide', 'cesja-template'].includes(currentRoute.type) ? 'public' : 'workspace'} className={`r8-motion-app ${messagingRoute && isClerkSignedIn && !landlordShell && !tenantShell ? 'h-dvh min-h-0 overflow-hidden' : tenantShell ? 'min-h-screen overflow-x-clip' : 'min-h-screen overflow-x-hidden'} w-full bg-white text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900`}>
       
       {(currentRoute.type === 'home' || currentRoute.type === 'city') && (
         <a className="r8-home-skip" href="#rooms-grid">
@@ -1073,23 +1105,25 @@ function Relok8App() {
         /> : <main className="flex-1 min-h-[40vh] grid place-items-center px-6 text-center" role="status">
           <p className="text-sm text-slate-500">{isAuthLoaded ? (locale === 'pl' ? 'Przekierowanie na stronę główną…' : 'Taking you to the homepage…') : (locale === 'pl' ? 'Ładowanie…' : 'Loading…')}</p>
         </main>
-      ) : currentRoute.type === 'meldunek-guide' ? (
+      ) : currentRoute.type === 'meldunek-guide' ? inWorkspace(
         <MeldunekGuidePage
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          fromPlace={tenantShell}
+          onBack={backFromResource}
           onBrowseRooms={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
         />
-      ) : currentRoute.type === 'cesja-template' ? (
+      ) : currentRoute.type === 'cesja-template' ? inWorkspace(
         <CesjaTemplatePage
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          onBack={backFromResource}
           onOpenCesjaModal={(dates) => {
             setCesjaTemplateDates(dates);
             setIsCesjaOpen(true);
           }}
         />
-      ) : currentRoute.type === 'safety-guide' ? (
+      ) : currentRoute.type === 'safety-guide' ? inWorkspace(
         <SafetyGuidePage
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          fromPlace={tenantShell}
+          onBack={backFromResource}
           onBrowseRooms={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
         />
@@ -1111,15 +1145,16 @@ function Relok8App() {
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           locale={locale}
         />
-      ) : currentRoute.type === 'help' ? (
+      ) : currentRoute.type === 'help' ? inWorkspace(
         <HelpPage
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          fromPlace={tenantShell}
+          onBack={backFromResource}
           onOpenOnlo={() => setIsGlobalOnloOpen(true)}
           locale={locale}
         />
       ) : currentRoute.type === 'list' ? (
         <ListPage
-          hasHome={listingHome === undefined ? undefined : !!listingHome}
+          hasHome={listingHome ? true : registeredHome === undefined ? undefined : !!registeredHome}
           onRequireLogin={(mode) => handleOpenLogin(mode, listingSignupReason)}
           onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           onSubmitListing={handleAddListing}
@@ -1132,29 +1167,23 @@ function Relok8App() {
           locale={locale}
           onOpenIntake={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
         />
-      ) : currentRoute.type === 'savings-calculator' ? (
+      ) : currentRoute.type === 'savings-calculator' ? inWorkspace(
         <SavingsCalculatorPage
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          fromPlace={tenantShell}
+          onBack={backFromResource}
           locale={locale}
-          onOpenIntake={() => navigateTo(locale === 'pl' ? '/pl/list' : '/list')}
+          onOpenIntake={() => navigateTo((locale === 'pl' ? '/pl' : '') + (tenantShell ? '/place?tab=transfer' : '/list'))}
         />
-      ) : messagingRoute && !isClerkSignedIn ? (
+      ) : currentRoute.type === 'place' || legacyTenantRoute ? inWorkspace() : messagingRoute && !isClerkSignedIn && !tenantShell ? (
         <main className="max-w-lg mx-auto px-6 py-16 space-y-4"><h1 className="text-2xl font-bold">{locale === 'pl' ? 'Twoje Wiadomości' : 'Your Messages'}</h1><p>{locale === 'pl' ? 'Zaloguj się, aby rozmawiać o oglądaniu lokalu i przejęciu najmu.' : 'Sign in to discuss viewings and lease takeovers.'}</p><div className="flex flex-wrap gap-2"><button type="button" onClick={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby otworzyć skrzynkę.' : 'Sign in to open your inbox.')} className="min-h-11 rounded-xl bg-indigo-600 text-white px-5 font-semibold">{locale === 'pl' ? 'Zaloguj się' : 'Sign in to Messages'}</button><button type="button" onClick={() => navigateTo(locale === 'pl' ? '/pl' : '/')} className="min-h-11 rounded-xl border border-slate-200 bg-white px-5 font-semibold text-slate-700 hover:bg-slate-50">{locale === 'pl' ? 'Wróć do przeglądania' : 'Back to Explore'}</button></div></main>
-      ) : messagingRoute ? (
+      ) : messagingRoute ? inWorkspace(
         <MessagesPage key={(currentUser?.id || "guest") + ':' + currentRoute.searchParams.toString()}
           initialRequestId={currentRoute.searchParams.get("request") || undefined} initialThreadId={currentRoute.searchParams.get("thread") || undefined} initialPlaceId={currentRoute.searchParams.get("place") || undefined}
           onBack={() => navigateTo(workspaceBackPath)}
           locale={locale}
           currentUser={currentUser}
         />
-      ) : currentRoute.type === 'place' ? (
-        <PlacePage
-          locale={locale}
-          userName={currentUser?.name}
-          onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby kontynuować.' : 'Sign in to continue.')}
-          onDeleteListing={handleDeleteListing}
-        />
-      ) : currentRoute.type === 'notifications' ? (
+      ) : currentRoute.type === 'notifications' ? inWorkspace(
         <NotificationsPage
           onBack={() => navigateTo(workspaceBackPath)}
           locale={locale}
@@ -1207,11 +1236,11 @@ function Relok8App() {
             }}
           />
         </PlaceErrorBoundary>
-      ) : currentRoute.type === 'account' ? (
+      ) : currentRoute.type === 'account' ? inWorkspace(
 
-        <AccountPage
+        <AccountPage fromPlace={tenantShell}
           currentUser={currentUser}
-          onBack={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
+          onBack={() => navigateTo(tenantShell ? workspaceBackPath : locale === 'pl' ? '/pl' : '/')}
           locale={locale}
           savedListings={listings.filter((l) => savedIds.includes(l.id))}
           onSelectListing={(l) => navigateToListing(l.id, l.title, locale)}
