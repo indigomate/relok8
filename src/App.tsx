@@ -1150,6 +1150,7 @@ function Relok8App() {
       ) : currentRoute.type === 'place' ? (
         <PlacePage
           locale={locale}
+          userName={currentUser?.name}
           onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby kontynuować.' : 'Sign in to continue.')}
           onDeleteListing={handleDeleteListing}
         />
