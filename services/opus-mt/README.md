@@ -20,6 +20,14 @@ Set `OPUS_MT_API_TOKEN` to a long random value in the model host. Configure the
 same value in the Convex production deployment. Never expose it to the browser
 or store it in Git.
 
+For the Northflank build, use the repository root as the build context and
+`services/opus-mt/Dockerfile` as the Dockerfile path. Expose port 8000 and use
+`GET /healthz` for the health check. Model conversion runs during the image
+build and validates both translation directions before the image is published.
+The source archive is verified against the SHA-256 pin in `app/translator.py`;
+its upstream copy has changed since the original pin, so refresh that pin only
+after inspecting the archive and running the image validation.
+
 ## Local verification
 
 ```sh

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import subprocess
 import tempfile
@@ -43,6 +44,9 @@ def convert_archive(spec, destination: Path) -> None:
                 if not (extraction_root / member.filename).resolve().is_relative_to(extraction_root):
                     raise RuntimeError("Opus-MT archive contains an unsafe path")
             bundle.extractall(extracted)
+        # The source weights are now extracted. Keeping the 277 MB ZIP during
+        # conversion doubles peak disk use on small container builders.
+        archive.unlink()
         subprocess.run(
             [
                 "ct2-opus-mt-converter",
@@ -84,6 +88,10 @@ def main() -> None:
             ],
             check=True,
         )
+        # The converted model is self-contained. The pinned Docker build uses
+        # this dedicated cache directory and has no use for the source weights.
+        if os.environ.get("HF_HOME") == "/opt/huggingface":
+            shutil.rmtree("/opt/huggingface", ignore_errors=True)
 
 
 if __name__ == "__main__":

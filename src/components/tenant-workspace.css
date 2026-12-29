@@ -177,6 +177,24 @@ body:has(.tp-menu[open]) { overflow: hidden; }
 .tp-management .tp-contact > p { font-size: 13px; color: var(--muted); }
 .tp-phone a { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; min-height: 36px; }
 .tp-management .tp-contact .tp-secondary { color: #4520c5; }
+.tp-management .tp-contact { display: block; }
+.tp-management .tp-contact__person { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.tp-management .tp-contact__identity { min-width: 0; }
+.tp-management .tp-contact__identity h3 { display: inline; margin: 0 10px 0 0; }
+.tp-relationship-state { display: inline-block; border-radius: 999px; padding: 3px 9px; background: #fff1db; color: #844914; font-size: 12px; font-weight: 700; }
+.tp-relationship-state.is-connected { background: #e2f6ec; color: #116849; }
+.tp-management .tp-contact__email { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.tp-management .tp-permission { display: flex; align-items: flex-start; gap: 11px; margin-top: 18px; border-radius: 12px; padding: 13px 15px; background: #fff8ec; color: #774612; font-size: 13px; }
+.tp-management .tp-permission.is-approved { background: #edf8f2; color: #14583e; }
+.tp-permission svg { flex: none; margin-top: 1px; }
+.tp-permission strong { display: block; font-size: 13px; }
+.tp-permission p { margin-top: 3px; }
+.tp-management .tp-listing-settings { background: #fff; }
+.tp-listing-details { border-top: 1px solid var(--line); padding-top: 5px; }
+.tp-management .tp-listing-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 0; list-style: none; font-weight: 700; }
+.tp-listing-details > summary::-webkit-details-marker { display: none; }
+.tp-listing-details > summary svg { color: var(--accent); transition: transform .18s ease; }
+.tp-listing-details[open] > summary svg { transform: rotate(180deg); }
 .r8-tenant-shell .r8-notifications .grid > .r8-surface:nth-child(2) svg { color: #11795f; }
 .r8-tenant-shell .r8-notifications .grid > .r8-surface:nth-child(3) svg { color: #b95714; }
 .r8-tenant-shell .r8-notifications .grid > .r8-surface { border-radius: 18px; box-shadow: var(--lift); }
@@ -296,6 +314,7 @@ body:has(.tp-menu[open]) { overflow: hidden; }
   .tp-management :is(input,textarea,select), .r8-tenant-shell .tp-records :is(select,input,textarea) { font-size: 16px; }
   .tp-management button { padding-inline: 12px; }
   .tp-management .tp-contact { grid-template-columns: 1fr; }
+  .tp-management .tp-contact__person { align-items: stretch; flex-direction: column; }
   .tp-management .tp-contact .tp-secondary { order: 2; width: 100%; }
   .tp-phone a { min-height: 44px; }
   .tp-links button { gap: 12px; }

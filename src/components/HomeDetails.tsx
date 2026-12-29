@@ -1,7 +1,7 @@
 import { timingLabels, leaseHasEnded } from '../utils/leaseTiming';
 import { formatDate, formatPLN } from '../utils/formatters';
 import { useEffect, useState } from 'react';
-import { MessageCircle, Phone } from 'lucide-react';
+import { ChevronDown, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import type { FunctionReturnType } from 'convex/server';
 import { PropertySettings } from './PropertySettings';
 import { useQuery, useMutation, useAction, useConvexAuth } from 'convex/react';
@@ -284,36 +284,31 @@ export function HomeDetails({
             )}
           </div>}
           {(p.owner || p.landlord || canOpenWorkspace) && (
-            <div className="tp-contact space-y-3 p-5 sm:px-7">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 break-words">
-                  <h3 className="font-semibold">
-                    {p.landlord ? say('Tenant', 'Najemca') : say('Landlord', 'Właściciel')}
-                  </h3>
-                  <p className={connected && !landlordOnly ? 'tp-linked' : 'text-slate-600'}>
-                    {p.landlordConnected
-                      ? say('Connected', 'Połączono')
-                      : p.landlordEmail
-                        ? say('Awaiting invitation acceptance', 'Oczekiwanie na przyjęcie zaproszenia')
-                        : say('Email needed', 'Brak adresu e-mail')}
-                  </p>
-                  {p.owner && p.landlordEmail && <p className="text-slate-600">{p.landlordEmail}</p>}
+            <div className="tp-contact p-5 sm:px-7">
+              <div className="tp-contact__person">
+                <div className="tp-contact__identity">
+                  <h3>{p.landlord ? say('Tenant', 'Najemca') : say('Landlord', 'Właściciel')}</h3>
+                  <span className={connected ? 'tp-relationship-state is-connected' : 'tp-relationship-state'}>
+                    {connected ? say('Connected', 'Połączono') : p.landlordEmail
+                      ? say('Invitation pending', 'Zaproszenie oczekuje') : say('Email needed', 'Brak adresu e-mail')}
+                  </span>
+                  {p.owner && p.landlordEmail && <p className="tp-contact__email">{p.landlordEmail}</p>}
                 </div>
                 {p.landlordConnected && (landlordOnly || home?.canChat !== false) && (
-                  <button
-                    className={landlordOnly ? 'min-h-11 font-semibold text-indigo-700' : 'tp-secondary'}
-                    onClick={() => navigateTo(prefix + '/messages', { place: p.id, ...(landlordOnly ? { workspace: 'landlord' } : { workspace: 'tenant', from: 'place' }) })}
-                  >
-                    {!landlordOnly && <MessageCircle size={16} aria-hidden="true"/>}{say('Open home chat', 'Otwórz rozmowę')}
+                  <button type="button" className="tp-secondary" onClick={() => navigateTo(prefix + '/messages', { place: p.id, ...(landlordOnly ? { workspace: 'landlord' } : { workspace: 'tenant', from: 'place' }) })}>
+                    <MessageCircle size={16} aria-hidden="true"/>{say('Open home chat', 'Otwórz rozmowę')}
                   </button>
                 )}
               </div>
               {connected && p.status !== 'TRANSFERRED' && (
-                <p className="text-xs text-slate-500">
-                  {p.permission
+                <div className={'tp-permission ' + (p.permission ? 'is-approved' : 'is-pending')}>
+                  <ShieldCheck size={18} aria-hidden="true"/>
+                  <div><strong>{p.permission
                     ? say('Advertising permission confirmed', 'Potwierdzono zgodę na publikację')
-                    : say('Advertising permission pending', 'Oczekiwanie na zgodę na publikację')}
-                </p>
+                    : say('Advertising permission pending', 'Oczekiwanie na zgodę na publikację')}</strong>
+                    {!p.permission && p.owner && <p>{say('Your landlord can review this in their property workspace.', 'Właściciel może to sprawdzić w swoim panelu lokalu.')}</p>}
+                  </div>
+                </div>
               )}
               {p.landlord && p.status !== 'TRANSFERRED' && (
                 <button
@@ -431,7 +426,7 @@ export function HomeDetails({
             </div>
           )}
           {(p.owner || p.landlord) && (
-            <div className="space-y-4 p-5 sm:px-7">
+            <div className="tp-listing-settings space-y-4 p-5 sm:px-7">
               {p.owner && (
                 <div className="flex flex-wrap items-center gap-3">
                   <h3 className="mr-auto font-semibold">{say('Listing settings', 'Ustawienia ogłoszenia')}</h3>
@@ -455,11 +450,12 @@ export function HomeDetails({
                   )}
                 </div>
               )}
-              <details className="border-t border-slate-100 pt-4">
-                <summary className="cursor-pointer font-semibold min-h-11">
-                  {p.owner
+              <details className="tp-listing-details">
+                <summary>
+                  <span>{p.owner
                     ? say('Manage listing', 'Zarządzaj ogłoszeniem')
-                    : say('Property details', 'Szczegóły lokalu')}
+                    : say('Property details', 'Szczegóły lokalu')}</span>
+                  <ChevronDown size={18} aria-hidden="true"/>
                 </summary>
                 <PropertySettings
                   key={p.id}

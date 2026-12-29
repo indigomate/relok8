@@ -37,7 +37,7 @@ MODEL_SPECS: dict[tuple[str, str], ModelSpec] = {
     ("en", "pl"): ModelSpec(
         directory="en-pl",
         archive_url="https://object.pouta.csc.fi/Tatoeba-MT-models/eng-pol/opus-2021-02-19.zip",
-        archive_sha256="b8106bc3a1034649a06fb9a7a62b8267d1924fc273afe6032c4d58ea40a4865c",
+        archive_sha256="2439244b4c1595c4da04f8e130511bd774cd94207efbed90a61677a33e9c83ce",
     ),
 }
 

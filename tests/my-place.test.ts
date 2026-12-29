@@ -55,6 +55,10 @@ describe('My Place', () => {
     expect(html).toContain('My tenancy');
     expect(html).not.toContain('Manage my place');
     expect(html).toContain('Open home chat');
+    expect(html).toContain('Advertising permission pending');
+    expect(html).toContain('Your landlord can review this in their property workspace.');
+    expect(html).toContain('Manage listing');
+    expect(html).toContain('tp-listing-details');
     expect(html).not.toMatch(/Applied home|[Aa]pplication|Add my home|<details[^>]*\sopen[\s=>]/);
     expect(html).toContain('Delete listing');
     expect(html).toContain('aria-controls="delete-listing-one"');
