@@ -274,7 +274,7 @@ try {
     assert.equal(corrected.leaseEndDate, lease.leaseEndDate);
     assert.equal(await button(owner, 'Manage my place').count(), 0);
     await owner.locator('.tp-notice').waitFor({state:'hidden'});
-    for (const width of [320,390,768,1024,1440]) {
+    for (const width of [320,390,768,1024,1440,2048]) {
       await owner.setViewportSize({width,height:900});
       await owner.waitForTimeout(300);
       assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Overview overflow at ' + width);

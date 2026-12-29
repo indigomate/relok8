@@ -1,7 +1,7 @@
 import { timingLabels, leaseHasEnded } from '../utils/leaseTiming';
 import { formatDate, formatPLN } from '../utils/formatters';
 import { useEffect, useState } from 'react';
-import { ChevronDown, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
+import { ChevronDown, MessageCircle, Phone } from 'lucide-react';
 import type { FunctionReturnType } from 'convex/server';
 import { PropertySettings } from './PropertySettings';
 import { useQuery, useMutation, useAction, useConvexAuth } from 'convex/react';
@@ -292,7 +292,13 @@ export function HomeDetails({
                     {connected ? say('Connected', 'Połączono') : p.landlordEmail
                       ? say('Invitation pending', 'Zaproszenie oczekuje') : say('Email needed', 'Brak adresu e-mail')}
                   </span>
-                  {p.owner && p.landlordEmail && <p className="tp-contact__email">{p.landlordEmail}</p>}
+                  {connected && p.status !== 'TRANSFERRED' && <span className={'tp-advertising-status ' + (p.permission ? 'is-approved' : 'is-pending')}>
+                    {p.permission ? say('Advertising permission confirmed', 'Potwierdzono zgodę na publikację') : say('Advertising permission pending', 'Oczekiwanie na zgodę na publikację')}
+                  </span>}
+                  {p.owner && (p.landlordEmail || p.landlordPhone) && <div className="tp-contact__details">
+                    {p.landlordEmail && <span>{p.landlordEmail}</span>}
+                    {p.landlordPhone && <a href={`tel:${p.landlordPhone}`}><Phone size={15} aria-hidden="true"/>{p.landlordPhone}</a>}
+                  </div>}
                 </div>
                 {p.landlordConnected && (landlordOnly || home?.canChat !== false) && (
                   <button type="button" className="tp-secondary" onClick={() => navigateTo(prefix + '/messages', { place: p.id, ...(landlordOnly ? { workspace: 'landlord' } : { workspace: 'tenant', from: 'place' }) })}>
@@ -300,16 +306,6 @@ export function HomeDetails({
                   </button>
                 )}
               </div>
-              {connected && p.status !== 'TRANSFERRED' && (
-                <div className={'tp-permission ' + (p.permission ? 'is-approved' : 'is-pending')}>
-                  <ShieldCheck size={18} aria-hidden="true"/>
-                  <div><strong>{p.permission
-                    ? say('Advertising permission confirmed', 'Potwierdzono zgodę na publikację')
-                    : say('Advertising permission pending', 'Oczekiwanie na zgodę na publikację')}</strong>
-                    {!p.permission && p.owner && <p>{say('Your landlord can review this in their property workspace.', 'Właściciel może to sprawdzić w swoim panelu lokalu.')}</p>}
-                  </div>
-                </div>
-              )}
               {p.landlord && p.status !== 'TRANSFERRED' && (
                 <button
                   disabled={busy}
@@ -320,11 +316,6 @@ export function HomeDetails({
                     ? say('Withdraw advertising permission', 'Wycofaj zgodę na ogłoszenie')
                     : say('Confirm permission to advertise', 'Potwierdź zgodę na ogłoszenie')}
                 </button>
-              )}
-              {p.owner && p.landlordPhone && (
-                <p className="tp-phone">
-                  <a href={`tel:${p.landlordPhone}`}><Phone size={15} aria-hidden="true"/>{p.landlordPhone}</a>
-                </p>
               )}
               {p.owner && !p.landlordConnected && (
                 <div className="flex flex-wrap gap-3">
