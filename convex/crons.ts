@@ -68,4 +68,7 @@ crons.weekly(
   {}
 );
 
+// Optional FBM aggregate reporting. No work occurs unless FBM_METRIC_FEEDS is configured.
+crons.daily('send FBM record counts', { hourUTC: 6, minuteUTC: 45 }, internal.fbmMetrics.sync, {});
+
 export default crons;

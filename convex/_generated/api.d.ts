@@ -13,6 +13,7 @@ import type * as domain from "../domain.js";
 import type * as emailAutomation from "../emailAutomation.js";
 import type * as emails from "../emails.js";
 import type * as favorites from "../favorites.js";
+import type * as fbmMetrics from "../fbmMetrics.js";
 import type * as inquiries from "../inquiries.js";
 import type * as leases from "../leases.js";
 import type * as lib_auth from "../lib/auth.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   emailAutomation: typeof emailAutomation;
   emails: typeof emails;
   favorites: typeof favorites;
+  fbmMetrics: typeof fbmMetrics;
   inquiries: typeof inquiries;
   leases: typeof leases;
   "lib/auth": typeof lib_auth;
