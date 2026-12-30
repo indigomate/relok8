@@ -299,7 +299,15 @@ try {
     assert.equal(await owner.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Open menu');
     await owner.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await owner.locator('.r8-tenant-home-card').evaluate(el => getComputedStyle(el).animationName), 'none');
+    await click(owner, /Current tenancy/);
+    assert.equal(await owner.locator('#tenant-term').evaluate(el => el.getAnimations().length), 0);
     await owner.emulateMedia({reducedMotion:'no-preference'});
+    await click(owner, /Current tenancy/);
+    assert(await owner.locator('#tenant-term').evaluate(el => el.getAnimations().length > 0), 'Tenancy shortcut should respond to the click');
+    await owner.locator('.tp-listing-details > summary').click();
+    assert(await owner.locator('.tp-listing-details').evaluate(el => el.open), 'Manage listing should expand');
+    assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Expanded listing overflow');
+    await owner.locator('.tp-listing-details > summary').click();
     await owner.setViewportSize({width:1440,height:900});
     await owner.getByRole('tab', {name:'My tenancy'}).focus();
     await owner.keyboard.press('ArrowRight');

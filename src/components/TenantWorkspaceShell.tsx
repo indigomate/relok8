@@ -84,7 +84,15 @@ export function TenantWorkspaceShell({ locale, section, name, avatar, current, r
   const jump = (id: string) => {
     const target = document.getElementById(id);
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'instant' : 'smooth' });
+    if (target && !reducedMotion && typeof target.animate === 'function') {
+      target.animate([
+        { boxShadow: '0 0 0 0 rgba(87, 51, 230, 0)' },
+        { boxShadow: '0 0 0 6px rgba(87, 51, 230, .17)', offset: .3 },
+        { boxShadow: '0 0 0 0 rgba(87, 51, 230, 0)' },
+      ], { duration: 720, easing: 'ease-out' });
+    }
   };
   const stats = [
     { icon: House, value: 1, label: say('My home', 'Mój lokal'), action: () => jump('tenant-home') },
