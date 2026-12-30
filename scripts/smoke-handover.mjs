@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 const host = 'https://relok8.test';
 const clients = { owner: 'Alex Novak', applicant: 'Sam Baker', landlord: 'Kim Lee', nativeLandlord: 'Casey Lee', nativeTenant: 'Mara Novak', guest: 'Guest' };
+const portrait = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="220"><rect width="80" height="220" fill="#d9d2fa"/><circle cx="40" cy="80" r="24" fill="#5335c5"/><rect x="12" y="116" width="56" height="90" rx="25" fill="#5335c5"/></svg>');
 const fixture = `
 import {createElement,useEffect,useMemo,useState} from 'react';
 import {getFunctionName} from 'convex/server';
@@ -145,7 +146,7 @@ async function actor(id, width) {
     (user) => {
       window.fixtureUser = user;
     },
-    { id, fullName, primaryEmailAddress: { emailAddress: email } },
+    { id, fullName, imageUrl: id === 'owner' ? portrait : undefined, primaryEmailAddress: { emailAddress: email } },
   );
   await page.exposeFunction('testRPC', async (kind, name, args) => {
     try {
@@ -279,6 +280,10 @@ try {
       await owner.waitForTimeout(300);
       assert(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), 'Overview overflow at ' + width);
       assert.deepEqual(await owner.locator('.r8-tenant-stat-card strong').allTextContents(), ['1','1','0']);
+      if (width === 390) assert(await owner.locator('.r8-tenant-profile-button img').evaluate(img => {
+        const image = img.getBoundingClientRect(), button = img.parentElement.getBoundingClientRect();
+        return image.top >= button.top && image.left >= button.left && image.right <= button.right && image.bottom <= button.bottom;
+      }), 'Profile image must stay within its button');
       await owner.screenshot({path:'/workspace/place-' + width + '.png',fullPage:true});
     }
     await owner.getByRole('heading', { name: lease.title, exact: true }).first().waitFor();
@@ -287,6 +292,8 @@ try {
     await owner.setViewportSize({width:390,height:840});
     await click(owner, 'Open menu');
     assert(await owner.locator('dialog[open]').evaluate(el => el.contains(document.activeElement)), 'Menu should receive keyboard focus');
+    await owner.waitForTimeout(260);
+    await owner.screenshot({path:'/workspace/place-menu-390.png',fullPage:true});
     await owner.keyboard.press('Escape');
     await owner.locator('dialog[open]').waitFor({state:'hidden'});
     assert.equal(await owner.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Open menu');
@@ -300,8 +307,9 @@ try {
     assert.equal(await owner.evaluate(() => document.activeElement?.id), 'os-sub-tab-maintenance');
     await owner.keyboard.press('Home');
     await owner.getByRole('tab', {name:'My tenancy',selected:true}).waitFor();
-    // The tenant OS is isolated from marketplace navigation and supports operational writes.
-    assert.equal(await owner.getByRole('navigation').filter({ hasText: 'Explore' }).count(), 0);
+    // Marketplace styling can link back to Explore without exposing landlord controls.
+    await owner.getByRole('navigation', { name: 'Tenant workspace' }).getByRole('button', { name: 'Explore' }).waitFor();
+    assert.equal(await owner.getByRole('navigation').filter({ hasText: 'Landlord' }).count(), 0);
     await owner.goto(host + '/os?role=landlord&from=place');
     await text(owner, 'Landlord access required');
     assert.equal(await owner.getByRole('heading', { name: 'Manage your properties' }).count(), 0);
@@ -325,6 +333,7 @@ try {
     await click(owner, 'My Place');
     await text(owner, 'Your tenancy');
     assert.deepEqual(await owner.locator('.r8-tenant-stat-card strong').allTextContents(), ['1','1','1']);
+    await click(owner, 'Open menu');
     await click(owner, 'Move & transfer');
     await text(owner, 'Handover documents');
     await captureTenantPage(owner, 'transfer');
@@ -343,7 +352,7 @@ try {
       await click(owner, 'Back to services');
       await text(owner, 'Address registration');
     }
-    await click(owner, 'Messages');
+    await click(owner, 'Open messages');
     await owner.locator('[data-tenant-workspace="messages"] .r8-messages').waitFor();
     await captureTenantPage(owner, 'messages');
     await click(owner, 'Open account');

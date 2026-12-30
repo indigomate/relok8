@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ArrowLeftRight, ArrowUpRight, Bell, CalendarDays, ChevronRight, CreditCard,
-  FileText, Grid2X2, House, LayoutDashboard, Menu, MessageCircle, UserRound, Wrench, X } from 'lucide-react';
+  FileText, Grid2X2, House, Menu, MessageCircle, UserRound, Wrench, X } from 'lucide-react';
 import { Relok8Logo } from './BrandLogo';
 import { api } from '../../convex/_generated/api';
 import { useQuery } from 'convex/react';
@@ -52,7 +52,6 @@ export function TenantWorkspaceShell({ locale, section, name, avatar, current, r
     { id: 'services', label: say('Services', 'Usługi'), icon: Grid2X2 },
     { id: 'messages', label: say('Messages', 'Wiadomości'), icon: MessageCircle },
   ] as const;
-  const title = nav.find(n => n.id === section)?.label ?? (section === 'account' ? say('Account', 'Konto') : say('Notifications', 'Powiadomienia'));
   const go = (to: TenantSection) => {
     dialog.current?.close();
     openSection(locale, to);
@@ -64,7 +63,7 @@ export function TenantWorkspaceShell({ locale, section, name, avatar, current, r
     return () => desktop.removeEventListener('change', close);
   }, []);
   const sidebar = <>
-    <div className="r8-tenant-sidebar__brand"><Relok8Logo height={30} theme="dark" /></div>
+    <div className="r8-tenant-sidebar__brand"><Relok8Logo height={30} theme="light" /></div>
     <nav className="r8-tenant-sidebar__nav" aria-label={say('Tenant workspace', 'Przestrzeń najemcy')}>
       {nav.map(({ id, label, icon: Icon }) => (
         <button key={id} type="button" className={'r8-tenant-nav-item' + (section === id ? ' is-active' : '')}
@@ -94,7 +93,6 @@ export function TenantWorkspaceShell({ locale, section, name, avatar, current, r
   ];
   return (
     <div className="r8-tenant-shell" data-tenant-workspace={section}>
-      <aside className="r8-tenant-sidebar">{sidebar}</aside>
       <dialog className="tp-menu" aria-label={say('Navigation', 'Nawigacja')} ref={dialog} onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         <div className="r8-tenant-sidebar">
           <button type="button" className="tp-close" aria-label={say('Close menu', 'Zamknij menu')} onClick={() => dialog.current?.close()}><X /></button>
@@ -103,19 +101,31 @@ export function TenantWorkspaceShell({ locale, section, name, avatar, current, r
       </dialog>
       <div className="r8-tenant-main">
         <header className="r8-tenant-topbar">
-          <div className="r8-tenant-breadcrumbs">
-            <button type="button" aria-haspopup="dialog" className="tp-open" aria-label={say('Open menu', 'Otwórz menu')} onClick={() => dialog.current?.showModal()}><Menu /></button>
-            <LayoutDashboard aria-hidden="true" />
-            <span>{say('Tenant workspace', 'Przestrzeń najemcy')}</span><span aria-hidden="true">/</span>
-            <strong aria-live="polite">{title}</strong>
-          </div>
-          <div className="r8-tenant-topbar__actions">
-            <button type="button" className="r8-tenant-icon-button" aria-label={say('Open notifications', 'Otwórz powiadomienia') + (count ? say(', unread ', ', nieprzeczytane ') + count : '')} onClick={() => go('notifications')}>
-              <Bell aria-hidden="true" />{!!count && <span className="r8-tenant-notification-dot" aria-hidden="true" />}
-            </button>
-            <button type="button" className="r8-tenant-profile-button" aria-label={say('Open account', 'Otwórz konto')} onClick={() => go('account')}>
-              {avatar ? <img src={avatar} alt="" /> : name ? name[0].toUpperCase() : <UserRound size={18}/>}
-            </button>
+          <div className="r8-tenant-topbar__inner">
+            <div className="r8-tenant-topbar__brand">
+              <button type="button" aria-label={say('Explore Relok8 homes', 'Przeglądaj lokale Relok8')} onClick={() => navigateTo(locale === 'pl' ? '/pl' : '/')}>
+                <Relok8Logo height={30} theme="light" />
+              </button>
+            </div>
+            <nav className="r8-tenant-desktop-nav" aria-label={say('Tenant workspace', 'Przestrzeń najemcy')}>
+              <button type="button" onClick={() => navigateTo(locale === 'pl' ? '/pl' : '/')}>{say('Explore', 'Odkrywaj')}</button>
+              <button type="button" aria-current={section !== 'services' ? 'page' : undefined}
+                className={section !== 'services' ? 'is-active' : ''} onClick={() => go('overview')}>{say('My Place', 'Moje miejsce')}</button>
+              <button type="button" aria-current={section === 'services' ? 'page' : undefined}
+                className={section === 'services' ? 'is-active' : ''} onClick={() => go('services')}>{say('Services', 'Usługi')}</button>
+            </nav>
+            <div className="r8-tenant-topbar__actions">
+              <button type="button" className="r8-tenant-icon-button r8-tenant-messages-button" aria-label={say('Open messages', 'Otwórz wiadomości')} onClick={() => go('messages')}>
+                <MessageCircle aria-hidden="true" />
+              </button>
+              <button type="button" className="r8-tenant-icon-button" aria-label={say('Open notifications', 'Otwórz powiadomienia') + (count ? say(', unread ', ', nieprzeczytane ') + count : '')} onClick={() => go('notifications')}>
+                <Bell aria-hidden="true" />{!!count && <span className="r8-tenant-notification-dot" aria-hidden="true" />}
+              </button>
+              <button type="button" className="r8-tenant-profile-button" aria-label={say('Open account', 'Otwórz konto')} onClick={() => go('account')}>
+                {avatar ? <img src={avatar} alt="" /> : name ? name[0].toUpperCase() : <UserRound size={18}/>}
+              </button>
+              <button type="button" aria-haspopup="dialog" className="tp-open" aria-label={say('Open menu', 'Otwórz menu')} onClick={() => dialog.current?.showModal()}><Menu aria-hidden="true"/></button>
+            </div>
           </div>
         </header>
         <div className="r8-tenant-content">

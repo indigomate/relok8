@@ -209,7 +209,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   }
 
   return (
-    <main className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] pb-36 sm:pb-24 text-left">
+    <main className={(fromPlace ? 'r8-tenant-account ' : '') + 'min-h-screen bg-[var(--color-bg)] text-[var(--color-text)] pb-36 sm:pb-24 text-left'}>
       <div className="r8-motion-page max-w-[var(--container-narrow)] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
         <div className="flex items-center justify-between gap-2">
           <Button
@@ -239,7 +239,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         </div>
 
         <Surface padding="lg" elevation="xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center justify-between gap-3 sm:gap-5">
             <div className="flex items-center gap-4 min-w-0">
               <div className="relative shrink-0">
                 <Avatar name={currentUser.name} src={currentUser.avatar} size="lg" />
@@ -278,6 +278,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             <Button
               variant="secondary"
               size="md"
+              aria-label={locale === 'pl' ? 'Wyloguj się' : 'Sign out'}
               loading={isSigningOut}
               loadingText={locale === 'pl' ? 'Wylogowywanie…' : 'Signing out…'}
               leadingIcon={<LogOut className="w-4 h-4 text-[var(--color-danger)]" />}
@@ -292,9 +293,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                   setIsSigningOut(false);
                 }
               }}
-              className="border-[var(--color-danger-border)] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] self-start sm:self-auto"
+              className="border-[var(--color-danger-border)] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] shrink-0 max-sm:!p-2.5"
             >
-              {locale === 'pl' ? 'Wyloguj się' : 'Sign out'}
+              <span className="hidden sm:inline">{locale === 'pl' ? 'Wyloguj się' : 'Sign out'}</span>
             </Button>
           </div>
         </Surface>
