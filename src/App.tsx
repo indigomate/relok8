@@ -868,6 +868,22 @@ function Relok8App() {
     } catch (error: any) { showToast(error.message || 'Could not update saved rooms.'); }
   };
 
+  const handleClearSaved = async () => {
+    if (!savedIds.length) return;
+    if (!currentUser) {
+      setSavedIds([]);
+      return;
+    }
+    if (!isBackendAuthenticated) {
+      throw new Error(locale === 'pl' ? 'Poczekaj na połączenie z kontem i spróbuj ponownie.' : 'Wait for your account to connect, then try again.');
+    }
+    const results = await Promise.allSettled(savedIds.map((id) => removeRemote({ listingId: id, userId: currentUser.id })));
+    if (results.some((result) => result.status === 'rejected')) {
+      throw new Error(locale === 'pl' ? 'Nie udało się usunąć wszystkich zapisanych ofert. Spróbuj ponownie.' : 'Some saved homes could not be removed. Try again.');
+    }
+    setSavedIds([]);
+  };
+
   const handleAddListing = async (newListing: Listing) => {
     if (!isBackendAuthenticated) throw new Error('Sign in before publishing a listing.');
     if (!newListing.landlordContactPhone) throw new Error('Add the landlord phone number before publishing.');
@@ -1090,7 +1106,7 @@ function Relok8App() {
           savedListings={listings.filter((l) => savedIds.includes(l.id))}
           onSelectListing={(l) => navigateToListing(l.id, l.title, locale)}
           onRemoveSaved={(id) => handleToggleSave(id)}
-          onClearAll={() => setSavedIds([])}
+          onClearAll={handleClearSaved}
           onBrowseListings={() => navigateTo(locale === 'pl' ? '/pl' : '/')}
           showSignIn={isAuthLoaded && !isClerkSignedIn}
           onRequireLogin={() => handleOpenLogin('signin', locale === 'pl' ? 'Zaloguj się, aby otworzyć zapisane oferty.' : 'Sign in to open your saved homes.')}

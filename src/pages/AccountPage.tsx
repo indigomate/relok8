@@ -543,6 +543,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           }
           confirmLabel={locale === 'pl' ? 'Tak, usuń konto' : 'Yes, delete account'}
           cancelLabel={locale === 'pl' ? 'Anuluj' : 'Cancel'}
+          closeLabel={locale === 'pl' ? 'Zamknij okno' : 'Close dialog'}
           tone="danger"
           loading={isDeletingAccount}
           error={deleteError}

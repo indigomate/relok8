@@ -56,6 +56,8 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [activeFilter, setActiveFilter] = useState<NotificationCategory>('all');
+  const [markingAll, setMarkingAll] = useState(false);
+  const [activityError, setActivityError] = useState('');
   const [undoAction, setUndoAction] = useState<UndoAction | null>(null);
   const clearUndo = useCallback(() => setUndoAction(null), []);
   useEffect(() => {
@@ -225,14 +227,25 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       await markNotificationRead(id);
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, readAt: Date.now() } : n)));
     } catch {
-      // Ignore transient mark-read failures
+      setActivityError(locale === 'pl' ? 'Nie udało się oznaczyć powiadomienia jako przeczytanego.' : 'Could not mark the notification as read. Try again.');
     }
   };
 
   const handleMarkAllAsRead = async () => {
+    if (markingAll) return;
     const unread = notifications.filter((n) => !n.readAt);
-    await Promise.all(unread.map((n) => markNotificationRead(n.id).catch(() => {})));
-    setNotifications((prev) => prev.map((n) => ({ ...n, readAt: Date.now() })));
+    setMarkingAll(true);
+    setActivityError('');
+    try {
+      const results = await Promise.allSettled(unread.map((n) => markNotificationRead(n.id)));
+      const completed = new Set(unread.filter((_, index) => results[index].status === 'fulfilled').map((n) => n.id));
+      setNotifications((prev) => prev.map((n) => completed.has(n.id) ? { ...n, readAt: Date.now() } : n));
+      if (results.some((result) => result.status === 'rejected')) {
+        setActivityError(locale === 'pl' ? 'Niektórych powiadomień nie udało się oznaczyć. Spróbuj ponownie.' : 'Some notifications could not be marked as read. Try again.');
+      }
+    } finally {
+      setMarkingAll(false);
+    }
   };
 
   const handleDelete = async (notification: Notification) => {
@@ -349,11 +362,13 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
               </p>
             </div>
             {unreadCount > 0 && (
-              <Button variant="ghost" onClick={handleMarkAllAsRead} className="text-[var(--color-primary-text)]">
-                {locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read'}
+              <Button variant="ghost" disabled={markingAll} onClick={handleMarkAllAsRead} className="text-[var(--color-primary-text)]">
+                {markingAll ? (locale === 'pl' ? 'Oznaczanie…' : 'Marking…') : (locale === 'pl' ? 'Oznacz wszystkie jako przeczytane' : 'Mark all as read')}
               </Button>
             )}
           </div>
+
+          {activityError && <StatusMessage tone="error">{activityError}</StatusMessage>}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
             <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl">
@@ -400,6 +415,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
             </span>
           </div>
 
+          <div key={activeFilter} className="r8-notifications__results">
           {filteredNotifications.length === 0 ? (
             <EmptyState
               icon={<Bell className="w-6 h-6" />}
@@ -499,6 +515,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
               })}
             </Surface>
           )}
+          </div>
         </section>
 
         <Dialog

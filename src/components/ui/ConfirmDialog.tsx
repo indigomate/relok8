@@ -11,6 +11,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  closeLabel = 'Close dialog',
   tone = 'danger',
   loading = false,
   error,
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   description: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
+  closeLabel?: string;
   tone?: 'danger' | 'primary';
   loading?: boolean;
   error?: string | null;
@@ -33,8 +35,7 @@ export function ConfirmDialog({
         if (!loading) onClose();
       }}
       title={title}
-      description={description}
-      closeLabel={cancelLabel}
+      closeLabel={closeLabel}
       size="sm"
       footer={
         <>

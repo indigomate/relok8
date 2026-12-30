@@ -181,7 +181,7 @@ export function ServicesPage({
                     type="button"
                     key={path}
                     onClick={() => onNavigate(path)}
-                    className="group w-full flex gap-4 items-center justify-between py-4 text-left hover:text-indigo-700 focus-visible:outline-indigo-600"
+                    className="group w-full flex min-h-16 gap-4 items-center justify-between rounded-xl px-3 py-4 text-left motion-safe:transition-colors hover:bg-indigo-50/70 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600"
                   >
                     <span>
                       <span className="font-semibold">{label}</span>

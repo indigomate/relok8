@@ -20,6 +20,7 @@
 .r8-gateway__section-title h2 { font-size: 22px; letter-spacing: -.03em; font-weight: 700; }
 .r8-gateway__properties { display: grid; gap: 12px; }
 .r8-gateway__property { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; align-items: center; gap: 18px; background: white; border: 1px solid #e3e7f0; border-radius: 18px; padding: 20px; }
+.r8-gateway__property:focus-within { border-color: #928afa; box-shadow: 0 0 0 3px #6254ed20; }
 .r8-gateway__property-icon { width: 50px; height: 50px; border-radius: 13px; display: grid; place-items: center; background: #eeeefe; color: #5749e6; }
 .r8-gateway__property-icon svg { width: 23px; height: 23px; }
 .r8-gateway__status { display: block; color: #6153dc; font-size: 11px; font-weight: 700; margin-bottom: 3px; }
@@ -76,6 +77,12 @@
 .r8-notifications__header p { color: #c3cada; }
 .r8-notifications__header button { background: white; color: #20283a; }
 .r8-notifications [aria-label="Activity"] > .r8-surface, .r8-notifications [aria-label="Aktywność"] > .r8-surface { box-shadow: 0 6px 25px #16204708; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes r8-results-enter { from { opacity: .7; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  .r8-notifications__results { animation: r8-results-enter 180ms ease-out both; }
+  .r8-gateway__property { transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+  @media (hover: hover) and (pointer: fine) { .r8-gateway__property:hover { border-color: #d3cffc; box-shadow: 0 10px 24px #1620470c; transform: translateY(-2px); } }
+}
 @media (max-width: 700px) {
   .r8-gateway__shell { width: min(100% - 32px, 1120px); }
   .r8-gateway__topbar { min-height: 68px; }

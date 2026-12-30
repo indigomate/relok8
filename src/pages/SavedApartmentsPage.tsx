@@ -1,15 +1,16 @@
 import { ListingPhoto } from '../components/ListingPhoto';
 import { knownMonthlyCost } from '../utils/listingFlow';
-import React from 'react';
+import React, { useState } from 'react';
 import { Bookmark, ArrowLeft, Trash2, MapPin } from 'lucide-react';
 import { Listing } from '../types';
 import { formatPLN, SupportedLocale } from '../utils/formatters';
+import { ConfirmDialog } from '../components/ui';
 
 interface SavedApartmentsPageProps {
   savedListings: Listing[];
   onSelectListing: (listing: Listing) => void;
   onRemoveSaved: (id: string) => void;
-  onClearAll: () => void;
+  onClearAll: () => void | Promise<void>;
   onBrowseListings: () => void;
   showSignIn?: boolean;
   onRequireLogin?: () => void;
@@ -26,6 +27,22 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
   onRequireLogin,
   locale = 'en'
 }) => {
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState<string | null>(null);
+  const pl = locale === 'pl';
+  const clearSaved = async () => {
+    setClearing(true);
+    setClearError(null);
+    try {
+      await onClearAll();
+      setConfirmClear(false);
+    } catch (error) {
+      setClearError(error instanceof Error ? error.message : pl ? 'Nie udało się usunąć zapisanych ofert.' : 'Could not clear saved homes.');
+    } finally {
+      setClearing(false);
+    }
+  };
   return (
     <div className="min-h-dvh bg-slate-50 text-slate-900 pb-[calc(9rem+env(safe-area-inset-bottom))] md:pb-24 text-left font-sans">
       <div className="r8-motion-page w-full min-w-0 max-w-[1280px] mx-auto px-4 sm:px-6 pt-3 sm:pt-8 space-y-4 sm:space-y-6">
@@ -37,16 +54,16 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
               <button
                 type="button"
                 onClick={onBrowseListings}
-                className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer p-1 -ml-1 rounded-md hover:bg-indigo-50"
+                className="inline-flex min-h-11 items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-semibold cursor-pointer px-2 -ml-2 rounded-md hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{locale === 'pl' ? 'Wróć do pokoi' : 'All rooms'}</span>
               </button>
             </div>
             <h1 className="!text-[clamp(1.25rem,5.5vw,1.5rem)] !leading-tight font-bold text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
               <Bookmark className="w-5 h-5 shrink-0 text-indigo-600 fill-indigo-600" />
               <span>{locale === 'pl' ? 'Zapisane pokoje' : 'Saved apartments'}</span>
-              <span className="inline-flex items-center justify-center min-w-5 h-5 sm:w-7 sm:h-7 px-2 rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold tabular-nums">{savedListings.length}</span>
+              <span aria-live="polite" className="inline-flex items-center justify-center min-w-5 h-5 sm:w-7 sm:h-7 px-2 rounded-full bg-indigo-50 text-indigo-700 text-sm font-semibold tabular-nums">{savedListings.length}</span>
             </h1>
             <p className="text-xs text-slate-500 mt-0.5 hidden sm:block">
               {locale === 'pl' 
@@ -58,11 +75,11 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
           {savedListings.length > 0 && (
             <button
               type="button"
-              onClick={onClearAll}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 transition-colors cursor-pointer self-start sm:self-auto"
+              onClick={() => { setClearError(null); setConfirmClear(true); }}
+              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 transition-colors cursor-pointer self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
             >
-              <Trash2 className="w-3.5 h-3.5 text-slate-400" />
-              <span>Clear all saved</span>
+              <Trash2 className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+              <span>{pl ? 'Usuń wszystkie zapisane' : 'Clear all saved'}</span>
             </button>
           )}
         </div>
@@ -103,20 +120,19 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
             {savedListings.map((listing) => (
               <div
                 key={listing.id}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-200 flex flex-col justify-between group"
+                className="r8-motion-card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group focus-within:ring-2 focus-within:ring-indigo-600"
               >
                 {/* Photo & Actions */}
-                <div 
-                  className="relative aspect-[4/3] bg-slate-100 cursor-pointer overflow-hidden"
-                  onClick={() => onSelectListing(listing)}
-                >
-                  <ListingPhoto
-                    locale={locale}
-                    src={listing.images[0]}
-                    alt={listing.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-black/50 backdrop-blur-md text-white">
+                <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                  <button type="button" onClick={() => onSelectListing(listing)} aria-label={pl ? `Otwórz ofertę: ${listing.title}` : `Open listing: ${listing.title}`} className="block w-full h-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600">
+                    <ListingPhoto
+                      locale={locale}
+                      src={listing.images[0]}
+                      alt=""
+                      className="w-full h-full object-cover motion-safe:group-hover:scale-[1.03] motion-safe:transition-transform motion-safe:duration-300"
+                    />
+                  </button>
+                  <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-950/75 text-white">
                     {listing.city} · {listing.roomType}
                   </div>
                   <button
@@ -125,21 +141,18 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
                       e.stopPropagation();
                       onRemoveSaved(listing.id);
                     }}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer shadow-sm"
-                    title="Remove from saved"
+                    className="absolute top-2 right-2 w-11 h-11 rounded-full bg-white/95 hover:bg-rose-50 text-slate-600 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                    aria-label={pl ? `Usuń z zapisanych: ${listing.title}` : `Remove from saved: ${listing.title}`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
 
                 {/* Card Info */}
                 <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
-                  <div 
-                    className="cursor-pointer space-y-1"
-                    onClick={() => onSelectListing(listing)}
-                  >
-                    <h3 className="font-bold text-slate-900 text-sm group-hover:text-indigo-600 transition-colors line-clamp-1">
-                      {listing.title}
+                  <div className="space-y-1">
+                    <h3 className="font-bold text-slate-900 text-sm line-clamp-1">
+                      <button type="button" onClick={() => onSelectListing(listing)} className="text-left group-hover:text-indigo-600 transition-colors focus-visible:outline-none focus-visible:underline">{listing.title}</button>
                     </h3>
                     <div className="text-xs text-slate-500 flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -159,14 +172,14 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
                       <span className="text-base font-extrabold text-slate-900 font-mono">
                         {formatPLN(knownMonthlyCost(listing), locale)}
                       </span>
-                      <span className="text-xs text-slate-500"> /mo</span>
+                      <span className="text-xs text-slate-500"> {pl ? '/mies.' : '/mo'}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => onSelectListing(listing)}
-                      className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer transition-colors"
+                      className="min-h-11 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                     >
-                      View details →
+                      {pl ? 'Zobacz szczegóły' : 'View details'} →
                     </button>
                   </div>
                 </div>
@@ -177,6 +190,18 @@ export const SavedApartmentsPage: React.FC<SavedApartmentsPageProps> = ({
         )}
 
       </div>
+      <ConfirmDialog
+        open={confirmClear}
+        onClose={() => { setConfirmClear(false); setClearError(null); }}
+        onConfirm={clearSaved}
+        loading={clearing}
+        error={clearError}
+        title={pl ? 'Usunąć wszystkie zapisane oferty?' : 'Clear all saved homes?'}
+        description={pl ? 'Usunie to wszystkie oferty z Twojej listy zapisanych.' : 'This removes every home from your saved list.'}
+        confirmLabel={pl ? 'Usuń wszystkie' : 'Clear all'}
+        cancelLabel={pl ? 'Anuluj' : 'Cancel'}
+        closeLabel={pl ? 'Zamknij okno' : 'Close dialog'}
+      />
     </div>
   );
 };
