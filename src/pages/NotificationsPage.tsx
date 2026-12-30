@@ -226,6 +226,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
     try {
       await markNotificationRead(id);
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, readAt: Date.now() } : n)));
+      setActivityError('');
     } catch {
       setActivityError(locale === 'pl' ? 'Nie udało się oznaczyć powiadomienia jako przeczytanego.' : 'Could not mark the notification as read. Try again.');
     }
