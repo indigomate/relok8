@@ -95,6 +95,8 @@ const ListingForm: React.FC<ListingFormProps> = ({
   const [busy, setBusy] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftStatus, setDraftStatus] = useState('');
+  const [draftSaveFailed, setDraftSaveFailed] = useState(false);
+  const [draftSaveAttempt, setDraftSaveAttempt] = useState(0);
   const [submitError, setSubmitError] = useState('');
   const [attempted, setAttempted] = useState(false);
   const [touched, setTouched] = useState<string[]>([]);
@@ -138,12 +140,18 @@ const ListingForm: React.FC<ListingFormProps> = ({
     if (!draftReady || isSuccess) return;
     let active = true;
     draftStore('write', draftKey, draft).then(() => {
-      if (active) setDraftStatus(pl ? 'Szkic zapisany na tym urządzeniu.' : 'Draft saved on this device.');
+      if (active) {
+        setDraftSaveFailed(false);
+        setDraftStatus(pl ? 'Szkic zapisany na tym urządzeniu.' : 'Draft saved on this device.');
+      }
     }).catch(() => {
-      if (active) setDraftStatus(pl ? 'Nie zapisano szkicu. Nie zamykaj strony.' : 'Could not save draft. Keep this page open.');
+      if (active) {
+        setDraftSaveFailed(true);
+        setDraftStatus(pl ? 'Nie zapisano szkicu.' : 'Could not save draft.');
+      }
     });
     return () => { active = false; };
-  }, [draft, draftKey, draftReady, isSuccess, pl]);
+  }, [draft, draftKey, draftReady, isSuccess, pl, draftSaveAttempt]);
 
   function update(patch: Partial<ListingDraft>) {
     setDraft(previous => ({ ...previous, ...patch }));
@@ -370,7 +378,21 @@ const ListingForm: React.FC<ListingFormProps> = ({
             <div className="space-y-3" aria-label={locale === 'pl' ? 'Postęp tworzenia ogłoszenia' : 'Listing progress'}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-bold text-slate-900" aria-live="polite">{locale === 'pl' ? `Krok ${step} z 4` : `Step ${step} of 4`}</p>
-                <p role="status" className="text-xs text-slate-500">{draftStatus || (draftReady ? (locale === 'pl' ? 'Szkic zapisuje się na tym urządzeniu.' : 'Your draft is saved on this device.') : (locale === 'pl' ? 'Wczytywanie szkicu…' : 'Restoring your draft…'))}</p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p role="status" className="text-xs text-slate-500">{draftStatus || (draftReady ? (locale === 'pl' ? 'Szkic zapisuje się na tym urządzeniu.' : 'Your draft is saved on this device.') : (locale === 'pl' ? 'Wczytywanie szkicu…' : 'Restoring your draft…'))}</p>
+                  {draftSaveFailed && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftStatus(locale === 'pl' ? 'Zapisywanie szkicu…' : 'Saving draft…');
+                        setDraftSaveAttempt((attempt) => attempt + 1);
+                      }}
+                      className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                    >
+                      {locale === 'pl' ? 'Spróbuj ponownie' : 'Retry save'}
+                    </button>
+                  )}
+                </div>
               </div>
               <WorkflowStepper
                 label={locale === 'pl' ? 'Etapy tworzenia ogłoszenia' : 'Listing creation steps'}

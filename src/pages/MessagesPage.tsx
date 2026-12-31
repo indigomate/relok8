@@ -74,6 +74,8 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
 }) => {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const [inboxError, setInboxError] = useState('');
+  const [inboxRetryKey, setInboxRetryKey] = useState(0);
+  const [isInboxRetrying, setIsInboxRetrying] = useState(false);
   const [devUser, setDevUser] = useState<Relok8User | null>(null);
   const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
   const context = new URLSearchParams(window.location.search).get('workspace');
@@ -100,6 +102,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isHelperLoading, setIsHelperLoading] = useState(false);
+  const [isTakingOver, setIsTakingOver] = useState(false);
   const [composerStatus, setComposerStatus] = useState<{ tone: 'error' | 'success'; message: string; source?: 'onlo' | 'send' } | null>(null);
 
   // Mobile responsive pane state ('list' vs 'chat')
@@ -253,16 +256,28 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
           const history = selected ? await getThreadMessages(selected.id) : await getPlaceRoomMessages(activePlace!.id, activePlace!.tenantId);
           if (current) setMessages(history);
         }
-        if (current) setInboxError('');
+        if (current) {
+          setInboxError('');
+          setIsInboxRetrying(false);
+        }
       } catch {
-        if (current) setInboxError(locale === 'pl' ? 'Nie udało się wczytać wiadomości. Ponawiamy próbę.' : 'Could not load messages. Retrying…');
+        if (current) {
+          setInboxError(locale === 'pl' ? 'Nie udało się wczytać wiadomości.' : 'Could not load messages.');
+          setIsInboxRetrying(false);
+        }
       }
     };
     setMessages([]);
     void refresh();
     const cancel = startPolling(refresh, 3000);
     return () => { current = false; cancel(); };
-  }, [landlordWorkspace, isAuthenticated, access === undefined, activeThreadId, activeTab, activePlace?.id, roomTenant, locale]);
+  }, [landlordWorkspace, isAuthenticated, access === undefined, activeThreadId, activeTab, activePlace?.id, roomTenant, locale, inboxRetryKey]);
+
+  const retryInbox = () => {
+    setIsInboxRetrying(true);
+    setInboxError('');
+    setInboxRetryKey((current) => current + 1);
+  };
 
   // Scoped scrolling: Only scroll when user changes thread/tab, or when new message arrives and user is at bottom
   useEffect(() => {
@@ -433,11 +448,23 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
   // Handle Human Takeover
   const handleTakeOver = async () => {
     if (!activeThread) return;
+    setIsTakingOver(true);
+    setComposerStatus(null);
     try {
       const updated = await takeOverThread(activeThread.id);
       setThreads((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      setComposerStatus({
+        tone: 'success',
+        message: locale === 'pl' ? 'Możesz teraz odpowiadać samodzielnie.' : 'You can now reply yourself.',
+      });
     } catch (err) {
       console.warn('Takeover error:', err);
+      setComposerStatus({
+        tone: 'error',
+        message: locale === 'pl' ? 'Nie udało się przejąć rozmowy. Spróbuj ponownie.' : 'Could not take over this conversation. Please try again.',
+      });
+    } finally {
+      setIsTakingOver(false);
     }
   };
 
@@ -529,7 +556,21 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
       </header>
 
       {/* 2. Main Rounded-3xl Card (holds the 3 panes and fills viewport height) */}
-      {(!isAuthenticated || inboxError) && <div role="status" className="px-6 py-2 text-sm">{inboxError || (isLoading ? 'Loading inbox…' : 'Sign in to see your messages.')}</div>}
+      {(!isAuthenticated || inboxError) && (
+        <div role="status" className="px-6 py-2 text-sm flex items-center gap-3 flex-wrap">
+          <span>{inboxError || (isLoading ? 'Loading inbox…' : 'Sign in to see your messages.')}</span>
+          {inboxError && (
+            <button
+              type="button"
+              onClick={retryInbox}
+              disabled={isInboxRetrying}
+              className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:opacity-60"
+            >
+              {isInboxRetrying ? (locale === 'pl' ? 'Ładowanie…' : 'Retrying…') : (locale === 'pl' ? 'Spróbuj ponownie' : 'Try again')}
+            </button>
+          )}
+        </div>
+      )}
       <main className="flex-1 px-3 sm:px-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-3 overflow-hidden min-h-0">
         <div className="h-full min-h-0 bg-white rounded-2xl md:rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-row">
 
@@ -1005,7 +1046,7 @@ export const MessagesPage: React.FC<MessagesPageProps> = ({
                   </button>
                   {isComposerToolsExpanded && (
                     <div id="message-writing-tools" className="flex items-center gap-2 flex-wrap" role="group" aria-label={locale === 'pl' ? 'Narzędzia pisania wiadomości' : 'Onlo assistant'}>
-                      {(isTenant || isLandlord) && activeThread?.handledBy === 'onlo' && <button type="button" onClick={handleTakeOver} className="px-3 py-2 rounded-full bg-slate-100">Reply myself</button>}
+                      {(isTenant || isLandlord) && activeThread?.handledBy === 'onlo' && <button type="button" onClick={handleTakeOver} disabled={isTakingOver} className="min-h-9 px-3 py-2 rounded-full bg-slate-100 disabled:opacity-60">{isTakingOver ? (locale === 'pl' ? 'Przejmowanie…' : 'Taking over…') : (locale === 'pl' ? 'Odpowiedz samodzielnie' : 'Reply myself')}</button>}
                       <button
                         type="button"
                         disabled={isHelperLoading}

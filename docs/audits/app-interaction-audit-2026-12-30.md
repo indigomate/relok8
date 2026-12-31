@@ -30,4 +30,15 @@ The goal is useful feedback: a control should show its state, a panel change sho
 
 ## Follow-up validation needed
 
-Use separate signed-in tenant and landlord test accounts for a live end-to-end pass: create listing, invite or connect home, converse and approve, complete handover, review notification ownership, and verify that each role sees only its own records. Production smoke checks cover public routes and access gates, not authenticated record transitions. Test a saved draft upload and recovery after an AI or network failure before further animation work in listing creation.
+Use separate signed-in tenant and landlord test accounts for a live end-to-end pass: create listing, invite or connect home, converse and approve, complete handover, review notification ownership, and verify that each role sees only its own records. Production smoke checks cover public routes and access gates, not authenticated record transitions.
+
+## Reassessment — 30 December 2026
+
+The focused listing and handover smoke suites now pass in Chromium. They cover draft restoration, manual and Onlo listing paths, upload failure fallback, published-listing limits, role-scoped workspaces, private documents, maintenance, rent records, landlord and tenant messaging, approval, confirmation, and completed handover. The remaining live-only gap is account-level production verification with two independently signed-in Clerk users; the repository harness cannot safely impersonate those accounts.
+
+Two recovery gaps found in the reassessment are now addressed:
+
+- Messages expose a retry action when inbox loading fails, and human takeover reports both success and failure instead of failing silently.
+- Listing draft persistence exposes a retry-save action after IndexedDB/device-storage failure rather than asking the user to keep the page open without a recovery path.
+
+The app remains role-scoped in source and smoke coverage. No new decorative motion was added; the changes prioritize clear state transitions and recoverability.
