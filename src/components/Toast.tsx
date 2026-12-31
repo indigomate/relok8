@@ -61,7 +61,7 @@ export const Toast: React.FC<ToastProps> = ({
           <button
             type="button"
             onClick={onAction}
-            className="text-[13px] font-semibold text-[var(--primary)] hover:text-[var(--primary-hover)] transition-colors cursor-pointer px-1 py-0.5 rounded"
+            className="min-h-9 rounded-lg px-2 text-[13px] font-semibold text-[var(--primary)] hover:bg-[var(--surface-2)] hover:text-[var(--primary-hover)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             {actionLabel}
           </button>
@@ -75,7 +75,7 @@ export const Toast: React.FC<ToastProps> = ({
               onClose();
             }}
             aria-label="Close notification"
-            className="p-1 rounded-[var(--r-sm)] text-[var(--text-3)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
+            className="min-h-9 min-w-9 rounded-lg inline-flex items-center justify-center text-[var(--text-3)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
             <X className="w-3.5 h-3.5" />
           </button>

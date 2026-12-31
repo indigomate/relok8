@@ -1,7 +1,7 @@
 import { matchesMoveInDate, leaseHasEnded, todayInPoland } from './utils/leaseTiming';
 import { authReturnPath } from './utils/authFlow';
 import {knownMonthlyCost} from './utils/listingFlow';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useUser, useAuth } from '@clerk/react';
 import { ArrowRight, MapPin, Home } from 'lucide-react';
 import { Listing } from './types';
@@ -328,11 +328,14 @@ function Relok8App() {
     }
 
     let active = true;
-    saveRemote({ listingId: pendingSaveId, userId: currentUser.id })
+      saveRemote({ listingId: pendingSaveId, userId: currentUser.id })
       .then(() => {
         if (!active) return;
         setPendingSaveId(null);
-        showToast(locale === 'pl' ? 'Oferta została zapisana.' : 'Home saved to your shortlist.');
+        showToast(locale === 'pl' ? 'Oferta została zapisana.' : 'Home saved to your shortlist.', {
+          actionLabel: locale === 'pl' ? 'Zobacz zapisane' : 'View saved',
+          onAction: () => navigateTo(locale === 'pl' ? '/pl/saved' : '/saved'),
+        });
       })
       .catch((error: any) => {
         if (!active) return;
@@ -442,10 +445,15 @@ function Relok8App() {
   };
 
   // Toast State
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+  type ToastMessage = { message: string; type?: 'success' | 'error' | 'info'; actionLabel?: string; onAction?: () => void };
+  const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
+  const toastSequence = useRef(0);
+  const showToast = (message: string, options: Omit<ToastMessage, 'message'> = {}) => {
+    const sequence = ++toastSequence.current;
+    setToastMessage({ message, ...options });
+    window.setTimeout(() => {
+      if (toastSequence.current === sequence) setToastMessage(null);
+    }, 3500);
   };
 
   // Listen to popstate for History API navigation
@@ -863,8 +871,16 @@ function Relok8App() {
     }
     if (!isBackendAuthenticated) { showToast(locale === 'pl' ? 'Łączenie z kontem. Spróbuj ponownie za chwilę.' : 'Connecting your account. Please try again shortly.'); return; }
     try {
-      if (savedIds.includes(id)) await removeRemote({ listingId: id, userId: currentUser.id });
-      else await saveRemote({ listingId: id, userId: currentUser.id });
+      if (savedIds.includes(id)) {
+        await removeRemote({ listingId: id, userId: currentUser.id });
+        showToast(locale === 'pl' ? 'Oferta usunięta z zapisanych.' : 'Home removed from your shortlist.');
+      } else {
+        await saveRemote({ listingId: id, userId: currentUser.id });
+        showToast(locale === 'pl' ? 'Oferta została zapisana.' : 'Home saved to your shortlist.', {
+          actionLabel: locale === 'pl' ? 'Zobacz zapisane' : 'View saved',
+          onAction: () => navigateTo(locale === 'pl' ? '/pl/saved' : '/saved'),
+        });
+      }
     } catch (error: any) { showToast(error.message || 'Could not update saved rooms.'); }
   };
 
@@ -1027,7 +1043,10 @@ function Relok8App() {
       {/* Toast Notification per Section 2 */}
       {toastMessage && (
         <Toast
-          message={toastMessage}
+          message={toastMessage.message}
+          type={toastMessage.type}
+          actionLabel={toastMessage.actionLabel}
+          onAction={toastMessage.onAction ? () => { toastMessage.onAction?.(); setToastMessage(null); } : undefined}
           onClose={() => setToastMessage(null)}
           duration={4000}
         />

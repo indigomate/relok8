@@ -137,6 +137,13 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
 
   const moveInDateFormatted = formatDate(listing.availableDate, locale);
 
+  const openGalleryFromKeyboard = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!listing.images.length || event.target !== event.currentTarget) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    setIsLightboxOpen(true);
+  };
+
   // Amenities list matching screenshot 4 / screenshot 8
   const defaultAmenities = listing.amenities.map(label=>({label}));
 
@@ -183,8 +190,12 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
       <main className="r8-motion-page max-w-3xl mx-auto px-4 sm:px-6 pt-3 space-y-6">
         {/* Photo Gallery (Swipeable carousel / Aspect 4:3 or 16:9, Screenshot 8) */}
         <div 
-          className="relative aspect-[4/3] sm:aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/70 shadow-sm group cursor-pointer"
+          className="relative aspect-[4/3] sm:aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/70 shadow-sm group cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2"
           onClick={() => listing.images.length && setIsLightboxOpen(true)}
+          onKeyDown={openGalleryFromKeyboard}
+          role={listing.images.length ? 'button' : undefined}
+          tabIndex={listing.images.length ? 0 : undefined}
+          aria-label={listing.images.length ? (locale === 'pl' ? 'Otwórz galerię zdjęć' : 'Open photo gallery') : undefined}
         >
           {!!listing.images.length && !photoLoaded[activePhotoIdx] && (
             <div className="absolute inset-0 bg-slate-200 animate-pulse motion-reduce:animate-none z-0 flex items-center justify-center">
@@ -372,7 +383,7 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
             </button>
           </div>
 
-          {!isDemo && canRequestTakeover(listing) && <button type="button" onClick={openRequestConversation} disabled={inquiryPending} className="min-h-11 text-left text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">{locale==='pl'?'Złóż wniosek w Wiadomościach':'Request takeover in Messages'}</button>}
+          {!isDemo && canRequestTakeover(listing) && <button type="button" onClick={openRequestConversation} disabled={inquiryPending} aria-busy={inquiryPending} className="min-h-11 text-left text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer disabled:opacity-60">{inquiryPending ? (locale === 'pl' ? 'Otwieranie wiadomości…' : 'Opening messages…') : (locale==='pl'?'Złóż wniosek w Wiadomościach':'Request takeover in Messages')}</button>}
           {requestError && <p role="alert">{requestError}</p>}
           {/* Direct Matching Notice */}
           <div className="pt-2 border-t border-indigo-100/60 text-[11px] text-slate-500 flex items-center justify-between gap-2">

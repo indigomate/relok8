@@ -10,6 +10,7 @@ import { HelpPage } from '../src/pages/HelpPage';
 import { FormField } from '../src/components/ui/FormField';
 import { LoadingState } from '../src/components/ui/LoadingState';
 import { StatusMessage } from '../src/components/ui/StatusMessage';
+import { Toast } from '../src/components/Toast';
 
 describe('shared UI states', () => {
   test('status messages expose appropriate live-region semantics', () => {
@@ -45,6 +46,18 @@ describe('shared UI states', () => {
     expect(html).toContain('aria-describedby="email-error"');
     expect(html).toContain('aria-invalid="true"');
     expect(html).toContain('role="alert"');
+  });
+
+  test('toast actions remain discoverable and keyboard-sized', () => {
+    const html = renderToStaticMarkup(createElement(Toast, {
+      message: 'Home saved',
+      actionLabel: 'View saved',
+      onAction: vi.fn(),
+      onClose: vi.fn(),
+    }));
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('View saved');
+    expect(html).toContain('min-h-9');
   });
 });
 
