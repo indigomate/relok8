@@ -6,6 +6,7 @@ import {
   companyPath,
   companyCanonicalUrl,
   corporateDestination,
+  RELOK8_TECH_CONNECTED,
   resolveSiteScope,
 } from '../src/utils/domains';
 import { parseRoute, isCompanyRouteType } from '../src/utils/router';
@@ -74,7 +75,9 @@ describe('Three-domain routing across relok8.online, relok8.io, and relok8.tech'
     expect(companyPath('/vision', 'pl', 'localhost')).toBe('/pl/company/vision');
     expect(companyPath('/vision', 'en', 'relok8.tech')).toBe('/vision');
     expect(companyCanonicalUrl('/platform/onlo', 'en')).toBe('https://relok8.tech/platform/onlo');
-    expect(corporateDestination('', 'en')).toEqual({ href: '/company', external: false });
+    expect(corporateDestination('', 'en')).toEqual(RELOK8_TECH_CONNECTED
+      ? { href: 'https://relok8.tech', external: true }
+      : { href: '/company', external: false });
   });
 
   test('keeps legal and footer scope tied to the URL', () => {

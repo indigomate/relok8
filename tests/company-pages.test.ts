@@ -23,6 +23,7 @@ import { CompanySite } from '../src/pages/company/CompanySite';
 import { CompanyOnloPage } from '../src/pages/company/CompanyOnloPage';
 import { COMPANY_SEO } from '../src/data/companyContent';
 import { RouteType } from '../src/utils/router';
+import { RELOK8_TECH_CONNECTED } from '../src/utils/domains';
 
 describe('relok8.online navigation cleanup', () => {
   test('Navbar removes Relok8 OS and Developers while keeping marketplace navigation', () => {
@@ -72,13 +73,13 @@ describe('relok8.online navigation cleanup', () => {
   test('Footer removes OS/API links and includes centralized Company & vision link', () => {
     const enHtml = renderToStaticMarkup(createElement(Footer, { locale: 'en' }));
     expect(enHtml).toContain('Company &amp; vision');
-    expect(enHtml).toContain('href="/company"');
+    expect(enHtml).toContain(RELOK8_TECH_CONNECTED ? 'href="https://relok8.tech"' : 'href="/company"');
     expect(enHtml).not.toContain('Relok8 OS (relok8.io)');
     expect(enHtml).not.toContain('Developer APIs (relok8.tech)');
 
     const plHtml = renderToStaticMarkup(createElement(Footer, { locale: 'pl' }));
     expect(plHtml).toContain('Firma i wizja');
-    expect(plHtml).toContain('href="/pl/company"');
+    expect(plHtml).toContain(RELOK8_TECH_CONNECTED ? 'href="https://relok8.tech/pl"' : 'href="/pl/company"');
   });
 });
 
