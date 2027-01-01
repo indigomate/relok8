@@ -12,12 +12,21 @@ export type WorkspaceActivityEntry = {
 
 export type WorkspaceActivityApplication = {
   id: string;
+  applicantId?: string;
+  threadId?: string;
   name?: string;
   status: string;
   nextAction?: string;
   updatedAt?: number;
   timeline?: WorkspaceActivityEntry[];
 };
+
+/** Messages uses a property room for landlords and a request thread for tenants. */
+export function activityMessageParams(role: 'tenant' | 'landlord', item: WorkspaceActivityItem, application: WorkspaceActivityApplication): Record<string, string> {
+  const request = application.id;
+  if (role === 'landlord') return { workspace: role, place: item.id, request };
+  return { workspace: role, thread: application.threadId || `${item.id}:${application.applicantId || ''}`, request };
+}
 
 export type WorkspaceActivityItem = {
   id: string;
@@ -131,7 +140,7 @@ export function WorkspaceActivityPanel({ locale, role, items = [], loading = fal
       <Clock3 aria-hidden="true" />
     </div>
     {loading ? <p className="r8-workspace-activity__empty" role="status">{say('Loading your workflow…', 'Ładowanie przebiegu…')}</p> : rows.length === 0 ?
-      <div className="r8-workspace-activity__empty"><Check aria-hidden="true" /><span>{say('You are all caught up.', 'Wszystko jest aktualne.')}</span></div> :
+      <div className="r8-workspace-activity__empty"><Check aria-hidden="true" /><span>{say('No handover steps need your action.', 'Brak kroków przekazania wymagających działania.')}</span></div> :
       <div className="r8-workspace-activity__list">
         {rows.map(({ item, application }) => {
           const events = (application.timeline || []).slice(-3).reverse();
@@ -150,7 +159,9 @@ export function WorkspaceActivityPanel({ locale, role, items = [], loading = fal
               </span>)}
             </div>
             <button type="button" className="r8-workspace-activity__open" onClick={() => onOpen(item, application)}>
-              {say('Open in Messages', 'Otwórz w Wiadomościach')}<ArrowRight aria-hidden="true" />
+              {application.nextAction === 'connect_landlord' ? say('Manage landlord', 'Zarządzaj właścicielem') :
+                application.nextAction === 'update_listing' ? say('Manage listing', 'Zarządzaj ogłoszeniem') :
+                  say('Open in Messages', 'Otwórz w Wiadomościach')}<ArrowRight aria-hidden="true" />
             </button>
           </article>;
         })}

@@ -127,6 +127,10 @@ describe('Relok8 Tech API & Webhooks (relok8.tech)', () => {
       }),
     ).rejects.toThrow('HTTPS');
 
+    for (const url of ['https://localhost/hook', 'https://127.0.0.1/hook', 'https://[::1]/hook', 'https://metadata.internal/hook', 'https://partner.example.com:8443/hook', 'https://user:pass@partner.example.com/hook']) {
+      await expect(dev.mutation((api as any).developer.createWebhookEndpoint, { url, events: ['listing.published'] })).rejects.toThrow('public HTTPS hostname');
+    }
+
     const created = await dev.mutation((api as any).developer.createWebhookEndpoint, {
       url: 'https://partner.example.com/webhooks/relok8',
       description: 'Production handler',

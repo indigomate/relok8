@@ -7,14 +7,15 @@ import { Relok8Logo } from '../components/BrandLogo';
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
 import { HomeDetails } from '../components/HomeDetails';
 import { Button, LoadingState, StatusMessage } from '../components/ui';
-import { WorkspaceActivityPanel, type WorkspaceActivityItem } from '../components/WorkspaceActivityPanel';
+import { WorkspaceActivityPanel, activityMessageParams, type WorkspaceActivityItem } from '../components/WorkspaceActivityPanel';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
+import { leaseHasEnded } from '../utils/leaseTiming';
 import '../styles/workspace-refresh.css';
 
 type PortfolioItem = {
   property: { _id: string; legacyLeaseId?: string; title?: string; addressLine1: string; city: string; verificationStatus: string };
-  tenancies?: { status: string }[];
+  tenancies?: { status: string; endDate: string }[];
   maintenance?: { status: string }[];
 };
 
@@ -42,7 +43,7 @@ export function LandlordWorkspacePage({
   const portfolio = useQuery((api as any).propertiesV2.getWorkspaceOverview, isAuthenticated && ready && !invite ? { role: 'landlord' } : 'skip') as PortfolioItem[] | undefined;
   const nativeProperties = portfolio?.filter(item => item && !item.property.legacyLeaseId) || [];
   const propertyCount = nativeProperties.length + (connectedListings?.length || 0);
-  const tenancyCount = (portfolio || []).reduce((sum, item) => sum + (item.tenancies || []).filter(t => t.status === 'current').length, 0);
+  const tenancyCount = (portfolio || []).reduce((sum, item) => sum + (item.tenancies || []).filter(t => t.status === 'current' && !leaseHasEnded(t.endDate)).length, 0);
   const repairCount = (portfolio || []).reduce((sum, item) => sum + (item.maintenance || []).filter(m => !['resolved', 'closed'].includes(m.status)).length, 0);
   const authRoute = prefix + '/landlord/sign-in' + (invite ? search : '');
   const openPortfolio = (property?: string) => navigateTo(prefix + '/os', { role: 'landlord', from: 'place', ...(property ? { property } : {}) });
@@ -108,11 +109,7 @@ export function LandlordWorkspacePage({
           role="landlord"
           items={landlordActivity || []}
           loading={landlordActivity === undefined}
-          onOpen={(place, application) => navigateTo(prefix + '/messages', {
-            workspace: 'landlord',
-            place: String(place.id),
-            ...(application?.id ? { application: application.id } : {}),
-          })}
+          onOpen={(place, application) => application && navigateTo(prefix + '/messages', activityMessageParams('landlord', place, application))}
         />
         {portfolio === undefined || connectedListings === undefined ? <LoadingState label={say('Loading properties…', 'Ładowanie lokali…')} /> : propertyCount === 0 ? <section className="r8-gateway__empty"><Building2 aria-hidden="true" /><h3>{say('No properties yet', 'Brak lokali')}</h3><p>{say('Add a property to start managing your portfolio.', 'Dodaj lokal, aby rozpocząć zarządzanie.')}</p><Button onClick={() => openPortfolio()}>{say('Add property', 'Dodaj lokal')}</Button></section> : null}
         {nativeProperties.length > 0 && <div className="r8-gateway__properties">

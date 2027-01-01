@@ -117,7 +117,7 @@ export function Relok8OSPage({
     let documents = 0;
     let scheduledTotalMinor = 0;
     for (const item of items) {
-      tenancies += (item.tenancies ?? []).filter((t: any) => t.status === 'current').length;
+      tenancies += (item.tenancies ?? []).filter((t: any) => t.status === 'current' && !leaseHasEnded(t.endDate)).length;
       openMaintenance += (item.maintenance ?? []).filter((m: any) => !['resolved', 'closed'].includes(m.status)).length;
       documents += item.documents?.length ?? 0;
       scheduledTotalMinor += (item.ledgerEntries ?? []).filter((e: any) => ['scheduled', 'awaiting_provider'].includes(e.status) && e.currency === 'PLN').reduce((sum: number, e: any) => sum + (e.direction === 'credit' ? -1 : 1) * (e.amountMinor || 0), 0);

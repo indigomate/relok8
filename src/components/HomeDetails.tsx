@@ -284,7 +284,7 @@ export function HomeDetails({
             )}
           </div>}
           {(p.owner || p.landlord || canOpenWorkspace) && (
-            <div className="tp-contact p-5 sm:px-7">
+            <div className="tp-contact p-5 sm:px-7" id={landlordOnly ? undefined : 'tenant-landlord'} tabIndex={landlordOnly ? undefined : -1}>
               <div className="tp-contact__person">
                 <div className="tp-contact__identity">
                   <h3>{p.landlord ? say('Tenant', 'Najemca') : say('Landlord', 'Właściciel')}</h3>
@@ -417,7 +417,7 @@ export function HomeDetails({
             </div>
           )}
           {(p.owner || p.landlord) && (
-            <div className="tp-listing-settings space-y-4 p-5 sm:px-7">
+            <div className="tp-listing-settings space-y-4 p-5 sm:px-7" id={landlordOnly ? undefined : 'tenant-listing-settings'} tabIndex={landlordOnly ? undefined : -1}>
               {p.owner && (
                 <div className="flex flex-wrap items-center gap-3">
                   <h3 className="mr-auto font-semibold">{say('Listing settings', 'Ustawienia ogłoszenia')}</h3>

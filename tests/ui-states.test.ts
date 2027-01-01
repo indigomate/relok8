@@ -11,7 +11,7 @@ import { FormField } from '../src/components/ui/FormField';
 import { LoadingState } from '../src/components/ui/LoadingState';
 import { StatusMessage } from '../src/components/ui/StatusMessage';
 import { Toast } from '../src/components/Toast';
-import { WorkspaceActivityPanel } from '../src/components/WorkspaceActivityPanel';
+import { WorkspaceActivityPanel, activityMessageParams } from '../src/components/WorkspaceActivityPanel';
 
 describe('shared UI states', () => {
   test('status messages expose appropriate live-region semantics', () => {
@@ -84,6 +84,13 @@ describe('shared UI states', () => {
     expect(html).toContain('Review takeover request');
     expect(html).toContain('Request sent');
     expect(html).toContain('Open in Messages');
+  });
+
+  test('activity links select the exact request in the correct conversation', () => {
+    const place = { id: 'lease-1' };
+    const application = { id: 'request-1', applicantId: 'prospect-1', threadId: 'thread-1', status: 'requested' };
+    expect(activityMessageParams('tenant', place, application)).toEqual({ workspace: 'tenant', thread: 'thread-1', request: 'request-1' });
+    expect(activityMessageParams('landlord', place, application)).toEqual({ workspace: 'landlord', place: 'lease-1', request: 'request-1' });
   });
 });
 

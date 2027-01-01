@@ -131,7 +131,7 @@ export const FiltersBar: React.FC<FiltersBarProps> = ({
           onClick={() => onFilterChange({ maxFlatmates: filters.maxFlatmates === 0 ? null : 0 })}
           className={pillClass(filters.maxFlatmates === 0)}
         >
-          {locale === 'pl' ? 'Bez współlokatorów' : 'Flatmates'}
+          {locale === 'pl' ? 'Bez współlokatorów' : 'No flatmates'}
         </button>
 
         <button

@@ -12,7 +12,7 @@ import { TenantResources } from './TenantResources';
 import { WorkspaceRecords, type Workspace } from './WorkspaceRecords';
 import { HomeDetails } from './HomeDetails';
 import { ListingPhoto } from './ListingPhoto';
-import { WorkspaceActivityPanel, type WorkspaceActivityItem } from './WorkspaceActivityPanel';
+import { WorkspaceActivityPanel, activityMessageParams, type WorkspaceActivityItem } from './WorkspaceActivityPanel';
 
 export type RegisteredHome = {
   property: { id: string; title?: string; city: string; addressLine1: string };
@@ -74,8 +74,8 @@ export function TenantHome({ locale, registered, listing, destination, children,
     { id: 'ledger', icon: <WalletCards/>, label: say('Rent records', 'Rozliczenia') },
   ] as const;
   const available = !!tenancy && !!item && item.relationship.permissions.includes('view_tenancy');
-  const activityItem = workflow?.find(place => listing && String(place.id) === String(listing.id)) ||
-    (registered ? workflow?.find(place => place.owner) : undefined);
+  const activeLeaseId = listing?.id || item?.property.legacyLeaseId;
+  const activityItem = workflow?.find(place => activeLeaseId && String(place.id) === String(activeLeaseId));
   const Header = section === 'overview' ? 'h2' : 'h1';
   return <TenantWorkspaceShell locale={locale} name={userName?.trim().split(/\s+/)[0]} avatar={avatar}
     showOverview={!wrongHome} current={current} repairs={repairs} section={destination || section}>
@@ -108,15 +108,21 @@ export function TenantHome({ locale, registered, listing, destination, children,
               <h3><CalendarDays size={18} aria-hidden="true"/>{say('Your tenancy', 'Twój najem')}</h3>
               {facts([...dates, ...funds])}
             </section>
-            {(activityItem || workflow === undefined) && <WorkspaceActivityPanel
+            {connected && <WorkspaceActivityPanel
               locale={locale}
               role="tenant"
               items={activityItem ? [activityItem] : []}
               loading={workflow === undefined}
-              onOpen={(place, application) => openSection(locale, 'messages', {
-                ...(application?.id ? { application: application.id } : {}),
-                ...(place.id ? { place: String(place.id) } : {}),
-              })}
+              onOpen={(place, application) => {
+                if (!application) return;
+                const targetId = application.nextAction === 'connect_landlord' ? 'tenant-landlord' :
+                  application.nextAction === 'update_listing' ? 'tenant-listing-settings' : '';
+                if (targetId) {
+                  const target = document.getElementById(targetId);
+                  target?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+                  target?.focus({ preventScroll: true });
+                } else openSection(locale, 'messages', activityMessageParams('tenant', place, application));
+              }}
             />}
             {homeActions}
           </TabPanel> : <>

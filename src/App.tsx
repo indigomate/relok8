@@ -1122,7 +1122,9 @@ function Relok8App() {
         })()
       ) : currentRoute.type === 'saved' ? (
         <SavedApartmentsPage
+          loading={isLoadingListings}
           savedListings={listings.filter((l) => savedIds.includes(l.id))}
+          unavailableSavedIds={isLoadingListings ? [] : savedIds.filter(id => !listings.some(listing => listing.id === id))}
           onSelectListing={(l) => navigateToListing(l.id, l.title, locale)}
           onRemoveSaved={(id) => handleToggleSave(id)}
           onClearAll={handleClearSaved}
@@ -1473,7 +1475,11 @@ function Relok8App() {
                       || searchState.moveInDate
                       || searchState.roomType !== 'All room types'
                       || searchState.minRent > 0
-                      || searchState.maxRent < 5000) && (
+                      || searchState.maxRent < 5000
+                      || filterValues.isFurnishedOnly
+                      || filterValues.billsIncludedOnly
+                      || filterValues.meldunekOnly
+                      || filterValues.maxFlatmates !== null) && (
                       <button
                         type="button"
                         onClick={() => {

@@ -55,6 +55,9 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
   const [requestError, setRequestError] = useState('');
   const openRequestConversation = async () => {
     if (!currentUser) {
+      const returnUrl = new URL(window.location.href);
+      returnUrl.searchParams.set('intent', 'request');
+      window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
       onRequireLogin?.(locale === 'pl' ? 'Zaloguj się, aby złożyć wniosek.' : 'Sign in to request landlord approval.');
       return;
     }
@@ -70,10 +73,26 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
     }
   };
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
-  const [isContactModalOpen, setIsContactModalOpen] = useState(openComposer);
+  const [isContactModalOpen, setIsContactModalOpen] = useState(openComposer && !!currentUser);
   const [inquiryText, setInquiryText] = useState('');
   const [inquiryPending,setInquiryPending]=useState(false);
   const [inquiryError, setInquiryError] = useState('');
+
+  useEffect(() => {
+    if (!currentUser || new URLSearchParams(window.location.search).get('intent') !== 'request') return;
+    const returnUrl = new URL(window.location.href);
+    returnUrl.searchParams.delete('intent');
+    window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
+    void openRequestConversation();
+  }, [currentUser?.email, listing.id]);
+
+  useEffect(() => {
+    if (!currentUser || new URLSearchParams(window.location.search).get('compose') !== '1') return;
+    const returnUrl = new URL(window.location.href);
+    returnUrl.searchParams.delete('compose');
+    window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
+    setIsContactModalOpen(true);
+  }, [currentUser?.email, listing.id]);
 
   const convex = useConvex();
   const convexDoc = convex.db.listings.find((l) => l._id === listing.id);
@@ -105,6 +124,9 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
     e.preventDefault();
     if (!currentUser) {
       if (onRequireLogin) {
+        const returnUrl = new URL(window.location.href);
+        returnUrl.searchParams.set('compose', '1');
+        window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
         onRequireLogin(`Sign up or log in to message ${tenant.name} directly and coordinate the lease takeover.`);
       }
       return;
@@ -128,6 +150,9 @@ export const ListingDetailPage: React.FC<ListingDetailPageProps> = ({
   const handleMessageClick = () => {
     if (!currentUser) {
       if (onRequireLogin) {
+        const returnUrl = new URL(window.location.href);
+        returnUrl.searchParams.set('compose', '1');
+        window.history.replaceState(window.history.state, '', returnUrl.pathname + returnUrl.search + returnUrl.hash);
         onRequireLogin(`Sign in to message ${tenant.name} directly.`);
       }
       return;

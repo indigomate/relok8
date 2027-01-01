@@ -49,6 +49,9 @@ describe('native tenancy and private documents', () => {
     finally { globalThis.fetch = oldFetch; if (oldKey === undefined) delete process.env.CLERK_SECRET_KEY; else process.env.CLERK_SECRET_KEY = oldKey; }
     const home = await tenant.query(native.myCurrentHome, {});
     expect(home).toMatchObject({ property: { id: propertyId }, tenancy: { rentMinor: 85025 } });
+    const landlordAlerts = await landlord.query(api.domain.read, { operation: 'notifications', input: { workspaceRole: 'landlord' } });
+    expect(landlordAlerts).toEqual(expect.arrayContaining([expect.objectContaining({ type: 'tenancy', workspaceRole: 'landlord' })]));
+    expect(await tenant.query(api.domain.read, { operation: 'notifications', input: { workspaceRole: 'tenant' } })).not.toEqual(expect.arrayContaining([expect.objectContaining({ type: 'tenancy' })]));
     expect((await tenant.query(v2.getWorkspaceOverview, { role: 'tenant' }))).toHaveLength(1);
     expect((await landlord.query(v2.getWorkspaceOverview, { role: 'tenant' }))).toHaveLength(0);
     await expect(tenant.mutation(v2.createProperty, { kind: 'apartment', title: 'Other', city: 'Lublin', addressLine1: 'Other Street 2' })).rejects.toThrow('Set up your landlord workspace');

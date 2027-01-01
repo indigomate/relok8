@@ -111,6 +111,19 @@ export const acceptVerified = internalMutation({
     await ctx.db.insert('propertyRelationships', { propertyId: invitation.propertyId, userId: identity.subject, relationshipType: 'tenant', status: 'active', permissions: ['view_property', 'view_tenancy'], authorizationSource: 'tenancy', validFrom: now, createdAt: now, updatedAt: now });
     await ctx.db.patch(invitation._id, { status: 'accepted', acceptedAt: now, acceptedByUserId: identity.subject });
     await recordPropertyAudit(ctx, { actorId: identity.subject, action: 'native_tenancy_accepted', resourceType: 'tenancy', resourceId: String(tenancyId), source: 'relok8_io_os', metadata: { propertyId: String(invitation.propertyId), invitationId: String(invitation._id) } });
+    const notificationId = crypto.randomUUID();
+    await ctx.db.insert('domainRecords', {
+      kind: 'notification', key: notificationId, ownerId: invitation.landlordUserId,
+      placeId: String(invitation.propertyId),
+      data: {
+        id: notificationId, userId: invitation.landlordUserId,
+        placeId: String(invitation.propertyId), type: 'tenancy',
+        body: 'Your tenant accepted the invitation. The tenancy is now connected.',
+        source: 'relok8_io_workspace', workspaceRole: 'landlord', resourceId: tenancyId,
+        actionUrl: `/os?role=landlord&from=place&property=${invitation.propertyId}`,
+        createdAt: now,
+      },
+    });
     return tenancyId;
   },
 });

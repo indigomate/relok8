@@ -23,5 +23,9 @@ for (const key of ['CONVEX_DEPLOY_KEY', 'VITE_CONVEX_URL', 'VITE_CLERK_PUBLISHAB
 if (!process.env.CONVEX_DEPLOY_KEY.startsWith('prod:')) {
   throw new Error('Expected a production Convex deployment key.');
 }
+// Vercel builds start on push independently of GitHub checks. Validate this
+// exact checkout before updating the production Convex functions.
+const validation = spawnSync('npm', ['run', 'check'], { stdio: 'inherit' });
+if (validation.error || validation.status !== 0) process.exit(validation.status || 1);
 const result = spawnSync('npx', ['--no-install', 'convex', 'deploy', '--cmd', 'node build-vercel.mjs'], { stdio: 'inherit' });
 if (result.error || result.status !== 0) process.exit(result.status || 1);

@@ -467,7 +467,11 @@ try {
     console.log('PASS pending request found on joining');
   } else {
     await text(applicant, /Landlord review requested/);
-    await landlord.goto(await mail('takeover_request', 'landlord'));
+    await landlord.goto(host + '/landlord');
+    await landlord.getByRole('heading', { name: 'Next steps' }).waitFor();
+    await click(landlord, 'Open in Messages');
+    assert.ok(new URL(landlord.url()).searchParams.has('request'), 'Landlord next step must target the request');
+    assert.equal(new URL(landlord.url()).searchParams.get('place'), lease._id);
   }
   await owner.goto(await mail('takeover_request', 'owner'));
   await click(landlord, /Lease takeover.*Review/);
@@ -479,6 +483,11 @@ try {
   await click(landlord, 'Confirm decision');
   await text(landlord, /Approved · arrange handover/);
   await text(landlord, 'Next: Confirm the signed agreement');
+  await owner.goto(host + '/place');
+  await owner.getByRole('heading', { name: 'Next steps' }).waitFor();
+  await click(owner, 'Open in Messages');
+  assert.ok(new URL(owner.url()).searchParams.has('thread'), 'Tenant next step must target the request thread');
+  assert.ok(new URL(owner.url()).searchParams.has('request'), 'Tenant next step must target the request');
   console.log('PASS approval');
   for (const p of [owner, applicant]) await click(p, /Lease takeover.*Review/);
   await applicant.setViewportSize({ width: 390, height: 844 });
@@ -495,10 +504,11 @@ try {
       await p.getByRole('dialog').getByText('Saved.', { exact: true }).waitFor();
     }
   }
-  for (const p of pages) await text(p, /All handover stages confirmed/);
+  for (const p of [landlord, applicant]) await text(p, /All handover stages confirmed/);
   console.log('PASS handover');
   await applicant.goto(host + '/place');
   await text(applicant, 'Current home');
+  await applicant.getByRole('heading', { name: 'Next steps' }).waitFor();
   // The tenancy workspace has its own consent scope, separate from discovery.
   await click(applicant, 'Essential only');
   await owner.goto(host + '/place');
@@ -557,6 +567,7 @@ try {
   await click(nativeTenant, 'Accept invitation');
   await text(nativeTenant, 'Current home');
   await nativeTenant.getByRole('heading', { name: 'Market Street flat' }).waitFor();
+  await nativeTenant.getByRole('heading', { name: 'Next steps' }).waitFor();
   await nativeTenant.waitForTimeout(550);
   await nativeTenant.screenshot({ path: '/workspace/native-tenant-place-mobile.png', fullPage: true });
   await click(nativeTenant, 'Open menu');

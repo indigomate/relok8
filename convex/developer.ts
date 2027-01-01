@@ -14,6 +14,23 @@ const ALLOWED_EVENTS = new Set([
   'maintenance.created',
 ]);
 
+function safeWebhookUrl(raw: string): URL {
+  let url: URL;
+  try { url = new URL(raw.trim()); }
+  catch { throw new Error('Enter a valid HTTPS webhook URL'); }
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  const labels = host.split('.');
+  if (url.protocol !== 'https:') throw new Error('Webhook URL must use HTTPS');
+  if (raw.length > 2048 || url.username || url.password || url.port || url.hash ||
+    host.startsWith('[') || /^\d+(?:\.\d+)*$/.test(host) ||
+    labels.length < 2 || labels.some(label => !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label)) ||
+    ['localhost', 'local', 'internal', 'test', 'invalid', 'onion'].includes(labels.at(-1) || '') ||
+    host.endsWith('.home.arpa')) {
+    throw new Error('Webhook URL must use a public HTTPS hostname');
+  }
+  return url;
+}
+
 type WebhookDeliveryAttempt = {
   delivery: Doc<'webhookDeliveries'>;
   endpoint: Doc<'webhookEndpoints'>;
@@ -168,13 +185,9 @@ export const createWebhookEndpoint = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
-    let parsed: URL;
-    try {
-      parsed = new URL(args.url.trim());
-    } catch {
-      throw new Error('Enter a valid HTTPS webhook URL');
-    }
-    if (parsed.protocol !== 'https:') throw new Error('Webhook URL must use HTTPS');
+    const parsed = safeWebhookUrl(args.url);
+    const existing = await ctx.db.query('webhookEndpoints').withIndex('by_owner', q => q.eq('ownerUserId', identity.subject)).collect();
+    if (existing.filter(endpoint => endpoint.status === 'active').length >= 5) throw new Error('Maximum of five active webhook endpoints');
     const events = [...new Set(args.events.filter((event) => ALLOWED_EVENTS.has(event)))];
     if (!events.length) throw new Error('Subscribe to at least one event');
 
@@ -328,8 +341,10 @@ export const deliverWebhook = internalAction({
     }
     try {
       const signature = `sha256=${await hmacSha256Hex(signingSecret, attempt.delivery.payload)}`;
-      const response = await fetch(attempt.endpoint.url, {
+      const destination = safeWebhookUrl(attempt.endpoint.url);
+      const response = await fetch(destination.toString(), {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           'User-Agent': 'Relok8-Webhooks/1.0',

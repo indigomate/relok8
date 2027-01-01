@@ -309,11 +309,8 @@ export function WorkspaceRecords({ selectedItem, workspaceRole, activeTab, local
                     }}
                     className="sm:w-44 shrink-0 font-semibold"
                   >
-                    <option value="open">open</option>
-                    <option value="in_progress">in_progress</option>
-                    <option value="scheduled">scheduled</option>
-                    <option value="resolved">resolved</option>
-                    <option value="closed">closed</option>
+                    {(['open', 'in_progress', 'scheduled', 'resolved', 'closed'] as const).map(status =>
+                      <option key={status} value={status}>{label(status)}</option>)}
                   </Select>
                 )}
               </Surface>
