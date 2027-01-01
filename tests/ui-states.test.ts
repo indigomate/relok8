@@ -11,6 +11,7 @@ import { FormField } from '../src/components/ui/FormField';
 import { LoadingState } from '../src/components/ui/LoadingState';
 import { StatusMessage } from '../src/components/ui/StatusMessage';
 import { Toast } from '../src/components/Toast';
+import { WorkspaceActivityPanel } from '../src/components/WorkspaceActivityPanel';
 
 describe('shared UI states', () => {
   test('status messages expose appropriate live-region semantics', () => {
@@ -58,6 +59,31 @@ describe('shared UI states', () => {
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain('View saved');
     expect(html).toContain('min-h-9');
+  });
+
+  test('workspace activity exposes the canonical next action and history', () => {
+    const html = renderToStaticMarkup(createElement(WorkspaceActivityPanel, {
+      locale: 'en',
+      role: 'landlord',
+      items: [{
+        id: 'lease-1',
+        title: 'Private room',
+        city: 'Lublin',
+        applications: [{
+          id: 'application-1',
+          name: 'Indiana',
+          status: 'requested',
+          nextAction: 'review_request',
+          updatedAt: Date.now(),
+          timeline: [{ type: 'requested', createdAt: Date.now() }],
+        }],
+      }],
+      onOpen: vi.fn(),
+    }));
+    expect(html).toContain('Next steps');
+    expect(html).toContain('Review takeover request');
+    expect(html).toContain('Request sent');
+    expect(html).toContain('Open in Messages');
   });
 });
 

@@ -7,6 +7,7 @@ import { Relok8Logo } from '../components/BrandLogo';
 import { PlaceErrorBoundary } from '../components/PlaceErrorBoundary';
 import { HomeDetails } from '../components/HomeDetails';
 import { Button, LoadingState, StatusMessage } from '../components/ui';
+import { WorkspaceActivityPanel, type WorkspaceActivityItem } from '../components/WorkspaceActivityPanel';
 import type { SupportedLocale } from '../utils/formatters';
 import { navigateTo } from '../utils/router';
 import '../styles/workspace-refresh.css';
@@ -37,6 +38,7 @@ export function LandlordWorkspacePage({
   const access = useQuery(api.workflow.workspaceAccess, isAuthenticated ? {} : 'skip');
   const ready = access?.landlord === true;
   const connectedListings = useQuery(api.workflow.activity, isAuthenticated && ready && !invite ? { workspace: 'properties' } : 'skip');
+  const landlordActivity = useQuery(api.workflow.activity, isAuthenticated && ready && !invite ? { workspace: 'landlord' } : 'skip') as WorkspaceActivityItem[] | undefined;
   const portfolio = useQuery((api as any).propertiesV2.getWorkspaceOverview, isAuthenticated && ready && !invite ? { role: 'landlord' } : 'skip') as PortfolioItem[] | undefined;
   const nativeProperties = portfolio?.filter(item => item && !item.property.legacyLeaseId) || [];
   const propertyCount = nativeProperties.length + (connectedListings?.length || 0);
@@ -101,6 +103,17 @@ export function LandlordWorkspacePage({
           <div><Wrench aria-hidden="true" /><strong>{repairCount}</strong><span>{say('Open repairs', 'Otwarte zgłoszenia')}</span></div>
         </div>
         <div className="r8-gateway__section-title"><h2>{say('Your properties', 'Twoje lokale')}</h2><Button variant="secondary" leadingIcon={<Bell className="h-4 w-4" />} onClick={() => navigateTo(prefix + '/notifications', { workspace: 'landlord' })}>{say('Activity', 'Aktywność')}</Button></div>
+        <WorkspaceActivityPanel
+          locale={locale}
+          role="landlord"
+          items={landlordActivity || []}
+          loading={landlordActivity === undefined}
+          onOpen={(place, application) => navigateTo(prefix + '/messages', {
+            workspace: 'landlord',
+            place: String(place.id),
+            ...(application?.id ? { application: application.id } : {}),
+          })}
+        />
         {portfolio === undefined || connectedListings === undefined ? <LoadingState label={say('Loading properties…', 'Ładowanie lokali…')} /> : propertyCount === 0 ? <section className="r8-gateway__empty"><Building2 aria-hidden="true" /><h3>{say('No properties yet', 'Brak lokali')}</h3><p>{say('Add a property to start managing your portfolio.', 'Dodaj lokal, aby rozpocząć zarządzanie.')}</p><Button onClick={() => openPortfolio()}>{say('Add property', 'Dodaj lokal')}</Button></section> : null}
         {nativeProperties.length > 0 && <div className="r8-gateway__properties">
           {nativeProperties.map(item => <article key={item.property._id} className="r8-gateway__property">

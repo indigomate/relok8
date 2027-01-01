@@ -12,6 +12,7 @@ import { TenantResources } from './TenantResources';
 import { WorkspaceRecords, type Workspace } from './WorkspaceRecords';
 import { HomeDetails } from './HomeDetails';
 import { ListingPhoto } from './ListingPhoto';
+import { WorkspaceActivityPanel, type WorkspaceActivityItem } from './WorkspaceActivityPanel';
 
 export type RegisteredHome = {
   property: { id: string; title?: string; city: string; addressLine1: string };
@@ -36,6 +37,7 @@ export function TenantHome({ locale, registered, listing, destination, children,
   const connected = !!registered || (!!listing?.workspaceAvailable && current);
   // Bookmarks can select a view, never a property or an identity.
   const rows = useQuery((api as any).propertiesV2.getWorkspaceOverview, connected ? { role: 'tenant' } : 'skip') as Workspace[] | undefined;
+  const workflow = useQuery(api.workflow.activity, connected ? { workspace: 'tenant' } : 'skip') as WorkspaceActivityItem[] | undefined;
   const item = connected ? rows?.find(row => row.relationship.relationshipType === 'tenant' &&
     (listing ? row.property.legacyLeaseId === listing.id : row.property._id === registered?.property.id)) : undefined;
   const tenancy = item?.tenancies.find(t => t.status === 'current' && !leaseHasEnded(t.endDate));
@@ -72,6 +74,8 @@ export function TenantHome({ locale, registered, listing, destination, children,
     { id: 'ledger', icon: <WalletCards/>, label: say('Rent records', 'Rozliczenia') },
   ] as const;
   const available = !!tenancy && !!item && item.relationship.permissions.includes('view_tenancy');
+  const activityItem = workflow?.find(place => listing && String(place.id) === String(listing.id)) ||
+    (registered ? workflow?.find(place => place.owner) : undefined);
   const Header = section === 'overview' ? 'h2' : 'h1';
   return <TenantWorkspaceShell locale={locale} name={userName?.trim().split(/\s+/)[0]} avatar={avatar}
     showOverview={!wrongHome} current={current} repairs={repairs} section={destination || section}>
@@ -104,6 +108,16 @@ export function TenantHome({ locale, registered, listing, destination, children,
               <h3><CalendarDays size={18} aria-hidden="true"/>{say('Your tenancy', 'Twój najem')}</h3>
               {facts([...dates, ...funds])}
             </section>
+            {(activityItem || workflow === undefined) && <WorkspaceActivityPanel
+              locale={locale}
+              role="tenant"
+              items={activityItem ? [activityItem] : []}
+              loading={workflow === undefined}
+              onOpen={(place, application) => openSection(locale, 'messages', {
+                ...(application?.id ? { application: application.id } : {}),
+                ...(place.id ? { place: String(place.id) } : {}),
+              })}
+            />}
             {homeActions}
           </TabPanel> : <>
             {section === 'ledger' && <div className="tp-term">{facts(funds)}</div>}
